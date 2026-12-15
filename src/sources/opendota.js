@@ -1,9 +1,18 @@
 // OpenDota — https://docs.opendota.com (no key needed). Adds the current map's kill score to live Dota 2 matches.
-import { getJson, nowIso } from '../util.js';
+import { getJson, nowIso, setting, setSetting } from '../util.js';
 import { upsertMatch } from '../sync.js';
 
 export async function live(env, ctx) {
-  const games = await getJson('https://api.opendota.com/api/live');
+  // OpenDota rate-limits shared Cloudflare IPs; back off for 30 minutes after a 429
+  const until = await setting(env.DB, 'opendota_backoff', 0);
+  if (until > Date.now()) return { changed: 0, message: 'backing off (rate limited)' };
+  let games;
+  try {
+    games = await getJson('https://api.opendota.com/api/live', { headers: { 'user-agent': 'SEF-Tracker/1.0 (Cloudflare Worker)' } });
+  } catch (e) {
+    if (/ 429$/.test(e.message)) { await setSetting(env.DB, 'opendota_backoff', Date.now() + 30 * 60e3); return { changed: 0, message: 'rate limited, retry in 30 min' }; }
+    throw e;
+  }
   let changed = 0;
   const seen = [];
   for (const g of games) {

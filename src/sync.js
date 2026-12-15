@@ -28,7 +28,7 @@ const JOBS = [
   { id: 'liquipedia.matches', every: 5, need: 'LIQUIPEDIA_KEY', run: liquipedia.matches },
   { id: 'liquipedia.placements', every: 180, need: 'LIQUIPEDIA_KEY', run: liquipedia.placements },
   { id: 'liquipedia.discover', every: 1440, need: 'LIQUIPEDIA_KEY', run: liquipedia.discover },
-  { id: 'opendota.live', every: 2, need: null, run: opendota.live },
+  { id: 'opendota.live', every: 5, need: null, run: opendota.live },
   { id: 'housekeeping', every: 60, need: null, run: housekeeping },
 ];
 
