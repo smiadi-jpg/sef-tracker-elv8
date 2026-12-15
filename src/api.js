@@ -1,0 +1,137 @@
+// Read-only API for approved members
+import { json, fail, parseJson } from './util.js';
+import { GAMES } from './games.js';
+
+const MATCH_COLS = `m.id,m.tournament_id,m.game,m.at,m.status,m.a_name,m.a_club,m.a_logo,m.b_name,m.b_club,m.b_logo,m.sa,m.sb,m.best_of,m.stage,m.stream,m.maps,m.source,m.source_url,
+  t.name AS t_name, t.logo AS t_logo, ca.name AS a_club_name, ca.ar AS a_ar, ca.logo AS a_club_logo, cb.name AS b_club_name, cb.ar AS b_ar, cb.logo AS b_club_logo`;
+const MATCH_FROM = `FROM matches m LEFT JOIN tournaments t ON t.id=m.tournament_id LEFT JOIN clubs ca ON ca.id=m.a_club LEFT JOIN clubs cb ON cb.id=m.b_club`;
+
+const shapeMatch = r => ({
+  id: r.id, tournament: r.tournament_id ? { id: r.tournament_id, name: r.t_name, logo: r.t_logo } : null,
+  game: r.game, at: r.at, status: r.status, bestOf: r.best_of, stage: r.stage, stream: r.stream, source: r.source, url: r.source_url,
+  maps: parseJson(r.maps, []),
+  a: { name: r.a_club_name || r.a_name, ar: r.a_ar || '', club: r.a_club, logo: r.a_club_logo || r.a_logo, score: r.sa },
+  b: { name: r.b_club_name || r.b_name, ar: r.b_ar || '', club: r.b_club, logo: r.b_club_logo || r.b_logo, score: r.sb },
+});
+const shapeClub = c => c && ({ ...c, aliases: parseJson(c.aliases, []), links: parseJson(c.links, []), ids: undefined });
+const shapeTour = t => t && ({ ...t, standings: parseJson(t.standings, []) });
+
+async function matches(db, where, binds, order = 'm.at ASC', limit = 200) {
+  const { results } = await db.prepare(`SELECT ${MATCH_COLS} ${MATCH_FROM} WHERE (m.a_club IS NOT NULL OR m.b_club IS NOT NULL) AND ${where} ORDER BY ${order} LIMIT ${limit}`)
+    .bind(...binds).all();
+  return results.map(shapeMatch);
+}
+
+export async function handleApi(req, env, path, user) {
+  const db = env.DB;
+  const q = new URL(req.url).searchParams;
+  const now = new Date();
+  let m;
+
+  if (path === '/api/games') return json({ games: GAMES });
+
+  if (path === '/api/overview') {
+    const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - 3 * 3600e3); // Riyadh midnight
+    const [live, upcoming, recent, tours, counts] = await Promise.all([
+      matches(db, "m.status='live'", []),
+      matches(db, "m.status='upcoming' AND m.at >= ?", [new Date(now - 3600e3).toISOString()], 'm.at ASC', 30),
+      matches(db, "m.status='done' AND m.at >= ?", [new Date(now - 7 * 864e5).toISOString()], 'm.at DESC', 30),
+      db.prepare(`SELECT t.*, (SELECT COUNT(*) FROM tournament_clubs tc WHERE tc.tournament_id=t.id) AS clubs FROM tournaments t
+        WHERE t.status IN ('live','upcoming') AND EXISTS (SELECT 1 FROM tournament_clubs tc WHERE tc.tournament_id=t.id)
+        ORDER BY CASE t.status WHEN 'live' THEN 0 ELSE 1 END, t.start_date LIMIT 12`).all(),
+      db.prepare(`SELECT (SELECT COUNT(*) FROM clubs WHERE active=1) clubs, (SELECT COUNT(*) FROM players WHERE active=1) players,
+        (SELECT COUNT(*) FROM tournaments WHERE status='live') live_tournaments, (SELECT COUNT(*) FROM achievements WHERE date >= ?) achievements_year`)
+        .bind(`${now.getUTCFullYear()}-01-01`).first(),
+    ]);
+    return json({ live, upcoming, recent, tournaments: tours.results.map(shapeTour), counts, dayStart: dayStart.toISOString() });
+  }
+
+  if (path === '/api/matches') {
+    const from = q.get('from') || new Date(now - 864e5).toISOString(), to = q.get('to') || new Date(+now + 7 * 864e5).toISOString();
+    const conds = ['m.at >= ?', 'm.at < ?'], binds = [from, to];
+    if (q.get('game')) { conds.push('m.game=?'); binds.push(q.get('game')); }
+    if (q.get('club')) { conds.push('(m.a_club=? OR m.b_club=?)'); binds.push(q.get('club'), q.get('club')); }
+    if (q.get('status')) { conds.push('m.status=?'); binds.push(q.get('status')); }
+    return json({ matches: await matches(db, conds.join(' AND '), binds, 'm.at ASC', 500) });
+  }
+
+  if (path === '/api/tournaments') {
+    const status = q.get('status');
+    const conds = ['EXISTS (SELECT 1 FROM tournament_clubs tc WHERE tc.tournament_id=t.id)'], binds = [];
+    if (status) { conds.push('t.status=?'); binds.push(status); }
+    if (q.get('game')) { conds.push('t.game=?'); binds.push(q.get('game')); }
+    const { results } = await db.prepare(`SELECT t.id,t.name,t.ar,t.game,t.tier,t.start_date,t.end_date,t.venue,t.prize,t.logo,t.image,t.status,t.source,
+      (SELECT group_concat(c.id || '|' || c.name || '|' || c.logo, ';;') FROM tournament_clubs tc JOIN clubs c ON c.id=tc.club_id WHERE tc.tournament_id=t.id) AS clubs
+      FROM tournaments t WHERE ${conds.join(' AND ')}
+      ORDER BY CASE t.status WHEN 'live' THEN 0 WHEN 'upcoming' THEN 1 ELSE 2 END, CASE t.status WHEN 'done' THEN -julianday(t.end_date) ELSE julianday(t.start_date) END LIMIT 300`)
+      .bind(...binds).all();
+    return json({ tournaments: results.map(t => ({ ...t, clubs: (t.clubs || '').split(';;').filter(Boolean).map(s => { const [id, name, logo] = s.split('|'); return { id, name, logo }; }) })) });
+  }
+
+  if ((m = path.match(/^\/api\/tournaments\/([\w-]+)$/))) {
+    const t = await db.prepare('SELECT * FROM tournaments WHERE id=?').bind(m[1]).first();
+    if (!t) fail(404, 'not_found');
+    const { results: clubs } = await db.prepare(`SELECT c.id,c.name,c.ar,c.logo,tc.placement,tc.prize,tc.roster FROM tournament_clubs tc JOIN clubs c ON c.id=tc.club_id WHERE tc.tournament_id=?
+      ORDER BY CASE WHEN tc.placement='' THEN 999 ELSE CAST(tc.placement AS INTEGER) END, c.tier, c.name`).bind(t.id).all();
+    const { results: ms } = await db.prepare(`SELECT ${MATCH_COLS} ${MATCH_FROM} WHERE m.tournament_id=? ORDER BY m.at`).bind(t.id).all();
+    return json({ tournament: shapeTour(t), clubs: clubs.map(c => ({ ...c, roster: parseJson(c.roster, []) })), matches: ms.map(shapeMatch) });
+  }
+
+  if (path === '/api/clubs') {
+    const { results } = await db.prepare(`SELECT c.id,c.name,c.ar,c.logo,c.tier,
+      (SELECT COUNT(*) FROM players p WHERE p.club_id=c.id AND p.active=1) AS players,
+      (SELECT COUNT(*) FROM achievements a WHERE a.club_id=c.id AND a.placement IN ('1','1st')) AS titles,
+      (SELECT COUNT(*) FROM matches x WHERE (x.a_club=c.id OR x.b_club=c.id) AND x.status='live') AS live,
+      (SELECT group_concat(DISTINCT t.game) FROM tournament_clubs tc JOIN tournaments t ON t.id=tc.tournament_id WHERE tc.club_id=c.id) AS games
+      FROM clubs c WHERE c.active=1 ORDER BY c.tier, titles DESC, c.name`).all();
+    return json({ clubs: results.map(c => ({ ...c, games: (c.games || '').split(',').filter(Boolean) })) });
+  }
+
+  if ((m = path.match(/^\/api\/clubs\/([\w-]+)$/))) {
+    const c = await db.prepare('SELECT * FROM clubs WHERE id=?').bind(m[1]).first();
+    if (!c) fail(404, 'not_found');
+    const [players, ms, tours, ach] = await Promise.all([
+      db.prepare('SELECT id,handle,name,ar,game,role,nationality,photo FROM players WHERE club_id=? AND active=1 ORDER BY game,handle').bind(c.id).all(),
+      matches(db, '(m.a_club=? OR m.b_club=?) AND m.at >= ?', [c.id, c.id, new Date(now - 60 * 864e5).toISOString()], 'm.at DESC', 120),
+      db.prepare(`SELECT t.id,t.name,t.game,t.start_date,t.end_date,t.status,t.logo,tc.placement FROM tournament_clubs tc JOIN tournaments t ON t.id=tc.tournament_id
+        WHERE tc.club_id=? ORDER BY t.start_date DESC LIMIT 100`).bind(c.id).all(),
+      db.prepare('SELECT * FROM achievements WHERE club_id=? ORDER BY date DESC LIMIT 200').bind(c.id).all(),
+    ]);
+    return json({ club: shapeClub(c), players: players.results, matches: ms, tournaments: tours.results, achievements: ach.results });
+  }
+
+  if (path === '/api/players') {
+    const { results } = await db.prepare(`SELECT p.id,p.handle,p.name,p.ar,p.game,p.role,p.nationality,p.photo,p.club_id,c.name AS club_name,c.logo AS club_logo
+      FROM players p LEFT JOIN clubs c ON c.id=p.club_id WHERE p.active=1 ORDER BY CASE p.nationality WHEN 'SA' THEN 0 ELSE 1 END, p.handle LIMIT 2000`).all();
+    return json({ players: results });
+  }
+
+  if ((m = path.match(/^\/api\/players\/([\w-]+)$/))) {
+    const p = await db.prepare('SELECT p.*, c.name AS club_name, c.logo AS club_logo FROM players p LEFT JOIN clubs c ON c.id=p.club_id WHERE p.id=?').bind(m[1]).first();
+    if (!p) fail(404, 'not_found');
+    const ach = await db.prepare('SELECT * FROM achievements WHERE player_id=? ORDER BY date DESC').bind(p.id).all();
+    const ms = p.club_id ? await matches(db, '(m.a_club=? OR m.b_club=?) AND m.game=? AND m.at >= ?', [p.club_id, p.club_id, p.game, new Date(now - 60 * 864e5).toISOString()], 'm.at DESC', 40) : [];
+    return json({ player: { ...p, links: parseJson(p.links, []), ids: undefined }, achievements: ach.results, matches: ms });
+  }
+
+  if (path === '/api/achievements') {
+    const year = q.get('year');
+    const { results } = await db.prepare(`SELECT a.*, c.name AS club_name, c.ar AS club_ar, c.logo AS club_logo, p.handle AS player_handle
+      FROM achievements a LEFT JOIN clubs c ON c.id=a.club_id LEFT JOIN players p ON p.id=a.player_id
+      ${year ? "WHERE substr(a.date,1,4)=?" : ''} ORDER BY a.date DESC LIMIT 500`).bind(...(year ? [year] : [])).all();
+    return json({ achievements: results });
+  }
+
+  if (path === '/api/search') {
+    const s = `%${(q.get('q') || '').trim().slice(0, 60)}%`;
+    if (s.length < 4) return json({ clubs: [], players: [], tournaments: [] });
+    const [c, p, t] = await Promise.all([
+      db.prepare('SELECT id,name,ar,logo FROM clubs WHERE active=1 AND (name LIKE ? OR ar LIKE ? OR aliases LIKE ?) LIMIT 8').bind(s, s, s).all(),
+      db.prepare('SELECT id,handle,name,game FROM players WHERE active=1 AND (handle LIKE ? OR name LIKE ? OR ar LIKE ?) LIMIT 8').bind(s, s, s).all(),
+      db.prepare('SELECT id,name,game,status FROM tournaments WHERE name LIKE ? OR ar LIKE ? ORDER BY start_date DESC LIMIT 8').bind(s, s).all(),
+    ]);
+    return json({ clubs: c.results, players: p.results, tournaments: t.results });
+  }
+
+  return null;
+}

@@ -1,0 +1,610 @@
+/* SEF Tracker × elv8 — front-end (no framework). Arabic-first, English toggle. */
+(() => {
+'use strict';
+
+// ---------------------------------------------------------------- state & utils
+const S = {
+  me: null, games: {}, lang: store('lang') || 'ar', theme: store('theme') || 'dark',
+  timer: null, route: '', calDay: null, filter: 'all',
+};
+function store(k, v) { try { if (v === undefined) return localStorage.getItem('sef.' + k); localStorage.setItem('sef.' + k, v); } catch { return null; } }
+const L = (ar, en) => (S.lang === 'ar' ? ar : en);
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const app = () => $('#app');
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, {
+    method: opts.method || (opts.body ? 'POST' : 'GET'), credentials: 'same-origin',
+    headers: opts.body ? { 'content-type': 'application/json' } : {}, body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401 && !path.startsWith('/api/auth') && path !== '/api/me') { S.me = null; render(); throw new Error('signin'); }
+  if (!r.ok) { const e = new Error(data.error || 'error'); e.status = r.status; throw e; }
+  return data;
+}
+
+const ERR = {
+  bad_credentials: ['البريد أو كلمة المرور غير صحيحة', 'Wrong email or password'],
+  pending_approval: ['حسابك بانتظار موافقة الإدارة', 'Your account is waiting for admin approval'],
+  account_disabled: ['هذا الحساب غير مفعّل', 'This account is disabled'],
+  email_taken: ['البريد مسجّل مسبقًا', 'This email is already registered'],
+  weak_password: ['كلمة المرور يجب أن تكون 8 أحرف على الأقل', 'Password must be at least 8 characters'],
+  bad_email: ['صيغة البريد غير صحيحة', 'Invalid email'],
+  setup_code_required: ['هذا البريد مخصص لمدير المنصة — أدخل رمز الإعداد', 'This is the admin email — enter the setup code'],
+  too_many_attempts: ['محاولات كثيرة، حاول بعد ربع ساعة', 'Too many attempts, try again in 15 minutes'],
+  required: ['حقل مطلوب ناقص', 'A required field is missing'], bad_date: ['تاريخ غير صحيح', 'Invalid date'], bad_url: ['رابط غير صحيح', 'Invalid link'],
+  bad_tracking_id: ['صيغة المعرّف غير صحيحة', 'Invalid tracking id'],
+};
+const errText = e => (ERR[e.message] ? L(...ERR[e.message]) : L('حدث خطأ، حاول مرة أخرى', 'Something went wrong, please retry') + ` (${e.message})`);
+
+function toast(msg) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  document.body.append(t); setTimeout(() => t.remove(), 2600);
+}
+
+// ---------------------------------------------------------------- time (always Riyadh)
+const TZ = 'Asia/Riyadh';
+const loc = () => (S.lang === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB');
+const fmt = (d, o) => new Intl.DateTimeFormat(loc(), { timeZone: TZ, ...o }).format(new Date(d));
+const hhmm = d => fmt(d, { hour: '2-digit', minute: '2-digit', hour12: false });
+const dayKey = d => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(d)); // YYYY-MM-DD in Riyadh
+const longDay = d => fmt(d, { weekday: 'long', day: 'numeric', month: 'long' });
+const shortDate = d => (d && d !== '-' ? fmt(d + 'T12:00:00Z', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+const range = (a, b) => (a && a !== '-' ? (b && b !== a ? `${shortDate(a)} – ${shortDate(b)}` : shortDate(a)) : '');
+function relDay(d) {
+  const k = dayKey(d), today = dayKey(Date.now()), tmr = dayKey(Date.now() + 864e5), yst = dayKey(Date.now() - 864e5);
+  if (k === today) return L('اليوم', 'Today'); if (k === tmr) return L('غدًا', 'Tomorrow'); if (k === yst) return L('أمس', 'Yesterday');
+  return fmt(d, { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+// ---------------------------------------------------------------- small components
+const proxied = u => (u ? '/img?u=' + encodeURIComponent(u) : '');
+function logo(url, name, size = 40) {
+  const init = String(name || '?').replace(/^(team|al)\s+/i, '').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  if (!url) return `<span class="logo ph" style="--s:${size}px">${esc(init)}</span>`;
+  return `<img class="logo" style="--s:${size}px" src="${esc(proxied(url))}" alt="" loading="lazy" data-init="${esc(init)}">`;
+}
+// replace broken images with initials (inline handlers are blocked by CSP)
+document.addEventListener('error', e => {
+  const im = e.target;
+  if (im.tagName === 'IMG' && im.classList.contains('logo')) {
+    const s = document.createElement('span'); s.className = 'logo ph'; s.style.cssText = im.style.cssText; s.textContent = im.dataset.init || '?'; im.replaceWith(s);
+  } else if (im.tagName === 'IMG' && im.classList.contains('bg')) im.remove();
+}, true);
+
+function game(id) {
+  const g = S.games[id]; if (!g || id === 'other') return '';
+  return `<span class="game" style="--c:${g.color}"><i></i>${esc(S.lang === 'ar' ? g.ar || g.name : g.name)}</span>`;
+}
+const STATUS = { live: ['مباشر', 'Live'], done: ['انتهت', 'Final'], upcoming: ['قادمة', 'Upcoming'], postponed: ['مؤجلة', 'Postponed'], cancelled: ['ملغاة', 'Cancelled'] };
+const TSTATUS = { live: ['جارية', 'Ongoing'], done: ['منتهية', 'Finished'], upcoming: ['قادمة', 'Upcoming'] };
+const pill = (s, map = STATUS) => `<span class="pill ${s}">${esc(L(...(map[s] || [s, s])))}</span>`;
+const teamName = t => (S.lang === 'ar' && t.ar ? t.ar : t.name);
+const sourceName = s => ({ pandascore: 'PandaScore', liquipedia: 'Liquipedia', startgg: 'start.gg', faceit: 'FACEIT', opendota: 'OpenDota', manual: L('إدخال يدوي', 'Manual') }[s] || s);
+
+function scoreBlock(m) {
+  if (m.status === 'upcoming') return `<div class="when">${hhmm(m.at)}</div>`;
+  if (m.a.score == null && m.b.score == null) return m.status === 'live' ? pill('live') : `<div class="muted">—</div>`;
+  return `<div class="score ${m.status === 'live' ? 'live' : ''}">${pair(m)}</div>`;
+}
+// score digits follow the page direction so each number sits beside its own team
+const pair = m => `<b>${m.a.score ?? 0}</b><i>:</i><b>${m.b.score ?? 0}</b>`;
+function liveMap(m) {
+  const lv = m.maps?.find(x => x.live)?.live;
+  return lv ? `<div class="mapline">${L('الخريطة الحالية', 'Current map')}: ${esc(lv.radiant)} <b class="num">${lv.kills[0]} – ${lv.kills[1]}</b> ${esc(lv.dire)} · ${lv.minute}′ <span class="src">OpenDota</span></div>` : '';
+}
+function matchRow(m, { showDay = false } = {}) {
+  const side = (t, cls) => {
+    const inner = `${logo(t.logo, t.name, 32)}<span>${esc(teamName(t))}</span>`;
+    return t.club ? `<a class="side ${cls} saudi" href="#/club/${t.club}">${inner}</a>` : `<div class="side ${cls}">${inner}</div>`;
+  };
+  return `<div class="mrow">
+    <div class="head"><div class="row" style="min-width:0">${game(m.game)}${m.tournament ? `<a class="t" href="#/tournament/${m.tournament.id}">${esc(m.tournament.name)}</a>` : ''}${m.stage ? `<span class="t">· ${esc(m.stage)}</span>` : ''}</div>
+      <div class="row">${showDay ? `<span class="num">${relDay(m.at)}</span>` : ''}${m.status !== 'upcoming' ? pill(m.status) : ''}</div></div>
+    ${side(m.a, 'a')}<div class="mid">${scoreBlock(m)}${m.bestOf ? `<div class="src">Bo${m.bestOf}</div>` : ''}</div>${side(m.b, 'b')}
+    ${liveMap(m)}
+  </div>`;
+}
+function hero(m) {
+  const t = x => `<div class="team">${logo(x.logo, x.name, 76)}<span>${esc(teamName(x))}</span></div>`;
+  return `<div class="hero">
+    <div class="meta">${pill(m.status)}<span>${m.tournament ? esc(m.tournament.name) : ''}</span></div>
+    <div class="vs">${t(m.a)}<div><div class="big">${pair(m)}</div>${m.bestOf ? `<div class="stage">Bo${m.bestOf}</div>` : ''}</div>${t(m.b)}</div>
+    <div class="stage">${[m.stage, S.games[m.game] && (S.lang === 'ar' ? S.games[m.game].ar : S.games[m.game].name)].filter(Boolean).map(esc).join(' · ')}</div>
+    ${liveMap(m)}
+    <div class="foot">${m.stream ? `<a class="watch" href="${esc(m.stream)}" target="_blank" rel="noopener">▶ ${L('شاهد البث', 'Watch')}</a>` : ''}${m.url ? `<a class="watch" href="${esc(m.url)}" target="_blank" rel="noopener">${esc(sourceName(m.source))}</a>` : ''}</div>
+  </div>`;
+}
+const empty = (title, text = '') => `<div class="card empty"><b>${esc(title)}</b>${esc(text)}</div>`;
+const footNote = () => `<div class="foot-note"><span>🕒 ${L('جميع الأوقات بتوقيت الرياض', 'All times in Riyadh time (AST)')}</span>
+  <span>${L('المصادر', 'Sources')}: PandaScore · <a href="https://liquipedia.net" target="_blank" rel="noopener">Liquipedia</a> (CC-BY-SA 3.0) · start.gg · FACEIT · OpenDota</span></div>`;
+
+const ICONS = {
+  home: '<path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  cup: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/>',
+  shield: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.5 3.2-5.5 6.5-5.5s6 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .6 3.2 2.5 3.5 5.5"/>',
+  medal: '<circle cx="12" cy="15" r="5"/><path d="m8.5 10.5-3-7.5h4l2.5 6M15.5 10.5l3-7.5h-4L12 9"/>',
+};
+const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
+
+// ---------------------------------------------------------------- shell
+const NAV = [
+  ['', 'home', ['المباريات', 'Matches']], ['calendar', 'cal', ['التقويم', 'Calendar']], ['tournaments', 'cup', ['البطولات', 'Tournaments']],
+  ['clubs', 'shield', ['الأندية', 'Clubs']], ['players', 'users', ['اللاعبون', 'Players']], ['achievements', 'medal', ['الإنجازات', 'Achievements']],
+];
+function shell(content) {
+  const cur = S.route.split('/')[0];
+  const isAdmin = S.me && (S.me.role === 'admin' || S.me.role === 'editor');
+  const initials = S.me.name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  return `<header class="top"><div class="top-in">
+      <a class="brand" href="#/" aria-label="SEF × elv8"><span class="sef"></span><span class="sep"></span><span class="elv"></span></a>
+      <div class="grow"></div>
+      <div class="search"><input id="q" type="search" placeholder="${L('ابحث عن نادٍ أو لاعب أو بطولة', 'Search clubs, players, tournaments')}" autocomplete="off"><div class="search-pop" id="qpop"></div></div>
+      <button class="icon-btn" data-act="lang" title="Language">${S.lang === 'ar' ? 'EN' : 'ع'}</button>
+      <button class="icon-btn" data-act="theme" title="Theme">${S.theme === 'dark' ? '☀' : '☾'}</button>
+      <button class="avatar" data-act="menu" title="${esc(S.me.name)}">${esc(initials)}</button>
+    </div>
+    <nav class="nav">${NAV.map(([r, , l]) => `<a href="#/${r}" class="${cur === r || (r === 'tournaments' && cur === 'tournament') || (r === 'clubs' && cur === 'club') || (r === 'players' && cur === 'player') ? 'on' : ''}">${L(...l)}</a>`).join('')}
+      ${isAdmin ? `<a href="#/admin" class="${cur === 'admin' ? 'on' : ''}">${L('الإدارة', 'Admin')}</a>` : ''}</nav>
+  </header>
+  <main id="main">${content}</main>
+  <nav class="bottom">${NAV.filter(n => n[0] !== 'calendar').map(([r, ic, l]) => `<a href="#/${r}" class="${cur === r ? 'on' : ''}">${icon(ic)}<span>${L(...l)}</span></a>`).join('')}</nav>`;
+}
+
+// ---------------------------------------------------------------- pages
+const PAGES = {};
+
+PAGES[''] = async () => {
+  const d = await api('/api/overview');
+  const f = S.filter;
+  const today = d.upcoming.filter(m => dayKey(m.at) === dayKey(Date.now()));
+  const list = f === 'live' ? d.live : f === 'upcoming' ? d.upcoming : f === 'done' ? d.recent : [...d.live, ...d.upcoming.slice(0, 15), ...d.recent.slice(0, 15)];
+  const heroes = d.live.slice(0, 2);
+  return `<div class="page-head"><div><h1>${L('غرفة المباريات', 'Match room')}</h1>
+      <div class="sub">📅 ${longDay(Date.now())} · ${d.live.length ? `<span class="pill live">${d.live.length} ${L('مباشر الآن', 'live now')}</span>` : L(`${today.length} مباراة اليوم`, `${today.length} matches today`)}</div></div></div>
+    ${heroes.length ? `<div class="heroes">${heroes.map(hero).join('')}</div>` : ''}
+    <div class="kpis">
+      <div class="card kpi"><b>${d.counts.clubs}</b><span>${L('نادٍ سعودي متابَع', 'Saudi clubs tracked')}</span></div>
+      <div class="card kpi"><b>${d.counts.live_tournaments}</b><span>${L('بطولة جارية', 'Ongoing tournaments')}</span></div>
+      <div class="card kpi"><b>${d.counts.achievements_year}</b><span>${L('إنجاز هذا العام', 'Achievements this year')}</span></div>
+      <div class="card kpi"><b>${d.counts.players}</b><span>${L('لاعب', 'Players')}</span></div>
+    </div>
+    <div class="tabs">${[['all', 'الكل', 'All'], ['live', 'مباشر', 'Live'], ['upcoming', 'القادمة', 'Upcoming'], ['done', 'المنتهية', 'Results']]
+      .map(([k, a, e]) => `<button class="tab ${f === k ? 'on' : ''}" data-act="filter" data-v="${k}">${L(a, e)}</button>`).join('')}</div>
+    ${list.length ? `<div class="card mlist">${list.map(m => matchRow(m, { showDay: true })).join('')}</div>`
+      : empty(L('لا توجد مباريات هنا الآن', 'Nothing here right now'), L('ستظهر المباريات تلقائيًا عند تحديث المصادر.', 'Matches appear automatically as sources update.'))}
+    ${d.tournaments.length ? `<h2>${L('بطولات بمشاركة سعودية', 'Tournaments with Saudi clubs')}</h2><div class="grid g3">${d.tournaments.slice(0, 6).map(tcard).join('')}</div>` : ''}
+    ${footNote()}`;
+};
+PAGES[''].live = true;
+
+PAGES.calendar = async () => {
+  const base = S.calDay || dayKey(Date.now());
+  const start = new Date(base + 'T00:00:00+03:00'); start.setUTCDate(start.getUTCDate() - 3);
+  const end = new Date(start.getTime() + 7 * 864e5);
+  const d = await api(`/api/matches?from=${start.toISOString()}&to=${end.toISOString()}`);
+  const days = Array.from({ length: 7 }, (_, i) => new Date(start.getTime() + i * 864e5 + 12 * 3600e3));
+  const has = new Set(d.matches.map(m => dayKey(m.at)));
+  const todays = d.matches.filter(m => dayKey(m.at) === base);
+  return `<div class="page-head"><h1>${L('تقويم المباريات', 'Match calendar')}</h1>
+      <div class="row"><button class="btn ghost small" data-act="cal" data-v="-7">‹ ${L('السابق', 'Prev')}</button><button class="btn ghost small" data-act="cal" data-v="0">${L('اليوم', 'Today')}</button><button class="btn ghost small" data-act="cal" data-v="7">${L('التالي', 'Next')} ›</button></div></div>
+    <div class="week">${days.map(x => { const k = dayKey(x); return `<button class="day ${k === base ? 'on' : ''} ${has.has(k) ? 'has' : ''}" data-act="day" data-v="${k}"><small>${fmt(x, { weekday: 'short' })}</small><b>${fmt(x, { day: 'numeric' })}</b><i></i></button>`; }).join('')}</div>
+    <div class="row between" style="margin-bottom:12px"><h2 style="margin:0">${longDay(base + 'T12:00:00+03:00')}</h2><span class="muted">${todays.length} ${L('مباراة', 'matches')}</span></div>
+    ${todays.length ? `<div class="timeline">${todays.map(m => `<div class="t ${m.status === 'live' ? 'live' : ''}">${hhmm(m.at)}</div><div class="slot card">${matchRow(m)}</div>`).join('')}</div>`
+      : empty(L('لا توجد مباريات لأندية سعودية في هذا اليوم', 'No Saudi club matches on this day'))}
+    ${footNote()}`;
+};
+PAGES.calendar.live = true;
+
+function tcard(t) {
+  return `<a class="card tcard" href="#/tournament/${t.id}">
+    <div class="banner">${t.image ? `<img class="bg" src="${esc(proxied(t.image))}" alt="" loading="lazy">` : ''}${pill(t.status, TSTATUS)}${logo(t.logo, t.name, 56)}</div>
+    <div class="body"><div class="row between">${game(t.game)}<span class="src">${esc(t.tier || '')}</span></div><h3>${esc(S.lang === 'ar' && t.ar ? t.ar : t.name)}</h3>
+      <div class="muted num" style="font-size:13px">${range(t.start_date, t.end_date)}${t.venue ? ` · ${esc(t.venue)}` : ''}</div>
+      ${Array.isArray(t.clubs) && t.clubs.length ? `<div class="row"><div class="clubs-mini">${t.clubs.slice(0, 6).map(c => logo(c.logo, c.name, 28)).join('')}</div><span class="muted" style="font-size:13px;margin-inline-start:10px">${t.clubs.length} ${L('نادٍ سعودي', 'Saudi clubs')}</span></div>` : ''}
+      ${t.prize ? `<div class="pill gold" style="justify-self:start">🏆 ${esc(t.prize)}</div>` : ''}</div></a>`;
+}
+
+PAGES.tournaments = async () => {
+  const f = S.tfilter || 'live';
+  const d = await api('/api/tournaments' + (f === 'all' ? '' : `?status=${f}`));
+  return `<div class="page-head"><h1>${L('البطولات', 'Tournaments')}</h1><span class="sub">${L('كل بطولة يشارك فيها نادٍ سعودي', 'Every tournament with a Saudi club')}</span></div>
+    <div class="tabs">${[['live', 'جارية', 'Ongoing'], ['upcoming', 'قادمة', 'Upcoming'], ['done', 'منتهية', 'Finished'], ['all', 'الكل', 'All']]
+      .map(([k, a, e]) => `<button class="tab ${f === k ? 'on' : ''}" data-act="tfilter" data-v="${k}">${L(a, e)}</button>`).join('')}</div>
+    ${d.tournaments.length ? `<div class="grid g3">${d.tournaments.map(tcard).join('')}</div>` : empty(L('لا توجد بطولات في هذا القسم', 'No tournaments here'))}${footNote()}`;
+};
+
+PAGES.tournament = async id => {
+  const { tournament: t, clubs, matches } = await api('/api/tournaments/' + id);
+  const tab = S.ttab || 'clubs';
+  const saudi = new Set(clubs.map(c => c.id));
+  const body = {
+    clubs: clubs.length ? `<div class="grid g4">${clubs.map(c => `<a class="card ccard" href="#/club/${c.id}">${logo(c.logo, c.name, 64)}<h3>${esc(S.lang === 'ar' && c.ar ? c.ar : c.name)}</h3>
+        ${c.placement ? `<span class="pill ${+c.placement <= 3 ? 'gold' : 'upcoming'}">${L('المركز', 'Place')} <span class="num">${esc(c.placement)}</span></span>` : `<span class="pill upcoming">${L('مشارك', 'Competing')}</span>`}
+        ${c.roster.length ? `<div class="muted" style="font-size:12px">${c.roster.map(esc).join(' · ')}</div>` : ''}</a>`).join('')}</div>` : empty(L('لا توجد أندية سعودية مسجلة بعد', 'No Saudi clubs recorded yet')),
+    matches: matches.length ? `<div class="card mlist">${matches.map(m => matchRow(m, { showDay: true })).join('')}</div>` : empty(L('لم تُجدول مباريات بعد', 'No matches scheduled yet')),
+    standings: t.standings.length ? `<div class="card" style="overflow-x:auto"><table class="standings"><thead><tr><th>#</th><th>${L('الفريق', 'Team')}</th><th>${L('النقاط', 'Points')}</th><th>${L('القتلات', 'Kills')}</th></tr></thead><tbody>
+        ${t.standings.map(r => `<tr class="${r.club_id && saudi.has(r.club_id) ? 'saudi' : ''}"><td class="num">${esc(r.rank ?? '')}</td><td>${esc(r.name)}</td><td class="num">${esc(r.points ?? '')}</td><td class="num">${esc(r.kills ?? '')}</td></tr>`).join('')}</tbody></table></div>`
+      : empty(L('لا يوجد ترتيب منشور', 'No standings published')),
+    details: `<div class="card pad"><div class="form-grid">
+        ${[[L('اللعبة', 'Game'), S.games[t.game]?.[S.lang === 'ar' ? 'ar' : 'name'] || t.game], [L('المستوى', 'Tier'), t.tier], [L('التاريخ', 'Dates'), range(t.start_date, t.end_date)], [L('المكان', 'Venue'), t.venue], [L('الجوائز', 'Prize pool'), t.prize], [L('النظام', 'Format'), t.format], [L('المصدر', 'Source'), sourceName(t.source)]]
+          .filter(x => x[1]).map(([k, v]) => `<div style="margin-bottom:12px"><div class="muted" style="font-size:13px">${k}</div><b>${esc(v)}</b></div>`).join('')}</div>
+        ${t.description ? `<p style="white-space:pre-line">${esc(t.description)}</p>` : ''}
+        <div class="links">${t.stream ? `<a href="${esc(t.stream)}" target="_blank" rel="noopener">▶ ${L('البث', 'Stream')}</a>` : ''}${t.source_url ? `<a href="${esc(t.source_url)}" target="_blank" rel="noopener">${esc(sourceName(t.source))} ↗</a>` : ''}</div></div>`,
+  };
+  return `<div class="thero">${t.image ? `<img class="bg" src="${esc(proxied(t.image))}" alt="">` : ''}<div style="width:100%">
+      <div class="row between wrap">${pill(t.status, TSTATUS)}${game(t.game)}</div>
+      <div class="row" style="margin-top:14px;gap:14px">${logo(t.logo, t.name, 64)}<h1>${esc(S.lang === 'ar' && t.ar ? t.ar : t.name)}</h1></div>
+      <div class="facts"><span class="num">📅 ${range(t.start_date, t.end_date)}</span>${t.venue ? `<span>📍 ${esc(t.venue)}</span>` : ''}${t.prize ? `<span>🏆 ${esc(t.prize)}</span>` : ''}</div></div></div>
+    <div class="tabs">${[['clubs', 'الأندية السعودية', 'Saudi clubs'], ['matches', 'المباريات', 'Matches'], ['standings', 'الترتيب', 'Standings'], ['details', 'التفاصيل', 'Details']]
+      .map(([k, a, e]) => `<button class="tab ${tab === k ? 'on' : ''}" data-act="ttab" data-v="${k}">${L(a, e)}</button>`).join('')}
+      ${canEdit() ? `<button class="tab" data-act="edit" data-kind="tournaments" data-id="${t.id}">✎ ${L('تعديل', 'Edit')}</button>` : ''}</div>
+    ${body[tab]}${footNote()}`;
+};
+PAGES.tournament.live = true;
+
+PAGES.clubs = async () => {
+  const { clubs } = await api('/api/clubs');
+  const q = (S.cq || '').toLowerCase();
+  const list = clubs.filter(c => !q || c.name.toLowerCase().includes(q) || (c.ar || '').includes(q));
+  const card = c => `<a class="card ccard" href="#/club/${c.id}">${logo(c.logo, c.name, 72)}<h3>${esc(S.lang === 'ar' && c.ar ? c.ar : c.name)}</h3>
+    ${c.live ? pill('live') : ''}<div class="stats"><span>🏆 <span class="num">${c.titles}</span></span><span>👤 <span class="num">${c.players}</span></span></div>
+    <div class="row wrap" style="justify-content:center">${c.games.slice(0, 4).map(game).join('')}</div></a>`;
+  const tiers = [[1, 'أندية النخبة', 'Flagship clubs'], [2, 'أندية محترفة', 'Pro clubs'], [3, 'أندية أخرى', 'Other clubs']];
+  return `<div class="page-head"><div><h1>${L('الأندية السعودية', 'Saudi clubs')}</h1><div class="sub">${clubs.length} ${L('نادٍ', 'clubs')}</div></div>
+      <input style="max-width:280px" id="cq" type="search" value="${esc(S.cq || '')}" placeholder="${L('ابحث عن نادٍ', 'Find a club')}"></div>
+    ${tiers.map(([n, a, e]) => { const l = list.filter(c => c.tier === n); return l.length ? `<h2>${L(a, e)}</h2><div class="grid g4">${l.map(card).join('')}</div>` : ''; }).join('')}${footNote()}`;
+};
+
+PAGES.club = async id => {
+  const { club: c, players, matches, tournaments, achievements } = await api('/api/clubs/' + id);
+  const tab = S.ctab || 'matches';
+  const live = matches.filter(m => m.status === 'live'), up = matches.filter(m => m.status === 'upcoming').reverse(), done = matches.filter(m => m.status === 'done');
+  const byGame = players.reduce((a, p) => ((a[p.game || 'other'] ||= []).push(p), a), {});
+  const body = {
+    matches: [live.length && `<h2>${L('مباشر الآن', 'Live now')}</h2><div class="heroes">${live.map(hero).join('')}</div>`,
+      `<h2>${L('القادمة', 'Upcoming')}</h2>` + (up.length ? `<div class="card mlist">${up.map(m => matchRow(m, { showDay: true })).join('')}</div>` : empty(L('لا توجد مباريات قادمة', 'No upcoming matches'))),
+      `<h2>${L('آخر النتائج', 'Recent results')}</h2>` + (done.length ? `<div class="card mlist">${done.slice(0, 30).map(m => matchRow(m, { showDay: true })).join('')}</div>` : empty(L('لا توجد نتائج حديثة', 'No recent results')))].filter(Boolean).join(''),
+    players: players.length ? Object.entries(byGame).map(([g, ps]) => `<h2>${game(g) || L('أخرى', 'Other')}</h2><div class="card">${ps.map(playerRow).join('')}</div>`).join('') : empty(L('لم تتم إضافة لاعبين بعد', 'No players added yet')),
+    tournaments: tournaments.length ? `<div class="card">${tournaments.map(t => `<a class="prow" href="#/tournament/${t.id}">${logo(t.logo, t.name, 40)}<div class="who"><b>${esc(t.name)}</b><span class="muted num" style="font-size:13px">${range(t.start_date, t.end_date)}</span></div>${game(t.game)}${t.placement ? `<span class="pill gold num">#${esc(t.placement)}</span>` : pill(t.status, TSTATUS)}</a>`).join('')}</div>` : empty(L('لا توجد بطولات مسجلة', 'No tournaments recorded')),
+    achievements: achievements.length ? `<div class="card">${achievements.map(achRow).join('')}</div>` : empty(L('لا توجد إنجازات مسجلة بعد', 'No achievements recorded yet')),
+  };
+  return `<div class="chead">${logo(c.logo, c.name, 96)}<div style="flex:1;min-width:220px"><h1>${esc(S.lang === 'ar' && c.ar ? c.ar : c.name)}</h1>
+      ${c.ar && S.lang === 'ar' ? `<div class="muted">${esc(c.name)}</div>` : ''}<div class="links" style="margin-top:10px">${c.links.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(new URL(u).hostname.replace('www.', ''))}</a>`).join('')}</div></div>
+      <div class="row">${canEdit() ? `<button class="btn ghost small" data-act="edit" data-kind="clubs" data-id="${c.id}">✎ ${L('تعديل', 'Edit')}</button>` : ''}</div></div>
+    <div class="kpis"><div class="card kpi"><b>${achievements.filter(a => /^1/.test(a.placement)).length}</b><span>${L('ألقاب', 'Titles')}</span></div>
+      <div class="card kpi"><b>${achievements.length}</b><span>${L('إنجازات (أفضل 4)', 'Top-4 finishes')}</span></div>
+      <div class="card kpi"><b>${players.length}</b><span>${L('لاعب', 'Players')}</span></div><div class="card kpi"><b>${Object.keys(byGame).length}</b><span>${L('ألعاب', 'Games')}</span></div></div>
+    <div class="tabs">${[['matches', 'المباريات', 'Matches'], ['players', 'اللاعبون', 'Players'], ['tournaments', 'البطولات', 'Tournaments'], ['achievements', 'الإنجازات', 'Achievements']]
+      .map(([k, a, e]) => `<button class="tab ${tab === k ? 'on' : ''}" data-act="ctab" data-v="${k}">${L(a, e)}</button>`).join('')}</div>
+    ${body[tab]}${footNote()}`;
+};
+PAGES.club.live = true;
+
+function playerRow(p) {
+  return `<a class="prow" href="#/player/${p.id}">${logo(p.photo || p.club_logo, p.handle, 40)}<div class="who"><b>${esc(p.handle)}</b><span class="muted" style="font-size:13px">${esc([S.lang === 'ar' && p.ar ? p.ar : p.name, p.role].filter(Boolean).join(' · '))}</span></div>
+    ${p.club_name ? `<span class="muted" style="font-size:13px">${esc(p.club_name)}</span>` : ''}${p.nationality ? `<span class="flag ${p.nationality === 'SA' ? 'sa' : ''}">${esc(p.nationality)}</span>` : ''}</a>`;
+}
+function achRow(a) {
+  const n = parseInt(a.placement, 10);
+  return `<div class="ach"><div class="medal ${n === 1 ? 'p1' : n === 2 ? 'p2' : n === 3 ? 'p3' : 'px'}">${esc(a.placement || '—')}</div>
+    <div style="flex:1;min-width:0"><b>${a.tournament_id ? `<a href="#/tournament/${a.tournament_id}">${esc(a.title)}</a>` : esc(a.title)}</b>
+      <div class="row wrap muted" style="font-size:13px;margin-top:4px">${game(a.game)}<span class="num">${shortDate(a.date)}</span>${a.club_name ? `<a href="#/club/${a.club_id}">${esc(S.lang === 'ar' && a.club_ar ? a.club_ar : a.club_name)}</a>` : ''}${a.player_handle ? `<a href="#/player/${a.player_id}">${esc(a.player_handle)}</a>` : ''}</div></div>
+    ${a.prize ? `<span class="pill gold num">${esc(a.prize)}</span>` : ''}</div>`;
+}
+
+PAGES.players = async () => {
+  const { players } = await api('/api/players');
+  const q = (S.pq || '').toLowerCase(), g = S.pg || '', onlySa = S.psa !== '0';
+  const list = players.filter(p => (!q || `${p.handle} ${p.name} ${p.ar} ${p.club_name}`.toLowerCase().includes(q)) && (!g || p.game === g) && (!onlySa || p.nationality === 'SA'));
+  const games = [...new Set(players.map(p => p.game).filter(Boolean))];
+  return `<div class="page-head"><div><h1>${L('اللاعبون', 'Players')}</h1><div class="sub">${list.length} ${L('لاعب', 'players')}</div></div>
+    <div class="row wrap"><input id="pq" type="search" style="width:220px" value="${esc(S.pq || '')}" placeholder="${L('ابحث عن لاعب', 'Find a player')}">
+    <select id="pg" style="width:180px"><option value="">${L('كل الألعاب', 'All games')}</option>${games.map(x => `<option value="${x}" ${x === g ? 'selected' : ''}>${esc(S.games[x]?.[S.lang === 'ar' ? 'ar' : 'name'] || x)}</option>`).join('')}</select>
+    <select id="psa" style="width:170px"><option value="1">${L('السعوديون فقط', 'Saudi players')}</option><option value="0" ${onlySa ? '' : 'selected'}>${L('كل لاعبي الأندية', 'All club players')}</option></select></div></div>
+    ${list.length ? `<div class="card">${list.slice(0, 400).map(playerRow).join('')}</div>` : empty(L('لا يوجد لاعبون مطابقون', 'No matching players'))}${footNote()}`;
+};
+
+PAGES.player = async id => {
+  const { player: p, achievements, matches } = await api('/api/players/' + id);
+  return `<div class="chead">${logo(p.photo || p.club_logo, p.handle, 96)}<div style="flex:1"><h1>${esc(p.handle)}</h1><div class="muted">${esc([S.lang === 'ar' && p.ar ? p.ar : p.name, p.role].filter(Boolean).join(' · '))}</div>
+      <div class="row wrap" style="margin-top:10px">${game(p.game)}${p.club_id ? `<a class="pill upcoming" href="#/club/${p.club_id}">${esc(p.club_name)}</a>` : ''}${p.nationality ? `<span class="flag ${p.nationality === 'SA' ? 'sa' : ''}">${esc(p.nationality)}</span>` : ''}</div>
+      <div class="links" style="margin-top:10px">${p.links.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(new URL(u).hostname.replace('www.', ''))}</a>`).join('')}</div></div>
+      ${canEdit() ? `<button class="btn ghost small" data-act="edit" data-kind="players" data-id="${p.id}">✎ ${L('تعديل', 'Edit')}</button>` : ''}</div>
+    <h2>${L('الإنجازات', 'Achievements')}</h2>${achievements.length ? `<div class="card">${achievements.map(achRow).join('')}</div>` : empty(L('لا توجد إنجازات فردية مسجلة', 'No individual achievements recorded'))}
+    <h2>${L('مباريات الفريق', 'Team matches')}</h2>${matches.length ? `<div class="card mlist">${matches.map(m => matchRow(m, { showDay: true })).join('')}</div>` : empty(L('لا توجد مباريات حديثة', 'No recent matches'))}${footNote()}`;
+};
+
+PAGES.achievements = async () => {
+  const year = S.ay || String(new Date().getFullYear());
+  const { achievements } = await api('/api/achievements?year=' + year);
+  const titles = achievements.filter(a => /^1/.test(a.placement));
+  const years = Array.from({ length: 4 }, (_, i) => String(new Date().getFullYear() - i));
+  return `<div class="page-head"><div><h1>${L('سجل الإنجازات', 'Achievements')}</h1><div class="sub">${L('مراكز أولى حتى رابعة للأندية واللاعبين السعوديين', 'Top-4 finishes by Saudi clubs and players')}</div></div></div>
+    <div class="tabs">${years.map(y => `<button class="tab ${y === year ? 'on' : ''}" data-act="ay" data-v="${y}"><span class="num">${y}</span></button>`).join('')}
+      ${canEdit() ? `<button class="tab" data-act="edit" data-kind="achievements">＋ ${L('إضافة إنجاز', 'Add achievement')}</button>` : ''}</div>
+    <div class="kpis"><div class="card kpi"><b>${titles.length}</b><span>${L('لقب', 'Titles')}</span></div><div class="card kpi"><b>${achievements.filter(a => /^2/.test(a.placement)).length}</b><span>${L('وصافة', 'Runner-up')}</span></div>
+      <div class="card kpi"><b>${achievements.filter(a => /^3/.test(a.placement)).length}</b><span>${L('مركز ثالث', 'Third place')}</span></div><div class="card kpi"><b>${new Set(achievements.map(a => a.club_id).filter(Boolean)).size}</b><span>${L('نادٍ حقق إنجازًا', 'Clubs on the podium')}</span></div></div>
+    ${achievements.length ? `<div class="card">${achievements.map(achRow).join('')}</div>` : empty(L('لا توجد إنجازات مسجلة لهذا العام', 'No achievements recorded for this year'))}${footNote()}`;
+};
+
+// ---------------------------------------------------------------- admin
+const canEdit = () => S.me && (S.me.role === 'admin' || S.me.role === 'editor');
+PAGES.admin = async sub => {
+  if (!canEdit()) return empty(L('غير مصرح', 'Not allowed'));
+  const tab = sub || (S.me.role === 'admin' ? 'members' : 'sources');
+  const tabs = [...(S.me.role === 'admin' ? [['members', 'الأعضاء', 'Members']] : []), ['sources', 'المصادر والتحديث', 'Sources & sync'],
+    ['clubs', 'الأندية', 'Clubs'], ['players', 'اللاعبون', 'Players'], ['tournaments', 'البطولات', 'Tournaments'], ['matches', 'المباريات', 'Matches'], ['achievements', 'الإنجازات', 'Achievements']];
+  let body = '';
+  if (tab === 'members') {
+    const { users } = await api('/api/admin/users');
+    const pending = users.filter(u => u.state === 'pending');
+    const st = { pending: ['بانتظار الموافقة', 'Pending'], active: ['مفعّل', 'Active'], rejected: ['مرفوض', 'Rejected'], disabled: ['موقوف', 'Disabled'] };
+    body = `${pending.length ? `<div class="ok">${pending.length} ${L('طلب تسجيل بانتظار موافقتك', 'sign-up requests waiting for you')}</div>` : ''}
+      <div class="card" style="overflow-x:auto"><table class="table"><thead><tr><th>${L('الاسم', 'Name')}</th><th>${L('البريد', 'Email')}</th><th>${L('الجهة', 'Organisation')}</th><th>${L('الحالة', 'Status')}</th><th>${L('الصلاحية', 'Role')}</th><th></th></tr></thead><tbody>
+      ${users.map(u => `<tr><td><b>${esc(u.name)}</b><div class="src num">${esc((u.created || '').slice(0, 10))}</div></td><td dir="ltr">${esc(u.email)}</td><td>${esc(u.org)}</td><td>${pill(u.state === 'active' ? 'done' : u.state === 'pending' ? 'upcoming' : 'cancelled', { done: st.active, upcoming: st.pending, cancelled: st[u.state] || st.disabled })}</td>
+        <td>${u.id === S.me.id ? esc(u.role) : `<select data-act="role" data-id="${u.id}" style="width:120px">${['viewer', 'editor', 'admin'].map(r => `<option value="${r}" ${r === u.role ? 'selected' : ''}>${{ viewer: L('مشاهد', 'Viewer'), editor: L('محرر', 'Editor'), admin: L('مدير', 'Admin') }[r]}</option>`).join('')}</select>`}</td>
+        <td><div class="row">${u.id === S.me.id ? '' : u.state !== 'active' ? `<button class="btn small" data-act="ustate" data-id="${u.id}" data-v="active">${L('قبول', 'Approve')}</button>${u.state === 'pending' ? `<button class="btn small danger" data-act="ustate" data-id="${u.id}" data-v="rejected">${L('رفض', 'Reject')}</button>` : ''}` : `<button class="btn small ghost" data-act="ustate" data-id="${u.id}" data-v="disabled">${L('إيقاف', 'Disable')}</button>`}</div></td></tr>`).join('')}
+      </tbody></table></div>`;
+  } else if (tab === 'sources') {
+    const d = await api('/api/admin/sources');
+    body = `<div class="grid g2">${d.sources.map(s => `<div class="card pad"><div class="row between"><b>${esc(s.label)}</b><span class="pill ${s.ok ? 'done' : 'cancelled'}">${s.ok ? L('متصل', 'Connected') : L('ينقصه المفتاح', 'Key missing')}</span></div>
+        <div class="muted" style="font-size:13px;margin-top:6px">${esc(s.covers)}</div>${s.secret ? `<div class="src" style="margin-top:6px" dir="ltr">Secret: ${esc(s.secret)}</div>` : ''}</div>`).join('')}</div>
+      <div class="row wrap" style="margin:16px 0"><button class="btn" data-act="syncnow">⟳ ${L('حدّث الآن', 'Sync now')}</button>
+        <button class="btn ghost" data-act="pause" data-v="${d.paused ? 0 : 1}">${d.paused ? L('استئناف التحديث التلقائي', 'Resume auto-sync') : L('إيقاف التحديث التلقائي مؤقتًا', 'Pause auto-sync')}</button></div>
+      <h2>${L('بطولات تتابعها يدويًا', 'Tournaments you track')}</h2>
+      <div class="card pad"><div class="muted" style="font-size:13px;margin-bottom:10px">${L('أضف رابط بطولة FACEIT أو start.gg (مثل تصفيات ESL Saudi) وسيسحب النظام كل مبارياتها تلقائيًا.', 'Paste a FACEIT championship or start.gg tournament link and every match will be pulled automatically.')}</div>
+        <div class="row wrap"><input id="trk" dir="ltr" placeholder="https://www.faceit.com/en/championship/… | https://www.start.gg/tournament/…" style="flex:1;min-width:260px"><input id="trkl" placeholder="${L('اسم مختصر', 'Label')}" style="width:180px"><button class="btn" data-act="track">${L('إضافة', 'Add')}</button></div>
+        ${d.tracked.length ? `<table class="table" style="margin-top:12px">${d.tracked.map(t => `<tr><td dir="ltr">${esc(t.id)}</td><td>${esc(t.label)}</td><td><button class="btn small danger" data-act="untrack" data-id="${esc(t.id)}">${L('حذف', 'Remove')}</button></td></tr>`).join('')}</table>` : ''}</div>
+      <h2>${L('سجل التحديث', 'Sync log')}</h2><div class="card" style="overflow-x:auto"><table class="table"><thead><tr><th>${L('الوقت', 'Time')}</th><th>${L('المهمة', 'Job')}</th><th></th><th>${L('التغييرات', 'Changes')}</th><th>${L('ملاحظة', 'Note')}</th></tr></thead><tbody>
+        ${d.log.map(l => `<tr><td class="num">${hhmm(l.at)}</td><td dir="ltr">${esc(l.source)}</td><td>${l.ok ? '✅' : '⚠️'}</td><td class="num">${l.changed}</td><td dir="ltr" class="src">${esc(l.message)}</td></tr>`).join('') || `<tr><td colspan="5" class="muted">${L('لم يعمل التحديث بعد', 'No sync runs yet')}</td></tr>`}</tbody></table></div>`;
+  } else {
+    const { items } = await api(`/api/admin/${tab}` + (S.aq ? `?q=${encodeURIComponent(S.aq)}` : ''));
+    const label = i => (tab === 'players' ? i.handle : tab === 'matches' ? `${i.a_name} × ${i.b_name}` : tab === 'achievements' ? i.title : i.name);
+    const meta = i => (tab === 'matches' ? `${dayKey(i.at)} ${hhmm(i.at)} · ${i.status} · ${i.sa ?? '-'}:${i.sb ?? '-'}` : tab === 'tournaments' ? `${i.start_date} · ${i.status}` : tab === 'achievements' ? `${i.date} · #${i.placement}` : tab === 'clubs' ? `tier ${i.tier}${i.active ? '' : ' · hidden'}` : i.game);
+    body = `<div class="row wrap" style="margin-bottom:12px"><input id="aq" type="search" value="${esc(S.aq || '')}" placeholder="${L('بحث', 'Search')}" style="max-width:280px"><button class="btn" data-act="edit" data-kind="${tab}">＋ ${L('إضافة', 'Add')}</button></div>
+      <div class="card" style="overflow-x:auto"><table class="table"><tbody>${items.map(i => `<tr><td>${tab === 'clubs' ? logo(i.logo, i.name, 32) : ''}</td><td><b>${esc(label(i))}</b><div class="src num">${esc(meta(i))}</div></td>
+        <td class="src">${esc(sourceName(i.source || ''))}${i.locked ? ' 🔒' : ''}</td><td><div class="row"><button class="btn small ghost" data-act="edit" data-kind="${tab}" data-id="${i.id}">${L('تعديل', 'Edit')}</button><button class="btn small danger" data-act="del" data-kind="${tab}" data-id="${i.id}">${L('حذف', 'Delete')}</button></div></td></tr>`).join('')}</tbody></table></div>`;
+  }
+  return `<div class="page-head"><h1>${L('لوحة الإدارة', 'Admin')}</h1></div>
+    <div class="tabs">${tabs.map(([k, a, e]) => `<a class="tab ${tab === k ? 'on' : ''}" href="#/admin/${k}">${L(a, e)}</a>`).join('')}</div>${body}`;
+};
+
+// form specs for the editor drawer
+const F = (k, ar, en, type = 'text', extra = {}) => ({ k, ar, en, type, ...extra });
+const gameOpts = () => Object.values(S.games).map(g => [g.id, S.lang === 'ar' ? g.ar : g.name]);
+const FORMS = {
+  clubs: () => [F('name', 'الاسم (إنجليزي)', 'Name', 'text', { req: 1 }), F('ar', 'الاسم بالعربي', 'Arabic name'), F('logo', 'رابط الشعار', 'Logo URL', 'url', { full: 1 }),
+    F('tier', 'الفئة', 'Tier', 'select', { opts: [[1, L('نخبة', 'Flagship')], [2, L('محترف', 'Pro')], [3, L('أخرى', 'Other')]] }), F('active', 'ظاهر في المنصة', 'Visible', 'select', { opts: [[1, L('نعم', 'Yes')], [0, L('لا', 'No')]] }),
+    F('aliases', 'أسماء بديلة (سطر لكل اسم) — تُستخدم لمطابقة الفرق من المصادر', 'Other names (one per line) — used to match teams from sources', 'list', { full: 1 }),
+    F('links', 'روابط (سطر لكل رابط)', 'Links (one per line)', 'list', { full: 1 }),
+    F('ids', 'معرّفات المصادر (JSON)', 'Provider ids (JSON)', 'json', { full: 1 })],
+  players: () => [F('handle', 'اسم اللاعب', 'Handle', 'text', { req: 1 }), F('name', 'الاسم الكامل', 'Full name'), F('ar', 'الاسم بالعربي', 'Arabic name'),
+    F('club_id', 'النادي', 'Club', 'club'), F('game', 'اللعبة', 'Game', 'select', { opts: gameOpts() }), F('role', 'الدور', 'Role'),
+    F('nationality', 'الجنسية (رمز من حرفين مثل SA)', 'Nationality (2 letters, e.g. SA)'), F('photo', 'رابط الصورة', 'Photo URL', 'url'),
+    F('active', 'نشط', 'Active', 'select', { opts: [[1, L('نعم', 'Yes')], [0, L('لا', 'No')]] }), F('links', 'روابط', 'Links', 'list', { full: 1 })],
+  tournaments: () => [F('name', 'اسم البطولة', 'Name', 'text', { req: 1, full: 1 }), F('ar', 'الاسم بالعربي', 'Arabic name', 'text', { full: 1 }), F('game', 'اللعبة', 'Game', 'select', { opts: gameOpts() }),
+    F('status', 'الحالة', 'Status', 'select', { opts: [['upcoming', L('قادمة', 'Upcoming')], ['live', L('جارية', 'Ongoing')], ['done', L('منتهية', 'Finished')]] }),
+    F('start_date', 'تاريخ البداية', 'Start', 'date'), F('end_date', 'تاريخ النهاية', 'End', 'date'), F('venue', 'المكان', 'Venue'), F('prize', 'الجوائز', 'Prize pool'), F('tier', 'المستوى', 'Tier'),
+    F('format', 'النظام', 'Format', 'text', { full: 1 }), F('logo', 'رابط الشعار', 'Logo URL', 'url'), F('image', 'رابط صورة الغلاف', 'Banner URL', 'url'), F('stream', 'رابط البث', 'Stream URL', 'url'),
+    F('source_url', 'رابط المصدر', 'Source URL', 'url'), F('description', 'وصف', 'Description', 'textarea', { full: 1 })],
+  matches: () => [F('tournament_id', 'البطولة', 'Tournament', 'tournament', { full: 1 }), F('game', 'اللعبة', 'Game', 'select', { opts: gameOpts() }),
+    F('at', 'الموعد (بتوقيت الرياض)', 'Start (Riyadh time)', 'datetime', { req: 1 }),
+    F('status', 'الحالة', 'Status', 'select', { opts: Object.entries(STATUS).map(([k, v]) => [k, L(...v)]) }), F('best_of', 'Best of', 'Best of', 'number'),
+    F('a_name', 'الفريق الأول', 'Team A', 'text', { req: 1 }), F('a_club', 'نادي الفريق الأول (إن كان سعوديًا)', 'Team A club (if Saudi)', 'club'), F('sa', 'نتيجة الأول', 'Score A', 'number'),
+    F('b_name', 'الفريق الثاني', 'Team B', 'text', { req: 1 }), F('b_club', 'نادي الفريق الثاني (إن كان سعوديًا)', 'Team B club (if Saudi)', 'club'), F('sb', 'نتيجة الثاني', 'Score B', 'number'),
+    F('stage', 'المرحلة', 'Stage'), F('stream', 'رابط البث', 'Stream', 'url'), F('source_url', 'رابط المصدر', 'Source URL', 'url')],
+  achievements: () => [F('title', 'البطولة / الإنجاز', 'Title', 'text', { req: 1, full: 1 }), F('club_id', 'النادي', 'Club', 'club'), F('player_id', 'اللاعب (اختياري)', 'Player (optional)', 'player'),
+    F('tournament_id', 'البطولة المرتبطة', 'Linked tournament', 'tournament'), F('game', 'اللعبة', 'Game', 'select', { opts: gameOpts() }), F('placement', 'المركز', 'Placement', 'text', { req: 1 }),
+    F('prize', 'الجائزة', 'Prize'), F('date', 'التاريخ', 'Date', 'date', { req: 1 }), F('source_url', 'رابط المصدر', 'Source URL', 'url')],
+};
+let lookups = null;
+async function loadLookups() {
+  if (lookups) return lookups;
+  const [c, p, t] = await Promise.all([api('/api/admin/clubs'), api('/api/admin/players'), api('/api/admin/tournaments')]);
+  return (lookups = { club: c.items.map(x => [x.id, x.name]), player: p.items.map(x => [x.id, x.handle]), tournament: t.items.map(x => [x.id, x.name]) });
+}
+function riyadhInput(iso) { if (!iso) return ''; return new Date(new Date(iso).getTime() + 3 * 3600e3).toISOString().slice(0, 16); }
+
+async function openEditor(kind, id) {
+  const [item, lk] = await Promise.all([id ? api(`/api/admin/${kind}/${id}`).then(r => r.item) : Promise.resolve({}), loadLookups()]);
+  const fields = FORMS[kind]();
+  const val = f => {
+    const v = item[f.k];
+    if (f.type === 'list') { try { return JSON.parse(v || '[]').join('\n'); } catch { return ''; } }
+    if (f.type === 'json') return v || '{}';
+    if (f.type === 'datetime') return riyadhInput(v);
+    return v ?? '';
+  };
+  const input = f => {
+    const v = val(f), name = `name="${f.k}" ${f.req ? 'required' : ''}`;
+    const sel = opts => `<select ${name}><option value="">—</option>${opts.map(([k, l]) => `<option value="${esc(k)}" ${String(k) === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+    if (f.type === 'select') return sel(f.opts);
+    if (['club', 'player', 'tournament'].includes(f.type)) return sel(lk[f.type]);
+    if (f.type === 'textarea' || f.type === 'list' || f.type === 'json') return `<textarea ${name} ${f.type === 'json' ? 'dir="ltr"' : ''}>${esc(v)}</textarea>`;
+    const t = { url: 'url', date: 'date', datetime: 'datetime-local', number: 'number' }[f.type] || 'text';
+    return `<input ${name} type="${t}" value="${esc(v)}" ${t === 'url' ? 'dir="ltr"' : ''}>`;
+  };
+  const d = document.createElement('div'); d.className = 'drawer';
+  d.innerHTML = `<div class="panel"><div class="row between"><h1 style="font-size:22px">${id ? L('تعديل', 'Edit') : L('إضافة', 'Add')}</h1><button class="icon-btn" style="background:var(--chip);color:var(--text)" data-close>✕</button></div>
+    ${item.source && item.source !== 'manual' ? `<div class="ok" style="margin-top:12px">${L('هذا السجل من', 'This record comes from')} ${esc(sourceName(item.source))}. ${L('بعد الحفظ سيُقفل 🔒 ولن يغيّره التحديث التلقائي.', 'After saving it is locked 🔒 so auto-sync will not overwrite it.')}</div>` : ''}
+    <form class="form-grid" style="margin-top:16px">${fields.map(f => `<label class="${f.full ? 'full' : ''}">${esc(L(f.ar, f.en))}${input(f)}</label>`).join('')}
+      <div class="full err" hidden></div>
+      <div class="full row"><button class="btn" type="submit">${L('حفظ', 'Save')}</button>${item.locked ? `<label class="row" style="margin:0"><input type="checkbox" name="unlock" style="width:auto"> ${L('إعادة التحكم للتحديث التلقائي', 'Let auto-sync manage this again')}</label>` : ''}</div></form></div>`;
+  document.body.append(d);
+  d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.remove(); });
+  d.querySelector('form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const fd = new FormData(e.target), out = {};
+    for (const f of fields) {
+      let v = fd.get(f.k);
+      if (f.type === 'list') v = String(v || '').split('\n').map(s => s.trim()).filter(Boolean);
+      else if (f.type === 'json') { try { v = JSON.parse(v || '{}'); } catch { const er = d.querySelector('.err'); er.hidden = false; er.textContent = 'JSON'; return; } }
+      else if (f.type === 'datetime') v = v ? new Date(v + ':00+03:00').toISOString() : '';
+      out[f.k] = v;
+    }
+    if (fd.get('unlock')) out.locked = false;
+    try {
+      await api(`/api/admin/${kind}${id ? '/' + id : ''}`, { body: out });
+      lookups = null; d.remove(); toast(L('تم الحفظ', 'Saved')); render();
+    } catch (err) { const er = d.querySelector('.err'); er.hidden = false; er.textContent = errText(err); }
+  });
+}
+
+// ---------------------------------------------------------------- auth screens
+function authPage(mode, msg = '') {
+  const brand = `<div class="brand"><span class="sef"></span><span class="sep"></span><span class="elv"></span></div>`;
+  const toggle = `<div class="switch"><a href="#" data-act="lang">${S.lang === 'ar' ? 'English' : 'العربية'}</a></div>`;
+  if (mode === 'pending') return `<div class="auth"><div class="box">${brand}<h1>${L('تم استلام طلبك ✅', 'Request received ✅')}</h1>
+    <p class="lead">${L('سيقوم فريق الإدارة بمراجعة حسابك. ستتمكن من الدخول بعد الموافقة.', 'An admin will review your account. You can sign in once it is approved.')}</p>
+    <button class="btn block" data-act="go-login">${L('العودة لتسجيل الدخول', 'Back to sign in')}</button>${toggle}</div></div>`;
+  const signup = mode === 'signup';
+  return `<div class="auth"><div class="box">${brand}
+    <h1>${signup ? L('طلب حساب جديد', 'Request an account') : L('تسجيل الدخول', 'Sign in')}</h1>
+    <p class="lead">${L('منصة متابعة الأندية واللاعبين السعوديين في الرياضات الإلكترونية', 'Tracking Saudi clubs and players across esports')}</p>
+    ${msg ? `<div class="err">${esc(msg)}</div>` : ''}
+    <form id="authf">
+      ${signup ? `<label>${L('الاسم', 'Name')}<input name="name" required autocomplete="name"></label><label>${L('الجهة', 'Organisation')}<input name="org" autocomplete="organization"></label>` : ''}
+      <label>${L('البريد الإلكتروني', 'Email')}<input name="email" type="email" dir="ltr" required autocomplete="email"></label>
+      <label>${L('كلمة المرور', 'Password')}<input name="password" type="password" dir="ltr" required minlength="${signup ? 8 : 1}" autocomplete="${signup ? 'new-password' : 'current-password'}"></label>
+      ${signup ? `<details style="margin-bottom:12px"><summary class="muted" style="font-size:13px;cursor:pointer">${L('لدي رمز إعداد المدير', 'I have an admin setup code')}</summary><label style="margin-top:8px"><input name="setup" dir="ltr" autocomplete="off"></label></details>` : ''}
+      <button class="btn block" type="submit">${signup ? L('إرسال الطلب', 'Send request') : L('دخول', 'Sign in')}</button>
+    </form>
+    <div class="switch">${signup ? `${L('لديك حساب؟', 'Have an account?')} <a href="#" data-act="go-login">${L('سجّل الدخول', 'Sign in')}</a>` : `${L('ليس لديك حساب؟', 'No account?')} <a href="#" data-act="go-signup">${L('اطلب حسابًا', 'Request one')}</a>`}</div>
+    ${toggle}</div></div>`;
+}
+let authMode = 'login';
+async function legacyHash(email, password) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode('sef-tracker-v1/' + email.trim().toLowerCase()), iterations: 600000, hash: 'SHA-256' }, key, 256);
+  return [...new Uint8Array(bits)].map(n => n.toString(16).padStart(2, '0')).join('');
+}
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'authf') return;
+  e.preventDefault();
+  const b = Object.fromEntries(new FormData(e.target));
+  const btn = e.target.querySelector('button'); btn.disabled = true;
+  try {
+    if (authMode === 'signup') {
+      const r = await api('/api/auth/signup', { body: b });
+      if (r.state === 'active') return boot();
+      app().innerHTML = authPage('pending');
+    } else {
+      try { await api('/api/auth/login', { body: b }); }
+      catch (err) {
+        if (err.message !== 'legacy_hash_required') throw err;
+        b.legacy = await legacyHash(b.email, b.password); // one-time upgrade for accounts from the first version
+        await api('/api/auth/login', { body: b });
+      }
+      await boot();
+    }
+  } catch (err) { app().innerHTML = authPage(authMode, errText(err)); }
+});
+
+// ---------------------------------------------------------------- events
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const act = el.dataset.act, v = el.dataset.v;
+  if (el.tagName === 'A') e.preventDefault();
+  const rerender = () => render(true);
+  switch (act) {
+    case 'lang': S.lang = S.lang === 'ar' ? 'en' : 'ar'; store('lang', S.lang); applyDoc(); S.me ? render() : (app().innerHTML = authPage(authMode)); break;
+    case 'theme': S.theme = S.theme === 'dark' ? 'light' : 'dark'; store('theme', S.theme); applyDoc(); render(true); break;
+    case 'go-login': authMode = 'login'; app().innerHTML = authPage('login'); break;
+    case 'go-signup': authMode = 'signup'; app().innerHTML = authPage('signup'); break;
+    case 'menu': if (confirm(L(`${S.me.name}\n${S.me.email}\n\nتسجيل الخروج؟`, `${S.me.name}\n${S.me.email}\n\nSign out?`))) { await api('/api/auth/logout', { body: {} }); S.me = null; authMode = 'login'; render(); } break;
+    case 'filter': S.filter = v; rerender(); break;
+    case 'tfilter': S.tfilter = v; rerender(); break;
+    case 'ttab': S.ttab = v; rerender(); break;
+    case 'ctab': S.ctab = v; rerender(); break;
+    case 'ay': S.ay = v; rerender(); break;
+    case 'day': S.calDay = v; rerender(); break;
+    case 'cal': { const b = S.calDay || dayKey(Date.now()); S.calDay = v === '0' ? null : dayKey(new Date(b + 'T12:00:00+03:00').getTime() + +v * 864e5); rerender(); break; }
+    case 'edit': openEditor(el.dataset.kind, el.dataset.id).catch(err => toast(errText(err))); break;
+    case 'del': if (confirm(L('حذف هذا السجل نهائيًا؟', 'Delete this record permanently?'))) { await api(`/api/admin/${el.dataset.kind}/${el.dataset.id}`, { method: 'DELETE' }); lookups = null; toast(L('تم الحذف', 'Deleted')); rerender(); } break;
+    case 'ustate': await api(`/api/admin/users/${el.dataset.id}`, { body: { state: v } }); toast(L('تم', 'Done')); rerender(); break;
+    case 'syncnow': el.disabled = true; el.textContent = '…'; try { const r = await api('/api/admin/sync', { body: {} }); toast(`${r.results.length} ${L('مهمة', 'jobs')} · ${r.results.reduce((a, x) => a + (x.changed || 0), 0)} ${L('تغيير', 'changes')}`); } catch (err) { toast(errText(err)); } rerender(); break;
+    case 'pause': await api('/api/admin/sync', { body: { paused: v === '1' } }); rerender(); break;
+    case 'track': {
+      const raw = $('#trk').value.trim(); let id = '';
+      const fc = raw.match(/championship\/([0-9a-f-]{36})/i); const sg = raw.match(/start\.gg\/(tournament\/[\w-]+)/i);
+      if (fc) id = 'faceit:' + fc[1].toLowerCase(); else if (sg) id = 'startgg:' + sg[1]; else if (/^(faceit|startgg):/.test(raw)) id = raw;
+      if (!id) return toast(L('الصق رابط FACEIT أو start.gg صحيح', 'Paste a valid FACEIT or start.gg link'));
+      try { await api('/api/admin/tracked', { body: { id, label: $('#trkl').value } }); toast(L('تمت الإضافة', 'Added')); rerender(); } catch (err) { toast(errText(err)); }
+      break;
+    }
+    case 'untrack': await api('/api/admin/tracked/' + encodeURIComponent(el.dataset.id), { method: 'DELETE' }); rerender(); break;
+  }
+});
+document.addEventListener('change', async e => {
+  const t = e.target;
+  if (t.dataset.act === 'role') { await api(`/api/admin/users/${t.dataset.id}`, { body: { role: t.value } }); toast(L('تم تحديث الصلاحية', 'Role updated')); }
+  if (t.id === 'pg') { S.pg = t.value; render(true); }
+  if (t.id === 'psa') { S.psa = t.value; render(true); }
+});
+let typing;
+document.addEventListener('input', e => {
+  const t = e.target;
+  clearTimeout(typing);
+  if (t.id === 'cq' || t.id === 'pq' || t.id === 'aq') typing = setTimeout(() => { S[t.id] = t.value; render(true).then(() => { const n = $('#' + t.id); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }); }, 250);
+  if (t.id === 'q') typing = setTimeout(() => search(t.value), 250);
+});
+async function search(q) {
+  const pop = $('#qpop'); if (!pop) return;
+  if (q.trim().length < 2) { pop.classList.remove('open'); return; }
+  const r = await api('/api/search?q=' + encodeURIComponent(q));
+  const sec = (title, items, f) => (items.length ? `<h6>${title}</h6>${items.map(f).join('')}` : '');
+  pop.innerHTML = sec(L('الأندية', 'Clubs'), r.clubs, c => `<a href="#/club/${c.id}">${logo(c.logo, c.name, 28)}${esc(c.name)}</a>`)
+    + sec(L('اللاعبون', 'Players'), r.players, p => `<a href="#/player/${p.id}">👤 ${esc(p.handle)} <span class="src">${esc(p.game)}</span></a>`)
+    + sec(L('البطولات', 'Tournaments'), r.tournaments, t => `<a href="#/tournament/${t.id}">🏆 ${esc(t.name)}</a>`) || `<div class="muted" style="padding:10px">${L('لا نتائج', 'No results')}</div>`;
+  pop.classList.add('open');
+}
+document.addEventListener('click', e => { if (!e.target.closest('.search')) $('#qpop')?.classList.remove('open'); });
+
+// ---------------------------------------------------------------- router
+function applyDoc() {
+  document.documentElement.lang = S.lang; document.documentElement.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
+  document.documentElement.dataset.theme = S.theme;
+}
+let renderSeq = 0;
+async function render(keepScroll = false) {
+  applyDoc();
+  clearTimeout(S.timer);
+  if (!S.me) { app().innerHTML = authPage(authMode); return; }
+  const seq = ++renderSeq;
+  const [name, ...args] = location.hash.replace(/^#\/?/, '').split('/');
+  const page = PAGES[name] || PAGES[''];
+  if (S.route !== location.hash) { keepScroll = false; S.route = location.hash.replace(/^#\/?/, ''); }
+  const y = window.scrollY;
+  if (!$('#main')) app().innerHTML = shell(`<div class="empty">…</div>`);
+  let html;
+  try { html = await page(...args.map(decodeURIComponent)); }
+  catch (err) { if (err.message === 'signin') return; html = empty(L('تعذر تحميل الصفحة', 'Could not load this page'), errText(err)); }
+  if (seq !== renderSeq) return;
+  const qv = $('#q')?.value;
+  app().innerHTML = shell(html);
+  if (qv) $('#q').value = qv;
+  window.scrollTo(0, keepScroll ? y : 0);
+  // live pages refresh every 20 s while visible
+  if (page.live) S.timer = setTimeout(function tick() { if (document.hidden || document.querySelector('.drawer')) S.timer = setTimeout(tick, 5000); else render(true); }, 20000);
+}
+window.addEventListener('hashchange', () => { S.ttab = S.ctab = null; S.aq = ''; render(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.me && PAGES[S.route.split('/')[0]]?.live) render(true); });
+
+async function boot() {
+  applyDoc();
+  try {
+    const [me, g] = await Promise.all([api('/api/me'), api('/api/games').catch(() => ({ games: [] }))]);
+    S.me = me.user && me.user.state === 'active' ? me.user : null;
+    for (const x of g.games) S.games[x.id] = x;
+    if (!S.me && me.needsSetup) authMode = 'signup';
+  } catch { S.me = null; }
+  if (S.me && !Object.keys(S.games).length) { const g = await api('/api/games'); for (const x of g.games) S.games[x.id] = x; }
+  render();
+}
+boot();
+})();

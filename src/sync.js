@@ -1,0 +1,195 @@
+// Sync orchestrator: runs from the Cron Trigger (every minute) and from the admin "sync now" button.
+// Each source has its own cadence so we stay inside every provider's rate limits.
+import { nowIso, norm, parseJson, uid, setting, setSetting } from './util.js';
+import * as pandascore from './sources/pandascore.js';
+import * as liquipedia from './sources/liquipedia.js';
+import * as startgg from './sources/startgg.js';
+import * as faceit from './sources/faceit.js';
+import * as opendota from './sources/opendota.js';
+import { SEED, SEED_VERSION } from './seed.js';
+
+// Loads the first-run data once (and again only if SEED_VERSION is raised)
+export async function ensureSeed(env) {
+  const v = await setting(env.DB, 'seed_version', 0);
+  if (v >= SEED_VERSION) return false;
+  for (let i = 0; i < SEED.length; i += 40) await env.DB.batch(SEED.slice(i, i + 40).map(s => env.DB.prepare(s)));
+  await setSetting(env.DB, 'seed_version', SEED_VERSION);
+  return true;
+}
+
+// minutes between runs for each job
+const JOBS = [
+  { id: 'pandascore.live', every: 1, need: 'PANDASCORE_TOKEN', run: pandascore.live },
+  { id: 'pandascore.schedule', every: 15, need: 'PANDASCORE_TOKEN', run: pandascore.schedule },
+  { id: 'pandascore.discover', every: 720, need: 'PANDASCORE_TOKEN', run: pandascore.discover },
+  { id: 'faceit.tracked', every: 2, need: 'FACEIT_KEY', run: faceit.tracked },
+  { id: 'startgg.saudi', every: 30, need: 'STARTGG_TOKEN', run: startgg.saudi },
+  { id: 'startgg.tracked', every: 3, need: 'STARTGG_TOKEN', run: startgg.tracked },
+  { id: 'liquipedia.matches', every: 5, need: 'LIQUIPEDIA_KEY', run: liquipedia.matches },
+  { id: 'liquipedia.placements', every: 180, need: 'LIQUIPEDIA_KEY', run: liquipedia.placements },
+  { id: 'liquipedia.discover', every: 1440, need: 'LIQUIPEDIA_KEY', run: liquipedia.discover },
+  { id: 'opendota.live', every: 2, need: null, run: opendota.live },
+  { id: 'housekeeping', every: 60, need: null, run: housekeeping },
+];
+
+export function sourceStatus(env) {
+  return [
+    { id: 'pandascore', label: 'PandaScore', secret: 'PANDASCORE_TOKEN', ok: !!env.PANDASCORE_TOKEN, covers: 'CS2, VALORANT, Dota 2, LoL, R6, Overwatch, Rocket League, CoD, PUBG, MLBB, EA FC, StarCraft' },
+    { id: 'liquipedia', label: 'Liquipedia (LPDB)', secret: 'LIQUIPEDIA_KEY', ok: !!env.LIQUIPEDIA_KEY, covers: 'All games, rosters, placements, Saudi club discovery' },
+    { id: 'startgg', label: 'start.gg', secret: 'STARTGG_TOKEN', ok: !!env.STARTGG_TOKEN, covers: 'Saudi community & fighting-game tournaments' },
+    { id: 'faceit', label: 'FACEIT', secret: 'FACEIT_KEY', ok: !!env.FACEIT_KEY, covers: 'ESL / FACEIT championships you add under Tracking' },
+    { id: 'opendota', label: 'OpenDota', secret: null, ok: true, covers: 'Dota 2 live scores (no key needed)' },
+  ];
+}
+
+export async function runSync(env, { force = false, only = null } = {}) {
+  await ensureSeed(env);
+  const last = (await setting(env.DB, 'sync_last', {})) || {};
+  if (!force && (await setting(env.DB, 'sync_paused', false))) return [];
+  const now = Date.now();
+  const ctx = await context(env);
+  const out = [];
+  for (const job of JOBS) {
+    if (only && !job.id.startsWith(only)) continue;
+    if (job.need && !env[job.need]) continue;
+    if (!force && last[job.id] && now - last[job.id] < job.every * 60e3 - 5e3) continue;
+    last[job.id] = now;
+    let res;
+    try { res = { ok: 1, ...(await job.run(env, ctx)) }; }
+    catch (e) { res = { ok: 0, message: String(e.message || e).slice(0, 300) }; }
+    out.push({ job: job.id, ...res });
+    await env.DB.prepare('INSERT INTO sync_log(at,source,ok,message,changed) VALUES(?,?,?,?,?)')
+      .bind(nowIso(), job.id, res.ok, res.message || '', res.changed || 0).run();
+  }
+  await setSetting(env.DB, 'sync_last', last);
+  return out;
+}
+
+// Builds the club matcher used by every source
+export async function context(env) {
+  const { results: clubs } = await env.DB.prepare('SELECT id,name,aliases,ids,logo FROM clubs WHERE active=1').all();
+  const byName = new Map(), byProvider = new Map();
+  for (const c of clubs) {
+    for (const n of [c.name, ...parseJson(c.aliases, [])]) { const k = norm(n); if (k) byName.set(k, c); }
+    const ids = parseJson(c.ids, {});
+    for (const [prov, v] of Object.entries(ids)) {
+      for (const x of [].concat(typeof v === 'object' && !Array.isArray(v) ? Object.values(v) : v)) byProvider.set(`${prov}:${x}`, c);
+    }
+  }
+  const { results: tracked } = await env.DB.prepare('SELECT id,label,game FROM tracked').all();
+  return {
+    clubs, tracked,
+    // returns club or null. `country` is the provider's country (ISO-2) when known.
+    match(name, { provider, id, country } = {}) {
+      if (provider && id != null) { const c = byProvider.get(`${provider}:${id}`); if (c) return c; }
+      const c = byName.get(norm(name));
+      if (!c) return null;
+      if (country && country.toUpperCase() !== 'SA' && !parseJson(c.ids, {})[provider]) return null; // foreign team with same short name
+      return c;
+    },
+    saudiNames() { return clubs.flatMap(c => [c.name, ...parseJson(c.aliases, [])]); },
+  };
+}
+
+// ---------- upserts shared by sources ----------
+export async function upsertTournament(env, t) {
+  const row = {
+    ext: t.ext, name: t.name, game: t.game || '', tier: t.tier || '', start_date: t.start || '', end_date: t.end || '',
+    venue: t.venue || '', prize: t.prize || '', format: t.format || '', stream: t.stream || '', logo: t.logo || '',
+    image: t.image || '', status: t.status || statusFromDates(t.start, t.end), source: t.source, source_url: t.url || '',
+    standings: JSON.stringify(t.standings || []),
+  };
+  const existing = await env.DB.prepare('SELECT id,locked FROM tournaments WHERE ext=?').bind(t.ext).first();
+  if (existing) {
+    if (!existing.locked) {
+      await env.DB.prepare(`UPDATE tournaments SET name=?,game=?,tier=?,start_date=?,end_date=?,venue=?,prize=?,format=COALESCE(NULLIF(?,''),format),
+        stream=COALESCE(NULLIF(?,''),stream),logo=COALESCE(NULLIF(?,''),logo),image=COALESCE(NULLIF(?,''),image),status=?,source_url=?,
+        standings=CASE WHEN ?='[]' THEN standings ELSE ? END,updated=? WHERE id=?`)
+        .bind(row.name, row.game, row.tier, row.start_date, row.end_date, row.venue, row.prize, row.format, row.stream, row.logo, row.image,
+          row.status, row.source_url, row.standings, row.standings, nowIso(), existing.id).run();
+    }
+    return existing.id;
+  }
+  const id = uid('t_');
+  await env.DB.prepare(`INSERT INTO tournaments(id,ext,name,game,tier,start_date,end_date,venue,prize,format,stream,logo,image,status,standings,source,source_url,updated)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+    .bind(id, row.ext, row.name, row.game, row.tier, row.start_date, row.end_date, row.venue, row.prize, row.format, row.stream, row.logo,
+      row.image, row.status, row.standings, row.source, row.source_url, nowIso()).run();
+  return id;
+}
+
+export async function linkClub(env, tournamentId, clubId, extra = {}) {
+  if (!tournamentId || !clubId) return;
+  await env.DB.prepare(`INSERT INTO tournament_clubs(tournament_id,club_id,placement,prize) VALUES(?,?,?,?)
+    ON CONFLICT(tournament_id,club_id) DO UPDATE SET placement=COALESCE(NULLIF(excluded.placement,''),placement), prize=COALESCE(NULLIF(excluded.prize,''),prize)`)
+    .bind(tournamentId, clubId, extra.placement || '', extra.prize || '').run();
+}
+
+// m: {ext, tournamentId, game, at, status, a:{name,club,logo}, b:{...}, sa, sb, bestOf, stage, stream, source, url, maps}
+export async function upsertMatch(env, m) {
+  const r = await env.DB.prepare(`INSERT INTO matches(id,ext,tournament_id,game,at,status,a_name,a_club,a_logo,b_name,b_club,b_logo,sa,sb,best_of,stage,stream,maps,source,source_url,updated)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+    ON CONFLICT(ext) DO UPDATE SET tournament_id=COALESCE(excluded.tournament_id,tournament_id),at=excluded.at,status=excluded.status,
+      a_name=excluded.a_name,a_club=COALESCE(excluded.a_club,a_club),a_logo=COALESCE(NULLIF(excluded.a_logo,''),a_logo),
+      b_name=excluded.b_name,b_club=COALESCE(excluded.b_club,b_club),b_logo=COALESCE(NULLIF(excluded.b_logo,''),b_logo),
+      sa=excluded.sa,sb=excluded.sb,best_of=COALESCE(excluded.best_of,best_of),stage=COALESCE(NULLIF(excluded.stage,''),stage),
+      stream=COALESCE(NULLIF(excluded.stream,''),stream),maps=CASE WHEN excluded.maps='[]' THEN maps ELSE excluded.maps END,
+      source_url=excluded.source_url,updated=excluded.updated
+    WHERE locked=0 AND (status IS NOT excluded.status OR sa IS NOT excluded.sa OR sb IS NOT excluded.sb OR at IS NOT excluded.at OR tournament_id IS NOT excluded.tournament_id)`)
+    .bind(uid('m_'), m.ext, m.tournamentId || null, m.game || '', m.at, m.status, m.a.name, m.a.club || null, m.a.logo || '',
+      m.b.name, m.b.club || null, m.b.logo || '', m.sa ?? null, m.sb ?? null, m.bestOf || null, m.stage || '', m.stream || '',
+      JSON.stringify(m.maps || []), m.source, m.url || '', nowIso()).run();
+  if (m.tournamentId) { await linkClub(env, m.tournamentId, m.a.club); await linkClub(env, m.tournamentId, m.b.club); }
+  return r.meta?.changes || 0;
+}
+
+export async function upsertAchievement(env, a) {
+  const r = await env.DB.prepare(`INSERT INTO achievements(id,ext,club_id,player_id,tournament_id,title,game,placement,prize,date,source,source_url,updated)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
+    ON CONFLICT(ext) DO UPDATE SET placement=excluded.placement,prize=excluded.prize,title=excluded.title,updated=excluded.updated WHERE locked=0 AND (placement IS NOT excluded.placement OR prize IS NOT excluded.prize)`)
+    .bind(uid('a_'), a.ext, a.club || null, a.player || null, a.tournamentId || null, a.title, a.game || '', a.placement || '',
+      a.prize || '', a.date, a.source, a.url || '', nowIso()).run();
+  return r.meta?.changes || 0;
+}
+
+export async function addClub(env, c) {
+  const id = c.id || uid('c_');
+  await env.DB.prepare(`INSERT INTO clubs(id,name,ar,logo,country,aliases,links,ids,tier,active,source,updated) VALUES(?,?,?,?,?,?,?,?,?,1,?,?)
+    ON CONFLICT(id) DO NOTHING`)
+    .bind(id, c.name, c.ar || '', c.logo || '', 'SA', JSON.stringify(c.aliases || []), JSON.stringify(c.links || []),
+      JSON.stringify(c.ids || {}), c.tier || 3, c.source || '', nowIso()).run();
+  return id;
+}
+
+// Add a provider id to an existing club so future matches resolve instantly
+export async function rememberId(env, club, provider, id) {
+  const ids = parseJson(club.ids, {});
+  const list = [].concat(ids[provider] || []);
+  if (list.includes(id)) return;
+  ids[provider] = [...list, id];
+  club.ids = JSON.stringify(ids);
+  await env.DB.prepare('UPDATE clubs SET ids=?,updated=? WHERE id=?').bind(club.ids, nowIso(), club.id).run();
+}
+
+export function statusFromDates(start, end) {
+  const today = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10); // Riyadh date
+  if (end && end < today) return 'done';
+  if (start && start <= today) return 'live';
+  return 'upcoming';
+}
+
+async function housekeeping(env) {
+  // tournaments: refresh status from dates (manual ones too, unless locked)
+  const { results } = await env.DB.prepare("SELECT id,start_date,end_date,status FROM tournaments WHERE locked=0 AND status!='done'").all();
+  let changed = 0;
+  for (const t of results) {
+    const s = statusFromDates(t.start_date, t.end_date);
+    if (s !== t.status) { await env.DB.prepare('UPDATE tournaments SET status=? WHERE id=?').bind(s, t.id).run(); changed++; }
+  }
+  // "live" matches that no provider touched for 6h are probably finished
+  await env.DB.prepare("UPDATE matches SET status='done' WHERE status='live' AND updated < ? AND locked=0")
+    .bind(new Date(Date.now() - 6 * 3600e3).toISOString()).run();
+  await env.DB.prepare('DELETE FROM sessions WHERE expires < ?').bind(nowIso()).run();
+  await env.DB.prepare('DELETE FROM sync_log WHERE at < ?').bind(new Date(Date.now() - 7 * 864e5).toISOString()).run();
+  return { changed };
+}

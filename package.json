@@ -1,0 +1,13 @@
+{
+  "name": "sef-tracker-elv8",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev",
+    "test": "node --experimental-sqlite --no-warnings test/run.mjs",
+    "preview": "node --experimental-sqlite --no-warnings test/serve.mjs",
+    "seed": "python3 scripts/build_seed.py"
+  },
+  "devDependencies": { "wrangler": "^4.0.0" }
+}

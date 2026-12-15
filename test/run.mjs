@@ -1,0 +1,161 @@
+// Local end-to-end test: runs the Worker against SQLite (D1 shim) with mocked provider APIs.
+// node --experimental-sqlite test/run.mjs
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+
+const db = new DatabaseSync(':memory:');
+db.exec(readFileSync(new URL('../migrations/0001_init.sql', import.meta.url), 'utf8'));
+// seed is loaded by the worker itself on first /api/me
+
+// --- minimal D1 shim
+class Stmt {
+  constructor(sql, args = []) { this.sql = sql; this.args = args; }
+  bind(...a) { for (const x of a) if (x === undefined) throw new Error('D1_TYPE_ERROR undefined bind: ' + this.sql.slice(0, 80)); return new Stmt(this.sql, a); }
+  async first() { return db.prepare(this.sql).get(...this.args) ?? null; }
+  async all() { return { results: db.prepare(this.sql).all(...this.args) }; }
+  async run() { const r = db.prepare(this.sql).run(...this.args); return { meta: { changes: Number(r.changes) } }; }
+}
+const DB = { prepare: sql => new Stmt(sql), batch: async list => Promise.all(list.map(s => s.run())) };
+
+// --- mocked network
+const PS_MATCH = {
+  id: 9001, status: 'running', begin_at: new Date().toISOString(), scheduled_at: new Date().toISOString(), number_of_games: 3,
+  opponents: [{ opponent: { id: 501, name: 'Team Falcons', location: 'SA', image_url: 'https://x/fal.png' } }, { opponent: { id: 502, name: 'Natus Vincere', location: 'UA', image_url: '' } }],
+  results: [{ team_id: 501, score: 1 }, { team_id: 502, score: 0 }], videogame: { slug: 'cs-go' }, league: { name: 'BLAST Premier', image_url: '' },
+  serie: { full_name: 'World Final 2026', tier: 's' }, serie_id: 77, tournament: { id: 88, name: 'Playoffs' }, streams_list: [{ main: true, raw_url: 'https://twitch.tv/blast' }], games: [],
+};
+const PS_UNKNOWN_SA = { ...PS_MATCH, id: 9002, opponents: [{ opponent: { id: 601, name: 'Brand New Saudi Org', location: 'SA', image_url: '' } }, { opponent: { id: 602, name: 'G2', location: 'DE' } }], results: [] };
+const PS_FOREIGN_VISION = { ...PS_MATCH, id: 9003, opponents: [{ opponent: { id: 701, name: 'Vision', location: 'BR' } }, { opponent: { id: 702, name: 'Other', location: 'BR' } }] };
+globalThis.fetch = async (u) => {
+  u = String(u);
+  if (u.includes('api.pandascore.co/matches/running')) return Response.json([PS_MATCH, PS_UNKNOWN_SA, PS_FOREIGN_VISION]);
+  if (u.includes('api.pandascore.co')) return Response.json([]);
+  if (u.includes('api.opendota.com/api/live')) return Response.json([]);
+  if (u.includes('assets.example/logo.png')) return new Response(new Uint8Array([137, 80, 78, 71]), { headers: { 'content-type': 'image/png' } });
+  return new Response('nope', { status: 404 });
+};
+globalThis.caches = { default: { match: async () => null, put: async () => {} } };
+
+const { default: worker } = await import('../src/index.js');
+const env = { DB, ASSETS: { fetch: () => new Response('<html>', { headers: { 'content-type': 'text/html' } }) }, PANDASCORE_TOKEN: 'test' };
+const ctx = { waitUntil: p => p };
+let cookie = '';
+async function call(path, { method = 'GET', body, ck = cookie, origin } = {}) {
+  const headers = { 'content-type': 'application/json' };
+  if (ck) headers.cookie = ck;
+  if (origin) headers.origin = origin;
+  const r = await worker.fetch(new Request('https://sef.test' + path, { method, headers, body: body ? JSON.stringify(body) : undefined }), env, ctx);
+  const sc = r.headers.get('set-cookie'); if (sc) cookie = sc.split(';')[0];
+  const ct = r.headers.get('content-type') || '';
+  return { status: r.status, data: ct.includes('json') ? await r.json() : await r.text(), headers: r.headers };
+}
+
+// 1) not signed in
+assert.equal((await call('/api/overview')).status, 401);
+assert.equal((await call('/api/me')).data.needsSetup, true);
+
+// 2) admin bootstrap with setup code
+db.prepare("INSERT INTO settings(key,value) VALUES('admin_emails',?),('setup_code',?)").run(JSON.stringify(['boss@example.com']), JSON.stringify('CODE-123'));
+assert.equal((await call('/api/auth/signup', { method: 'POST', body: { name: 'Boss', email: 'boss@example.com', password: 'password123' } })).data.error, 'setup_code_required');
+let r = await call('/api/auth/signup', { method: 'POST', body: { name: 'Boss', email: 'Boss@example.com', password: 'password123', setup: 'CODE-123' } });
+assert.equal(r.status, 201); assert.equal(r.data.state, 'active');
+const admin = cookie;
+assert.equal((await call('/api/me')).data.user.role, 'admin');
+assert.equal(db.prepare("SELECT COUNT(*) n FROM settings WHERE key='setup_code'").get().n, 0, 'setup code is single-use');
+
+// 3) a normal sign-up waits for approval
+cookie = '';
+r = await call('/api/auth/signup', { method: 'POST', body: { name: 'Viewer', email: 'v@example.com', org: 'SEF', password: 'password123' } });
+assert.equal(r.data.state, 'pending');
+assert.equal((await call('/api/auth/login', { method: 'POST', body: { email: 'v@example.com', password: 'password123' } })).data.error, 'pending_approval');
+assert.equal((await call('/api/auth/login', { method: 'POST', body: { email: 'v@example.com', password: 'wrong' } })).status, 401);
+cookie = admin;
+const users = (await call('/api/admin/users')).data.users;
+const v = users.find(u => u.email === 'v@example.com');
+assert.equal((await call(`/api/admin/users/${v.id}`, { method: 'POST', body: { state: 'active' } })).status, 200);
+cookie = '';
+assert.equal((await call('/api/auth/login', { method: 'POST', body: { email: 'v@example.com', password: 'password123' } })).status, 200);
+const viewer = cookie;
+assert.equal((await call('/api/admin/users')).status, 403, 'viewer cannot manage members');
+assert.equal((await call('/api/overview', { origin: 'https://evil.test', method: 'POST' })).status, 403, 'cross-origin POST blocked');
+
+// 4) read API on seeded data
+r = await call('/api/overview');
+assert.equal(r.status, 200); console.log('overview counts', r.data.counts, 'recent', r.data.recent.length);
+r = await call('/api/clubs'); assert.ok(r.data.clubs.length >= 38);
+assert.equal(r.data.clubs[0].tier, 1);
+r = await call('/api/clubs/c_fal'); assert.equal(r.data.club.name, 'Team Falcons'); console.log('falcons players', r.data.players.length, 'achievements', r.data.achievements.length);
+r = await call('/api/tournaments'); console.log('tournaments', r.data.tournaments.map(t => `${t.name} [${t.status}] clubs=${t.clubs.length}`));
+r = await call('/api/tournaments/t_pgc'); assert.ok(r.data.clubs.find(c => c.id === 'c_tw' && c.placement === '1'));
+r = await call('/api/achievements?year=2026'); assert.ok(r.data.achievements.length >= 5);
+r = await call('/api/players'); assert.ok(r.data.players.length > 20);
+r = await call('/api/search?q=falc'); assert.ok(r.data.clubs.length);
+r = await call(`/api/matches?from=2026-12-01T00:00:00Z&to=2026-12-20T00:00:00Z&club=c_tw`); assert.ok(r.data.matches.length);
+
+// 5) sync: PandaScore live match -> Falcons live, unknown Saudi org auto-added, foreign "Vision" ignored
+cookie = admin;
+r = await call('/api/admin/sync', { method: 'POST', body: {} });
+console.log('sync', r.data.results);
+assert.ok(r.data.results.every(x => x.ok), 'all jobs ok');
+r = await call('/api/overview');
+assert.equal(r.data.live.length, 2, 'two Saudi live matches');
+const fal = r.data.live.find(m => m.a.club === 'c_fal');
+assert.equal(fal.a.score, 1); assert.equal(fal.game, 'cs2'); assert.equal(fal.tournament.name, 'BLAST Premier — World Final 2026');
+assert.ok(db.prepare("SELECT 1 FROM clubs WHERE name='Brand New Saudi Org'").get(), 'auto-discovered Saudi org');
+assert.ok(!r.data.live.find(m => m.a.name === 'Vision'), 'foreign Vision not matched');
+assert.deepEqual(JSON.parse(db.prepare("SELECT ids FROM clubs WHERE id='c_fal'").get().ids).pandascore, [501], 'provider id remembered');
+
+// 6) admin edit locks a synced match; next sync does not overwrite
+const mid = fal.id;
+await call(`/api/admin/matches/${mid}`, { method: 'POST', body: { ...db.prepare('SELECT * FROM matches WHERE id=?').get(mid), sa: 2, sb: 0, status: 'done', at: fal.at } });
+await call('/api/admin/sync', { method: 'POST', body: { only: 'pandascore.live' } });
+const after = db.prepare('SELECT sa,status,locked FROM matches WHERE id=?').get(mid);
+assert.deepEqual({ ...after }, { sa: 2, status: 'done', locked: 1 });
+
+// 7) manual tournament + match + achievement
+r = await call('/api/admin/tournaments', { method: 'POST', body: { name: 'Saudi eLeague 2027 — Major 1', game: 'valorant', start_date: '2027-01-10', end_date: '2027-01-14', status: 'upcoming' } });
+const tid = r.data.id;
+r = await call('/api/admin/matches', { method: 'POST', body: { tournament_id: tid, game: 'valorant', at: '2027-01-10T15:00:00.000Z', a_name: 'Al Qadsiah', a_club: 'c_qad', b_name: 'Team Vision', b_club: 'c_vis', status: 'upcoming' } });
+assert.equal(r.status, 200);
+r = await call('/api/tournaments/' + tid); assert.equal(r.data.clubs.length, 2);
+r = await call('/api/admin/achievements', { method: 'POST', body: { title: 'Test Cup', club_id: 'c_qad', placement: '1', date: '2026-12-01', game: 'rl' } });
+assert.equal(r.status, 200);
+assert.equal((await call('/api/admin/achievements', { method: 'POST', body: { title: 'x', date: 'bad' } })).data.error, 'bad_date');
+
+// 8) tracking ids
+assert.equal((await call('/api/admin/tracked', { method: 'POST', body: { id: 'faceit:not-a-uuid' } })).status, 422);
+assert.equal((await call('/api/admin/tracked', { method: 'POST', body: { id: 'startgg:tournament/saudi-fgc-weekly-12' } })).status, 200);
+
+// 9) image proxy needs a session and only returns images
+cookie = '';
+assert.equal((await call('/img?u=' + encodeURIComponent('https://assets.example/logo.png'))).status, 401);
+cookie = viewer;
+r = await call('/img?u=' + encodeURIComponent('https://assets.example/logo.png'));
+assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'image/png');
+assert.equal((await call('/img?u=' + encodeURIComponent('https://assets.example/page.html'))).status, 404);
+
+// 10) cron handler + housekeeping
+await worker.scheduled({}, env, { waitUntil: async p => p });
+// 10b) legacy account from v1 upgrades on first login
+{
+  const { webcrypto } = await import('node:crypto');
+  const enc = new TextEncoder();
+  const k = await webcrypto.subtle.importKey('raw', enc.encode('oldpass99'), 'PBKDF2', false, ['deriveBits']);
+  const bits = await webcrypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode('sef-tracker-v1/old@example.com'), iterations: 600000, hash: 'SHA-256' }, k, 256);
+  const client = Buffer.from(bits).toString('hex');
+  const salt = 'abc-salt';
+  const h = webcrypto.subtle.digest('SHA-256', enc.encode(salt + client)).then(b => Buffer.from(b).toString('hex'));
+  db.prepare("INSERT INTO users(id,email,name,org,pass,role,state,created) VALUES('owner','old@example.com','Old','elv8',?,'admin','active','2026-12-15T00:00:00Z')").run('legacy$' + salt + ':' + await h);
+  cookie = '';
+  assert.equal((await call('/api/auth/login', { method: 'POST', body: { email: 'old@example.com', password: 'oldpass99' } })).data.error, 'legacy_hash_required');
+  assert.equal((await call('/api/auth/login', { method: 'POST', body: { email: 'old@example.com', password: 'oldpass99', legacy: '0'.repeat(64) } })).status, 401);
+  assert.equal((await call('/api/auth/login', { method: 'POST', body: { email: 'old@example.com', password: 'oldpass99', legacy: client } })).status, 200);
+  assert.ok(db.prepare("SELECT pass FROM users WHERE id='owner'").get().pass.startsWith('pbkdf2$'));
+  cookie = '';
+  assert.equal((await call('/api/auth/login', { method: 'POST', body: { email: 'old@example.com', password: 'oldpass99' } })).status, 200, 'normal login after upgrade');
+}
+// 11) logout
+assert.equal((await call('/api/auth/logout', { method: 'POST', body: {} })).status, 200);
+assert.equal((await call('/api/overview', { ck: cookie })).status, 401);
+console.log('\nALL TESTS PASSED');

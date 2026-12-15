@@ -1,0 +1,27 @@
+# SEF Tracker × elv8 — Cloudflare Worker (static assets + API + cron)
+name = "sef-tracker-elv8"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/img"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sef-tracker-elv8"
+database_id = "fdda7a1c-fa53-4438-829c-8e581209f25d"
+migrations_dir = "migrations"
+
+[triggers]
+crons = ["* * * * *"]   # every minute; each source has its own pace inside src/sync.js
+
+[observability]
+enabled = true
+
+# Secrets (set in Cloudflare dashboard > Worker > Settings > Variables and Secrets, type "Secret"):
+#   PANDASCORE_TOKEN  LIQUIPEDIA_KEY  STARTGG_TOKEN  FACEIT_KEY
+# Optional plain variables: PUBLIC_URL, CONTACT (shown to Liquipedia in the User-Agent), ADMIN_EMAILS
