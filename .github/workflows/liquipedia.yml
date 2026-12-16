@@ -31,7 +31,7 @@ jobs:
           node-version: 22
       - name: Crawl Liquipedia
         run: |
-          if [ "${{ github.event.schedule }}" = "41 1 * * *" ] || [ "${{ inputs.full }}" = "true" ] || [ ! -f public/data/liquipedia.json ]; then
+          if [ "${{ github.event.schedule }}" = "41 1 * * *" ] || [ "${{ inputs.full }}" = "true" ] || [ ! -f scripts/liquipedia/state.json ]; then
             node scripts/liquipedia/crawl.mjs --full
           else
             node scripts/liquipedia/crawl.mjs
