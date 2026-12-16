@@ -154,6 +154,12 @@ async function cachedLogo(env, name) {
   return r?.logo || '';
 }
 export async function upsertMatch(env, m) {
+  // a club an admin marked inactive (closed / withdrawn) gets no new upcoming matches; its history stays
+  if (Date.parse(m.at) > Date.now() && (m.a.club || m.b.club)) {
+    const ids = [m.a.club, m.b.club].filter(Boolean);
+    const off = await env.DB.prepare(`SELECT 1 FROM clubs WHERE status='inactive' AND id IN (${ids.map(() => '?').join(',')}) LIMIT 1`).bind(...ids).first();
+    if (off) { await env.DB.prepare('DELETE FROM matches WHERE ext=? AND locked=0').bind(m.ext).run(); return 0; }
+  }
   if (!m.a.logo) m.a.logo = await cachedLogo(env, m.a.name);
   if (!m.b.logo) m.b.logo = await cachedLogo(env, m.b.name);
   const saudi = m.a.club || m.b.club || m.a.saudi || m.b.saudi ? 1 : 0;
