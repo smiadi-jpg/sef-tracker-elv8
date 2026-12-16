@@ -27,7 +27,9 @@ export async function snapshot(env, ctx) {
     return st.i >= list.length;
   };
 
-  if (st.stage === 'teams' && await step(snap.teams, t => team(env, ctx, t))) { st.stage = 'tournaments'; st.i = 0; }
+  // only teams that actually play (in a tournament or match this season) become new clubs
+  const active = new Set([...snap.tournaments.flatMap(t => (t.saudi || []).map(x => norm(x.name))), ...snap.matches.flatMap(m => m.opp.map(o => norm(o.name)))]);
+  if (st.stage === 'teams' && await step(snap.teams, t => team(env, ctx, t, active))) { st.stage = 'tournaments'; st.i = 0; }
   if (st.stage === 'tournaments' && await step(snap.tournaments, t => tournament(env, ctx, t))) { st.stage = 'matches'; st.i = 0; }
   if (st.stage === 'matches' && await step(snap.matches, m => match(env, ctx, m, snap))) { st.stage = 'done'; st.done = true; }
   await setSetting(env.DB, 'lp_snap', st);
@@ -35,11 +37,11 @@ export async function snapshot(env, ctx) {
 }
 
 // clubs: find by name/aliases, else create; take Liquipedia's logo and links; sync the active roster
-async function team(env, ctx, t) {
+async function team(env, ctx, t, active = new Set()) {
   let club = ctx.match(t.name, { provider: 'liquipedia', id: t.page }) || ctx.match(t.page);
   let changed = 0;
   if (!club) {
-    if (!t.saudi || t.disbanded) return 0;
+    if (!t.saudi || t.disbanded || !(active.has(norm(t.name)) || active.has(norm(t.page)))) return 0;
     const id = await addClub(env, { name: t.name, logo: t.logo, links: t.links, ids: { liquipedia: [t.page] }, source: lpUrl(t.wiki, t.page) });
     club = { id, name: t.name, aliases: '[]', ids: JSON.stringify({ liquipedia: [t.page] }), logo: t.logo };
     ctx.clubs.push(club); ctx.add?.(club);
