@@ -57,7 +57,16 @@ const SNAP = {
       opp: [{ name: 'Vitality', score: 1 }, { name: 'Team Falcons', score: 2 }], maps: [{ map: 'Mirage', s1: 13, s2: 9, winner: '1' }], stream: '' },
   ],
 };
-const env = { DB, ASSETS: { fetch: req => new URL(req.url).pathname === '/data/liquipedia.json' ? Response.json(SNAP) : new Response('<html>', { headers: { 'content-type': 'text/html' } }) }, PANDASCORE_TOKEN: 'test' };
+const norm2 = s => String(s).toLowerCase().replace(/\b(team|esports?|gaming|club)\b/g, '').replace(/[^a-z0-9]+/g, '');
+const FILES = {
+  '/data/lp/manifest.json': { generated: SNAP.generated, parts: ['teams-0.json', 'tournaments-0.json', 'matches-0.json'],
+    active: [...SNAP.tournaments.flatMap(t => t.saudi.map(x => x.name)), ...SNAP.matches.flatMap(m => m.opp.map(o => o.name))],
+    logos: Object.fromEntries(SNAP.teams.map(t => [norm2(t.name), t.logo])) },
+  '/data/lp/teams-0.json': { kind: 'teams', items: SNAP.teams },
+  '/data/lp/tournaments-0.json': { kind: 'tournaments', items: SNAP.tournaments },
+  '/data/lp/matches-0.json': { kind: 'matches', items: SNAP.matches },
+};
+const env = { DB, ASSETS: { fetch: req => FILES[new URL(req.url).pathname] ? Response.json(FILES[new URL(req.url).pathname]) : new Response('<html>', { headers: { 'content-type': 'text/html' } }) }, PANDASCORE_TOKEN: 'test' };
 const ctx = { waitUntil: p => p };
 let cookie = '';
 async function call(path, { method = 'GET', body, ck = cookie, origin } = {}) {
@@ -126,7 +135,7 @@ assert.ok(!r.data.live.find(m => m.a.name === 'Vision'), 'foreign Vision not mat
 assert.deepEqual(JSON.parse(db.prepare("SELECT ids FROM clubs WHERE id='c_fal'").get().ids).pandascore, [501], 'provider id remembered');
 
 // 5b) Liquipedia snapshot ingest (no key)
-for (let i = 0; i < 3; i++) await call('/api/admin/sync', { method: 'POST', body: { only: 'liquipedia.snapshot' } });
+for (let i = 0; i < 4; i++) await call('/api/admin/sync', { method: 'POST', body: { only: 'liquipedia.snapshot' } });
 {
   const fal = db.prepare("SELECT logo, links FROM clubs WHERE id='c_fal'").get();
   assert.equal(fal.logo, '/logos/abc.png', 'Liquipedia logo applied');
@@ -140,8 +149,8 @@ for (let i = 0; i < 3; i++) await call('/api/admin/sync', { method: 'POST', body
   assert.equal(JSON.parse(ms[0].maps)[0].map, 'Mirage');
   assert.equal(ms[1].status, 'upcoming');
   const st = JSON.parse(db.prepare("SELECT value FROM settings WHERE key='lp_snap'").get().value);
-  assert.equal(st.done, true);
-  assert.equal((await call('/data/liquipedia.json')).status, 404, 'snapshot not public');
+  assert.equal(st.part, 3);
+  assert.equal((await call('/data/lp/manifest.json')).status, 404, 'snapshot not public');
 }
 
 // 6) admin edit locks a synced match; next sync does not overwrite

@@ -13,14 +13,16 @@ import { WIKIS } from '../../src/games.js';
 import { parseTemplates, field, cleanText, parseLpDate, isoDay } from './wikitext.mjs';
 
 const FULL = process.argv.includes('--full');
-const OUT = 'public/data/liquipedia.json';
+const OUT = 'public/data/liquipedia.json'; // legacy single file (read once for migration)
+const STATE = 'scripts/liquipedia/state.json'; // crawler memory, not deployed
+const PARTS = 'public/data/lp';                 // small files the Worker ingests, only what changed
 const LOGOS = 'public/logos';
 const UA = 'SEF-Tracker/1.0 (Saudi Esports Federation x elv8 club tracker; https://sef-tracker-elv8.s-miadi.workers.dev; runs on GitHub Actions)';
 const GAP_MS = 2100;
 const MAX_MINUTES = FULL ? 30 : 6;
 const started = Date.now();
 const known = JSON.parse(readFileSync(new URL('./known-clubs.json', import.meta.url)));
-const prev = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : { teams: [], tournaments: [], matches: [] };
+const prev = existsSync(STATE) ? JSON.parse(readFileSync(STATE, 'utf8')) : existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : { teams: [], tournaments: [], matches: [] };
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const timeUp = () => Date.now() - started > MAX_MINUTES * 60e3;
@@ -290,10 +292,39 @@ await fetchLogos(tournaments);
 // keep the snapshot focused: tournaments with a Saudi club, from last year on
 const keep = new Set(matches.map(m => m.tournament));
 tournaments = tournaments.filter(t => t.saudi.length || keep.has(t.key));
-const snapshot = { generated: new Date().toISOString(), mode: FULL ? 'full' : 'matches', calls, teams, tournaments, matches, queue, read: [...read] };
-const body = JSON.stringify({ ...snapshot, generated: undefined, calls: undefined, mode: undefined });
-const prevBody = JSON.stringify({ ...prev, generated: undefined, calls: undefined, mode: undefined });
-if (body === prevBody) { log('no changes'); process.exit(0); }
-mkdirSync('public/data', { recursive: true });
-writeFileSync(OUT, JSON.stringify(snapshot));
-log(`wrote ${OUT}: ${teams.length} teams, ${tournaments.length} tournaments, ${matches.length} matches, ${calls} API calls, ${((Date.now() - started) / 60e3).toFixed(1)} min`);
+// ---- write: crawler state + only the records that changed, in small parts the Worker can digest per cron run
+const hashes = prev.hashes || {};
+const nextHashes = {};
+const changed = { teams: [], tournaments: [], matches: [] };
+const slim = { teams: t => ({ ...t, image: undefined }), tournaments: t => ({ ...t, image: undefined, pages: undefined }), matches: m => m };
+for (const kind of ['teams', 'tournaments', 'matches']) {
+  const list = { teams, tournaments, matches }[kind];
+  for (const item of list) {
+    const key = kind === 'teams' ? `${item.wiki}:${item.page}` : kind === 'tournaments' ? item.key : item.id;
+    const rec = slim[kind](item);
+    const h = createHash('sha1').update(JSON.stringify(rec)).digest('hex').slice(0, 12);
+    nextHashes[`${kind}:${key}`] = h;
+    if (hashes[`${kind}:${key}`] !== h) changed[kind].push(rec);
+  }
+}
+const generated = new Date().toISOString();
+writeFileSync(STATE, JSON.stringify({ generated, teams, tournaments, matches, queue, read: [...read], hashes: nextHashes }));
+const total = changed.teams.length + changed.tournaments.length + changed.matches.length;
+if (!total) { log('no changes to publish'); process.exit(0); }
+// teams first (clubs), then tournaments, then matches; ~60 records per file
+const { rmSync } = await import('node:fs');
+rmSync(PARTS, { recursive: true, force: true }); mkdirSync(PARTS, { recursive: true });
+if (existsSync(OUT)) rmSync(OUT);
+const parts = [];
+for (const kind of ['teams', 'tournaments', 'matches']) {
+  // all team names stay available to the Worker for logos and new-club checks
+  for (const [i, items] of chunks(changed[kind], 60).entries()) {
+    const name = `${kind}-${i}.json`;
+    writeFileSync(`${PARTS}/${name}`, JSON.stringify({ kind, items }));
+    parts.push(name);
+  }
+}
+const active = [...new Set([...tournaments.flatMap(t => (t.saudi || []).map(x => x.name)), ...matches.flatMap(m => m.opp.map(o => o.name))])];
+const logos = Object.fromEntries(teams.filter(t => t.logo).flatMap(t => [[norm(t.name), t.logo], [norm(t.page), t.logo]]));
+writeFileSync(`${PARTS}/manifest.json`, JSON.stringify({ generated, parts, active, logos }));
+log(`published ${total} changed records in ${parts.length} parts · totals: ${teams.length} teams, ${tournaments.length} tournaments, ${matches.length} matches · ${calls} API calls · ${((Date.now() - started) / 60e3).toFixed(1)} min`);

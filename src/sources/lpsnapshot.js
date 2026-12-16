@@ -4,36 +4,34 @@ import { setting, setSetting, nowIso, parseJson, norm } from '../util.js';
 import { byWiki } from '../games.js';
 import { upsertMatch, upsertTournament, upsertAchievement, addClub, linkClub, rememberId } from '../sync.js';
 
-const STEP = 250; // records per cron run
 const lpUrl = (wiki, page) => `https://liquipedia.net/${wiki}/${encodeURI(String(page).replace(/ /g, '_'))}`;
-
-async function loadSnapshot(env) {
+const asset = async (env, path) => {
   if (!env.ASSETS) return null;
-  const r = await env.ASSETS.fetch(new Request('https://assets.local/data/liquipedia.json'));
-  if (!r.ok) return null;
+  const r = await env.ASSETS.fetch(new Request('https://assets.local/data/lp/' + path));
+  if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) return null;
   try { return await r.json(); } catch { return null; }
-}
+};
 
+// One small part per cron run (keeps each run within the free plan's CPU budget); progress saved as it goes.
 export async function snapshot(env, ctx) {
-  const snap = await loadSnapshot(env);
-  if (!snap?.generated) return { changed: 0, message: 'no snapshot yet' };
+  const man = await asset(env, 'manifest.json');
+  if (!man?.generated) return { changed: 0, message: 'no snapshot yet' };
   let st = (await setting(env.DB, 'lp_snap', null)) || {};
-  if (st.generated === snap.generated && st.done) return { changed: 0, message: `up to date (${snap.generated})` };
-  if (st.generated !== snap.generated) st = { generated: snap.generated, stage: 'teams', i: 0 };
-
-  let budget = STEP, changed = 0;
-  const step = async (list, fn) => {
-    while (st.i < list.length && budget > 0) { changed += (await fn(list[st.i])) || 0; st.i++; budget--; }
-    return st.i >= list.length;
-  };
-
-  // only teams that actually play (in a tournament or match this season) become new clubs
-  const active = new Set([...snap.tournaments.flatMap(t => (t.saudi || []).map(x => norm(x.name))), ...snap.matches.flatMap(m => m.opp.map(o => norm(o.name)))]);
-  if (st.stage === 'teams' && await step(snap.teams, t => team(env, ctx, t, active))) { st.stage = 'tournaments'; st.i = 0; }
-  if (st.stage === 'tournaments' && await step(snap.tournaments, t => tournament(env, ctx, t))) { st.stage = 'matches'; st.i = 0; }
-  if (st.stage === 'matches' && await step(snap.matches, m => match(env, ctx, m, snap))) { st.stage = 'done'; st.done = true; }
+  if (st.generated !== man.generated) st = { generated: man.generated, part: 0, i: 0 };
+  if (st.part >= man.parts.length) return { changed: 0, message: `up to date (${man.generated.slice(0, 16)})` };
+  const part = await asset(env, man.parts[st.part]);
+  if (!part) { st.part++; st.i = 0; await setSetting(env.DB, 'lp_snap', st); return { ok: 0, message: 'missing part ' + man.parts[st.part - 1] }; }
+  const active = new Set((man.active || []).map(norm));
+  const fn = { teams: t => team(env, ctx, t, active), tournaments: t => tournament(env, ctx, t), matches: m => match(env, ctx, m, man.logos || {}) }[part.kind];
+  let changed = 0;
+  while (st.i < part.items.length) {
+    changed += (await fn(part.items[st.i])) || 0;
+    st.i++;
+    if (st.i % 15 === 0) await setSetting(env.DB, 'lp_snap', st);
+  }
+  st.part++; st.i = 0;
   await setSetting(env.DB, 'lp_snap', st);
-  return { changed, message: `${snap.generated.slice(0, 16)} · ${st.stage}${st.done ? '' : ' ' + st.i}` };
+  return { changed, message: `${man.generated.slice(0, 16)} · part ${st.part}/${man.parts.length} (${part.kind})` };
 }
 
 // clubs: find by name/aliases, else create; take Liquipedia's logo and links; sync the active roster
@@ -105,14 +103,14 @@ async function tournament(env, ctx, t) {
   return changed;
 }
 
-async function match(env, ctx, m, snap) {
+async function match(env, ctx, m, logos) {
   const [a, b] = m.opp;
   const ca = ctx.match(a.name, { provider: 'liquipedia', id: a.name }), cb = ctx.match(b.name, { provider: 'liquipedia', id: b.name });
   if (!ca && !cb) return 0;
   const t = await env.DB.prepare('SELECT id FROM tournaments WHERE ext=?').bind(`liquipedia:${m.tournament}`).first();
   const started = Date.parse(m.date) <= Date.now();
   const status = m.finished ? 'done' : started && Date.now() - Date.parse(m.date) < 8 * 3600e3 ? 'live' : started ? 'done' : 'upcoming';
-  const teamLogo = name => snap.teams.find(x => norm(x.name) === norm(name) || norm(x.page) === norm(name))?.logo || '';
+  const teamLogo = name => logos[norm(name)] || '';
   return upsertMatch(env, {
     ext: `liquipedia:${m.id}`, tournamentId: t?.id || null, game: byWiki(m.wiki), at: m.date, status,
     a: { name: a.name, club: ca?.id, logo: teamLogo(a.name) }, b: { name: b.name, club: cb?.id, logo: teamLogo(b.name) },
