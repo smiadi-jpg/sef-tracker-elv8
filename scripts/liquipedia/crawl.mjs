@@ -150,6 +150,8 @@ async function fetchLogos(items) {
   }
   for (const i of items) i.logo = i.image && existsSync(`${LOGOS}/${slugFile(i.image)}`) ? `/logos/${slugFile(i.image)}` : '';
 }
+// player photos are saved large and then face-cropped (scripts/liquipedia/facecrop.py); "hd-" marks the new set
+const photoFile = name => 'hd-' + slugFile(name);
 function slugFile(name) {
   const ext = (name.match(/\.(png|jpe?g|svg|webp|gif)$/i)?.[1] || 'png').toLowerCase();
   return createHash('sha1').update(name).digest('hex').slice(0, 16) + '.' + (ext === 'svg' ? 'png' : ext); // svg files are fetched as png thumbnails
@@ -237,16 +239,16 @@ async function readPlayers(teams) {
     }
   }
   if (!existsSync('public/players')) mkdirSync('public/players', { recursive: true });
-  for (const group of chunks(want.filter(p => !existsSync(`public/players/${slugFile(p.image)}`)), 40)) {
+  for (const group of chunks(want.filter(p => !existsSync(`public/players/${photoFile(p.image)}`)), 40)) {
     if (timeUp()) break;
-    let r = {}; try { r = await http(`https://liquipedia.net/commons/api.php?` + new URLSearchParams({ format: 'json', formatversion: '2', action: 'query', prop: 'imageinfo', iiprop: 'url', iiurlwidth: '320', titles: group.map(p => 'File:' + p.image).join('|') })); } catch (e) { log('photos', e.message.slice(0, 80)); break; }
-    const urls = Object.fromEntries((r.query?.pages || []).map(x => [x.title.replace(/^File:/, '').replace(/_/g, ' '), x.imageinfo?.[0]?.thumburl]));
+    let r = {}; try { r = await http(`https://liquipedia.net/commons/api.php?` + new URLSearchParams({ format: 'json', formatversion: '2', action: 'query', prop: 'imageinfo', iiprop: 'url', iiurlwidth: '1400', titles: group.map(p => 'File:' + p.image).join('|') })); } catch (e) { log('photos', e.message.slice(0, 80)); break; }
+    const urls = Object.fromEntries((r.query?.pages || []).map(x => [x.title.replace(/^File:/, '').replace(/_/g, ' '), x.imageinfo?.[0]?.thumburl || x.imageinfo?.[0]?.url]));
     for (const p of group) {
       const u = urls[p.image.replace(/_/g, ' ')]; if (!u || timeUp()) continue;
-      try { const { buf, type } = await http(u, { binary: true }); if (/^image\//.test(type) && buf.length < 900_000) writeFileSync(`public/players/${slugFile(p.image)}`, buf); } catch (e) { log('photo', p.image, e.message); }
+      try { const { buf, type } = await http(u, { binary: true }); if (/^image\//.test(type) && buf.length < 6_000_000) writeFileSync(`public/players/${photoFile(p.image)}`, buf); } catch (e) { log('photo', p.image, e.message); }
     }
   }
-  for (const t of teams) for (const p of t.players) p.photo = p.image && existsSync(`public/players/${slugFile(p.image)}`) ? `/players/${slugFile(p.image)}` : '';
+  for (const t of teams) for (const p of t.players) p.photo = !p.image ? '' : existsSync(`public/players/${photoFile(p.image)}`) ? `/players/${photoFile(p.image)}` : existsSync(`public/players/${slugFile(p.image)}`) ? `/players/${slugFile(p.image)}` : '';
   log('player photos', teams.reduce((a, t) => a + t.players.filter(p => p.photo).length, 0));
 }
 
