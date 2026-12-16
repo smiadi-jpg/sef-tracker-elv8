@@ -1,0 +1,512 @@
+{{DISPLAYTITLE:Triple R Asian League: 7M Edition}}
+<section begin="Tabs"/>{{Tabs static
+|name1=Overview				|link1=Mr_Triple_R/Asian_League:_7M_Edition/2026						|icon1=projecthome	 
+|name2=Group Stage			|link2=Mr_Triple_R/Asian_League:_7M_Edition/2026/Group_Stage			|icon2=results
+|name3=Knockout Stage		|link3=Mr_Triple_R/Asian_League:_7M_Edition/2026/Knockout_Stage			|icon3=results
+|name4=Survival Stage		|link4=Mr_Triple_R/Asian_League:_7M_Edition/2026/Survival_Stage			|icon4=dota2_lhdn	
+|name5=Statistics			|link5=Mr_Triple_R/Asian_League:_7M_Edition/2026/Statistics				|icon5=statistics
+}}<section end="Tabs"/>
+{{Infobox league
+|liquipediatier=4 |liquipediatiertype=
+|name=Triple R Asian League: 7M Edition
+|tickername=Triple R Asian League
+|shortname=Triple R Asian League
+|image=Triple R Asian League 7M Edition lightmode.png|imagedark=Triple R Asian League 7M Edition darkmode.png
+|icon=Triple R Asian League 7M Edition lightmode.png|icondark=Triple R Asian League 7M Edition darkmode.png
+|caption='''"THE NEXT BATTLE AWAITS"'''
+|organizer1=Mr Triple R
+|organizer2=Liquid Esports
+|type=Online
+|mode=squad |perspective=tpp
+|prizepoolusd=6000
+|team_number=24
+|country=Asia
+|sdate=2026-12-06 |edate=2026-12-23
+|facebook=MrTripleR3
+|youtube=@mr.chanduyt
+|website=https://liquidesports.com/
+|linkedin=company/liquid-esports-p/
+|facebook2=liquidesports.ofc
+|youtube2=@liquid_productions
+|instagram=liquidesports.bd
+|previous=
+|next=
+}}
+
+'''Triple R Asian League: 7M Edition''' is an online Free Fire tournament organized by Mr Triple R.
+
+==About==
+* Group Stage Day 1 was postponed due to unforeseen technical difficulties and rescheduled for the following day at 10:00 {{Abbr/UTC}}. Also, due to technical issues, the results of the first two matches of Group Stage - Day 1 could not be added automatically and were added manually.
+* {{Team|Team Akkee}} was disqualified due to disbandment. As a result, {{Team|Kagendra}} advanced directly to the Knockout Stage Day 4, and {{Team|GOW}} advanced to the Last Chance stage.<ref name="teamchange">{{Cite web|url=https://www.facebook.com/share/p/19f26Ep7Y6/|title=Notice: Team Change|publisher=Liquid Esports|date=2026-12-12}}</ref>
+
+===Format===
+* '''Group Stage:''''' December 6th - 11st, 2026
+** 24 invited teams.
+** Teams are divided into 4 groups of 6.
+** 36 matches in total across 6 matchdays.
+*** Teams play in a round-robin format.
+*** Each team plays a total of 18 matches.
+** Based on the teams' final placements, {{Bgcolortext|up|Top 18 teams}} are divided into 4 pools for ''Knockout Stage'':
+*** Pool 1 - Top 12
+*** Pool 2 - 13th - 14th
+*** Pool 3 - 15th - 16th
+*** Pool 4 - 17th - 18th
+** {{Bgcolortext|staydown|19th - 20th placed teams}} relegate to ''Survival Stage''.
+* '''Knockout Stage:''''' December 13rd - 16th, 2026
+** Teams are divided into pools based on their Group Stage rankings.
+** In Day 1, the {{Bgcolortext|stay|Top 12}} pool play and {{Bgcolortext|up|Top 2 teams}} advance to ''Grand Finals''.
+** In Day 2, the {{Bgcolortext|stay|remaining teams}} + {{Bgcolortext|stay|13th-14th of Group Stage}} pool play and {{Bgcolortext|up|Top 2 teams}} advance to ''Grand Finals''.
+** In Day 3, the {{Bgcolortext|stay|remaining teams}} + {{Bgcolortext|stay|15th-16th of Group Stage}} pool play and {{Bgcolortext|up|Top 2 teams}} advance to ''Grand Finals''.
+** In Day 4, the {{Bgcolortext|stay|remaining teams}} + {{Bgcolortext|stay|17th-18th of Group Stage}} pool play and {{Bgcolortext|up|Top 2 teams}} advance to ''Grand Finals''.
+** {{Bgcolortext|staydown|Remaining teams}} relegate to ''Survival Stage''.
+{{VerticalMargin}}
+* '''Survival Stage:''''' December 17th - 22nd, 2026
+** 12 teams.
+*** 2 teams from ''Group Stage''.
+*** 10 teams from ''Knockout Stage''.
+** 18 matches across 3 days.
+** {{Bgcolortext|up|Top 4 teams}} advance to ''Grand Finals''.
+{{VerticalMargin}}
+<ul><li> '''Grand Finals:''''' December 23rd, 2026 
+<ul><li> 12 teams:
+<ul><li>  8 teams from ''Knockout Stage''</li></ul>
+<ul><li>  4 teams from ''Survival Stage''</li></ul></li></ul>
+<ul><li> Champion Rush format is applied. {{UnlimitedChampionRush|crp=110|margin-left=2em}}</li></ul>
+</li></ul>	
+<br/>
+{{Points12|showtb=true}}
+
+===Schedule===
+{{box|start}}
+{{TournamentCalendar|year=2026
+|title={{LeagueIconSmall/triple_r_asian_league|date=2026-12-31|}} Asian League - Tournament Calendar
+|r1_name=Group Stage
+|r1_date=12-06,12-11
+|r1_bg=lightblue
+|r2_name=Knockout Stage
+|r2_date=12-13,12-16
+|r2_bg=stayup
+|r3_date=12-17|r3_name=Survival Stage|r3_bg=stay
+|r3s1_date=12-17 |r3s1_name=Day 1
+|r4_name=Survival Stage
+|r4_date=12-21,12-22
+|r4_bg=stay
+|r4s1_date=12-21 |r4s1_name=Day 2
+|r4s2_date=12-22 |r4s2_name=Day 3
+
+|r5_name=Grand Finals
+|r5_date=12-23
+|r5_finals=1
+}}
+{{box|break}}
+{{MapRotation|BPKNSR|title=Map Pool (Randomized)|margin-top=7px}}
+{{box|end}}
+
+==Prize Pool==
+{{TeamPrizePool |cutafter=4
+|{{Slot |usdprize=2,500|{{Opponent|tbd}} }}
+|{{Slot |usdprize=1,400|{{Opponent|tbd}} }}
+|{{Slot |usdprize=900|{{Opponent|tbd}} }}
+|{{Slot |usdprize=400|{{Opponent|tbd}} }}
+|{{Slot |usdprize=400|{{Opponent|tbd}} }}
+|{{Slot |usdprize=200|{{Opponent|tbd}} }}
+|{{Slot |usdprize=200|{{Opponent|tbd}} }}
+|{{Slot |{{Opponent|tbd}} }}
+|{{Slot |{{Opponent|tbd}} }}
+|{{Slot |{{Opponent|tbd}} }}
+|{{Slot |{{Opponent|tbd}} }}
+|{{Slot |{{Opponent|tbd}} }}
+<!--Grand Finals-->
+|{{Slot |date=2026-12-22|{{Opponent|}} }}
+|{{Slot |date=2026-12-22|{{Opponent|}} }}
+|{{Slot |date=2026-12-22|{{Opponent|}} }}
+|{{Slot |date=2026-12-22|{{Opponent|}} }}
+|{{Slot |date=2026-12-22|{{Opponent|}} }}
+|{{Slot |date=2026-12-22|{{Opponent|}} }}
+|{{Slot |date=2026-12-22|{{Opponent|}} }}
+|{{Slot |date=2026-12-22|{{Opponent|}} }}
+|{{Slot |dq=y|date=2026-12-11|{{Opponent|team akkee}} }}
+|{{Slot |date=2026-12-11|{{Opponent|Total Gaming}} }}
+|{{Slot |date=2026-12-11|{{Opponent|Team Inf}} }}
+|{{Slot |date=2026-12-11|{{Opponent|Team Apex Gaming}} }}
+}}
+
+==Participants==
+{{TeamParticipants|minimumplayers=4
+|{{Opponent|team falcons|qualification={{Qualification|method=invite|page=|text=Thailand|placement=}}
+	|players={{Persons
+	|{{Person|KERORO|role=bomber}}
+	|{{Person|LIMIT|role=sniper}}
+	|{{Person|ONFIRE|role=rusher}}
+	|{{Person|PEENA|role=rusher}}
+	|{{Person|PORPOR|role=support|status=sub}}
+	}}
+}}
+|{{Opponent|Acrux|qualification={{Qualification|method=invite|page=|text=Thailand|placement=}}
+	|players={{Persons
+	|{{Person|JUMP|role=support}}
+	|{{Person|XPOZY|role=sniper}}
+	|{{Person|COUGAR|role=rusher}}
+	|{{Person|THEBAS|role=rusher}}
+	|{{Person|DIAMOND|role=bomber|status=sub}}
+	}}
+}}
+|{{Opponent|titanic|qualification={{Qualification|method=invite|page=|text=Thailand|placement=}}
+	|players={{Persons
+	|{{Person|NOAH|flag=th|role=rusher}}
+	|{{Person|PER|flag=th|role=bomber}}
+	|{{Person|PK9|flag=th|role=sniper}}
+	|{{Person|CHINOY|flag=th|role=support}}
+	|{{Person|ATTA|flag=th|role=support|status=sub}}
+	}}
+}}
+|{{Opponent|falcons academy|qualification={{Qualification|method=invite|page=|text=Thailand|placement=}}
+	|players={{Persons
+	|{{Person|SMITH|flag=th|role=rusher}}
+	|{{Person|FE!N|flag=th|role=sniper}}
+	|{{Person|QQ|flag=th|role=support}}
+	|{{Person|ARTKUNG|flag=th|role=rusher}}
+	|{{Person|RATCHA|flag=th|role=rusher|status=sub}}
+	}}
+}}
+|{{Opponent|avida|qualification={{Qualification|method=invite|page=|text=Thailand|placement=}}
+	|players={{Persons
+	|{{Person|TAWAN|role=rusher}}
+	|{{Person|PABLO|link=PABLO (Thai Player)|flag=th|role=support}}
+	|{{Person|LONGKONG|role=bomber}}
+	|{{Person|ANUSIT|role=sniper}}
+	|{{Person|FAHNA|flag=th|role=support|status=sub}}
+	}}
+}}
+|{{Opponent|A1 Esports|qualification={{Qualification|method=invite|page=|text=Bangladesh|placement=}}
+	|players={{Persons
+	|{{Person|SEJAN|role=rusher}}
+	|{{Person|RAHAT|role=bomber}}
+	|{{Person|XIOT|flag=bd|role=sniper}}
+	|{{Person|TIBRO|flag=bd|role=support}}
+	|{{Person|KAZIEX|flag=bd|role=bomber|status=sub}}
+	}}
+}}
+|{{Opponent|xenesis xivit|qualification={{Qualification|method=invite|page=|text=Bangladesh|placement=}}
+	|players={{Persons
+	|{{Person|AIZENX|flag=bd|role=rusher}}
+	|{{Person|CYCLONE|flag=bd|role=bomber}}
+	|{{Person|BEERUS|role=sniper}}
+	|{{Person|SAFINX|flag=bd|role=support}}
+	|{{Person|AMIN|flag=bd|role=support|status=sub}}
+	}}
+}}
+|{{Opponent|x2g|qualification={{Qualification|method=invite|page=|text=Bangladesh|placement=}}
+	|players={{Persons
+	|{{Person|KIRAA|flag=bd|role=sniper}}
+	|{{Person|FLASH|flag=bd|role=rusher}}
+	|{{Person|SHOCKED|role=rusher}}
+	|{{Person|WHOO|role=support}}
+	|{{Person|HRIDU|role=bomber|status=sub}}
+	}}
+}}
+|{{Opponent|tec Esports|qualification={{Qualification|method=invite|page=|text=Bangladesh|placement=}}
+	|players={{Persons
+	|{{Person|BLADE|role=rusher}}
+	|{{Person|XTROV|role=sniper}}
+	|{{Person|KUTTUSH|role=support}}
+	|{{Person|REAWAKE|flag=bd|role=support}}
+	|{{Person|KAAFI|role=rifler}}
+	}}
+}}
+|{{Opponent|infinity bd|qualification={{Qualification|method=invite|page=|text=Bangladesh|placement=}}
+	|players={{Persons
+	|{{Person|ROMAN|role=rusher}}
+	|{{Person|RUSTY|role=bomber}}
+	|{{Person|MIKEY|role=sniper}}
+	|{{Person|OVI|role=rusher}}
+	|{{Person|MATRIX|status=sub|role=support}}
+	}}
+}}
+|{{Opponent|secret wag|qualification={{Qualification|method=invite|page=|text=Vietnam|placement=}}
+	|players={{Persons
+	|{{Person|HoangM|role=bomber}}
+	|{{Person|Shiryu|role=support}}
+	|{{Person|PLS1|role=sniper}}
+	|{{Person|TQuy|role=rusher}}
+	}}
+}}
+|{{Opponent|pesp|qualification={{Qualification|method=invite|page=|text=Vietnam|placement=}}
+	|players={{Persons
+	|{{Person|CTuan|role=sniper}}
+	|{{Person|LBT|role=support}}
+	|{{Person|Nero|link=Nero (Vietnamese Player)|role=bomber}}
+	|{{Person|Zeref|role=rusher}}
+	|{{Person|HShi|role=bomber|status=sub}}
+	}}
+}}
+|{{Opponent|flash|qualification={{Qualification|method=invite|page=|text=Vietnam|placement=}}
+	|players={{Persons
+	|{{Person|ABCD|role=rusher}}
+	|{{Person|MinkCuog|role=support}}
+	|{{Person|NLuann|role=sniper}}
+	|{{Person|QuocBao|flag=VN|role=bomber}}
+	|{{Person|TheGod|role=sniper|status=sub}}
+	}}
+}}
+|{{Opponent|gow|qualification={{Qualification|method=invite|page=|text=Vietnam|placement=}}
+	|players={{Persons
+	|{{Person|Demon|link=Demon (Vietnamese Player)|role=rusher}}
+	|{{Person|MTai|role=support}}
+	|{{Person|DyanN|role=bomber}}
+	|{{Person|Piciu|role=sniper}}
+	|{{Person|Gocu|role=rusher|status=sub}}
+	}}
+}}
+|{{Opponent|orangutan x elite|qualification={{Qualification|method=invite|page=|text=India|placement=}}
+	|players={{Persons
+	|{{Person|AMIN|link=AMIN (Indian Player)|flag=in|role=bomber}}
+	|{{Person|CROPSE|role=rusher}}
+	|{{Person|PAHADI|role=sniper}}
+	|{{Person|JOHAN|role=rusher}}
+	|{{Person|ICONIC|role=rusher|status=sub}}
+	}}
+}}
+|{{Opponent|total gaming Esports|qualification={{Qualification|method=invite|page=|text=India|placement=}}
+	|players={{Persons
+	|{{Person|DELETE|role=rusher}}
+	|{{Person|Mafia|role=sniper}}
+	|{{Person|TGP4|flag=in|role=rusher}}
+	|{{Person|SITARA|flag=in|role=rusher}}
+	}}
+}}
+|{{Opponent|tag|qualification={{Qualification|method=invite|page=|text=India|placement=}}
+	|players={{Persons
+	|{{Person|SHOTO|role=rusher}}
+	|{{Person|Wolvin|role=rusher}}
+	|{{Person|Sahil|role=bomber}}
+	|{{Person|KD|role=sniper}}
+	|{{Person|Louis|role=rusher|status=sub}}
+	}}
+}}
+|{{Opponent|Tsg Army|qualification={{Qualification|method=invite|page=|text=India|placement=}}
+	|players={{Persons
+	|{{Person|ICONIC30|flag=in|role=sniper}}
+	|{{Person|AAYUSH|role=rusher}}
+	|{{Person|ADDY17|flag=in|role=rusher}}
+	|{{Person|LEGEND|role=rusher}}
+	|{{Person|NOVA|flag=in|role=sniper|status=sub}}
+	}}
+}}
+|{{Opponent|shadow esports|qualification={{Qualification|method=invite|page=|text=Indonesia|placement=}}
+	|players={{Persons
+	|{{Person|Baron|role=sniper}}
+	|{{Person|Cillzyy|role=rusher}}
+	|{{Person|Sh1nzy|role=sniper}}
+	|{{Person|Joel|link=Joel (Indonesian Player)|role=rusher}}
+	|{{Person|Diablo|flag=id|role=bomber|status=sub}}
+	}}
+}}
+|{{Opponent|evos id|qualification={{Qualification|method=invite|page=|text=Indonesia|placement=}}
+	|players={{Persons
+	|{{Person|AbaaaX|role=rusher}}
+	|{{Person|Reyyy|role=rusher}}
+	|{{Person|ANONIM1|flag=id|role=support}}
+	|{{Person|ANONIM2|flag=id|role=sniper}}
+	|{{Person|ANONIM3|flag=id|role=sniper|status=sub}}
+	}}
+}}
+|{{Opponent|kagendra|qualification={{Qualification|method=invite|page=|text=Indonesia|placement=}}
+	|players={{Persons
+	|{{Person|Dead|role=rusher}}
+	|{{Person|Raff|role=rusher}}
+	|{{Person|Lozzy|role=bomber}}
+	|{{Person|Razz|role=sniper}}
+	|{{Person|Jarz|flag=id|role=support|status=sub}}
+	}}
+}}
+|{{Opponent|horaa esports|qualification={{Qualification|method=invite|page=|text=Nepal|placement=}}
+	|players={{Persons
+	|{{Person|BLUEe|role=rusher}}
+	|{{Person|SPARSY|role=rifler}}
+	|{{Person|STOPz|role=sniper}}
+	|{{Person|BHUDU|role=bomber}}
+	|{{Person|SAVAGE|role=rusher|status=sub}}
+	}}
+}}
+|{{Opponent|total winner Esports|qualification={{Qualification|method=invite|page=|text=Pakistan|placement=}}
+	|players={{Persons
+	|{{Person|AFLATOON|role=rusher}}
+	|{{Person|HUNTER|link=HUNTER (Pakistani Player)|role=support}}
+	|{{Person|SAMI|role=rusher}}
+	|{{Person|PRINCE|role=rusher}}
+	|{{Person|ARSENIC|flag=pk|role=support|status=sub}}
+	}}
+}}
+}}
+===Disqualifier Team===
+{{TeamParticipants|minimumplayers=4
+|{{Opponent|team akkee|qualification={{Qualification|method=invite|page=|text=Thailand|placement=}}
+	|players={{Persons
+	|{{Person|FEDIO|flag=th|role=bomber}}
+	|{{Person|FIX|flag=th|role=support}}
+	|{{Person|PHUWARAK|role=rusher}}
+	|{{Person|LEONA|flag=th|role=sniper}}
+	|{{Person|RESET|flag=th|role=rifler|status=sub}}
+	}}
+}}
+}}
+
+==Results==
+===Group Stage===
+{{See also|altphrase=For detailed information, see|{{PAGENAME}}/Group_Stage|l1=Group Stage}}
+{{GroupDrawTable|title=Group Stage - Group Draw|colspan=3|noStorage=true
+|{{GroupDrawSection|title=Group A
+	|{{TeamOpponent|team falcons}}
+	|{{TeamOpponent|secret wag}}
+	|{{TeamOpponent|shadow esports}}
+	|{{TeamOpponent|orangutan x elite}}
+	|{{TeamOpponent|horaa esports}}
+	|{{TeamOpponent|A1 Esports}}
+	}}
+|{{GroupDrawSection|title=Group B
+	|{{TeamOpponent|pesp}}
+	|{{TeamOpponent|Tsg Army}}
+	|{{TeamOpponent|Acrux}}
+	|{{TeamOpponent|team akkee}}
+	|{{TeamOpponent|xenesis xivit}}
+	|{{TeamOpponent|x2g}}
+	}}
+|{{GroupDrawSection|title=Group C
+	|{{TeamOpponent|flash}}
+	|{{TeamOpponent|titanic}}
+	|{{TeamOpponent|evos id}}
+	|{{TeamOpponent|total gaming Esports}}
+	|{{TeamOpponent|falcons academy}}
+	|{{TeamOpponent|tec Esports}}
+	}}
+|{{GroupDrawSection|title=Group D
+	|{{TeamOpponent|avida}}
+	|{{TeamOpponent|tag}}
+	|{{TeamOpponent|kagendra}}
+	|{{TeamOpponent|gow}}
+	|{{TeamOpponent|total winner Esports}}
+	|{{TeamOpponent|infinity bd}}
+	}}
+}}
+{{VerticalMargin}}
+{{box|start|padding=1em}}
+{{ShowStandings|page={{PAGENAME}}/Group Stage}}
+{{box|break}}
+{{Legend|up=y|staydown=y|down=y|dq=y
+|uptitle=Advanced to '''Knockout Stage'''
+|staydowntitle=Relegated to '''Survival Stage'''
+}}
+{{box|end}}
+
+===Knockout Stage===
+{{See also|altphrase=For detailed information, see|{{PAGENAME}}/Knockout_Stage|l1=Knockout Stage}}
+{{GroupDrawTable|title=Knockout Stage - Pool Draw|colspan=2
+|{{GroupDrawSection|title=Pool 1 (Phase 1 - Top 12)
+	|{{TeamOpponent|Secret WAG}}
+	|{{TeamOpponent|Acrux}}
+	|{{TeamOpponent|Falcons Academy}}
+	|{{TeamOpponent|Avida}}
+	|{{TeamOpponent|Shadow Esports}}
+	|{{TeamOpponent|P Esports}}
+	|{{TeamOpponent|TSG Army}}
+	|{{TeamOpponent|Titanic}}
+	|{{TeamOpponent|EVOS Divine}}
+	|{{TeamOpponent|Team Flash}}
+	|{{TeamOpponent|A1 Esports}}
+	|{{TeamOpponent|Team Falcons}}
+	}}
+|{{GroupDrawSection|title=Pool 2 (Phase 1 - 13th - 14th) - ''start playing from Dec 13''
+	|{{TeamOpponent|Team Akkee}}
+	|{{TeamOpponent|Horaa Esports}}
+	}}
+|{{GroupDrawSection|title=Pool 3 (Phase 1 - 15th - 16th) - ''start playing from Dec 14''
+	|{{TeamOpponent|Orangutan x Elite}}
+	|{{TeamOpponent|Xenesis XIVIT}}
+	}}
+|{{GroupDrawSection|title=Pool 4 (Phase 1 - 17th - 18th) - ''start playing from Dec 15''
+	|{{TeamOpponent|X2 Global}}
+	|{{TeamOpponent|Titan Esports Club}}
+	}}
+}}
+{{VerticalMargin}}
+{{box|start}}
+{{#section:Mr_Triple_R/Asian_League:_7M_Edition/2026/Knockout_Stage|KO}}
+{{box|break|padding=1em}}
+{{Legend|up=y|stay=y|staydown=y
+|uptitle=Advanced to '''[[Mr_Triple_R/Asian_League:_7M_Edition/2026#Grand_Finals|Grand Finals]]'''
+|staytitle=Entered '''next matchday''' ''(Dec 13, 14, 15 only)''
+|staydowntitle=Relegated to '''[[Mr_Triple_R/Asian_League:_7M_Edition/2026#Survival_Stage|Survival Stage]]''' ''(Dec 16 - 21 only)''
+}}
+{{box|end}}
+
+===Survival Stage===
+{{See also|altphrase=For detailed information, see|{{PAGENAME}}/Survival_Stage|l1=Survival Stage}}
+{{VerticalMargin}}
+{{ShowStandings|page={{PAGENAME}}/Survival Stage}}
+===Grand Finals===
+{{Bracket|Bracket/2|id=rrral26kgf
+
+<!-- Grand Final -->
+|R1M1={{Match|finished=
+    |p_kill=1 |p1=12 |p2=9 |p3=8 |p4=7 |p5=6 |p6=5 |p7=4 |p8=3 |p9=2 |p10=1 |p11=0 |p12=0
+    |youtube=Triple R Esports 
+    |map1={{Map|date=2026-12-23|finished=|map=|vod=}}
+    |map2={{Map|date=2026-12-23|finished=|map=|vod=}}
+    |map3={{Map|date=2026-12-23|finished=|map=|vod=}}
+    |map4={{Map|date=2026-12-23|finished=|map=|vod=}}
+    |map5={{Map|date=2026-12-23|finished=|map=|vod=}}
+    |map6={{Map|date=2026-12-23|finished=|map=|vod=}}
+    |map7={{Map|date=2026-12-23|finished=|map=|vod=}}
+    |map8={{Map|date=2026-12-23|finished=|map=|vod=}}
+    |map9={{Map|date=2026-12-23|finished=|map=|vod=}}
+    |map10={{Map|date=2026-12-23|finished=|map=|vod=}}
+    |opponent1={{TeamOpponent|Team Flash|m1={{MS||}}|m2={{MS||}}|m3={{MS||}}|m4={{MS||}}|m5={{MS||}}|m6={{MS||}}|m7={{MS||}}|m8={{MS||}}|m9={{MS||}}|m10={{MS||}}}}
+    |opponent2={{TeamOpponent|P Esports|m1={{MS||}}|m2={{MS||}}|m3={{MS||}}|m4={{MS||}}|m5={{MS||}}|m6={{MS||}}|m7={{MS||}}|m8={{MS||}}|m9={{MS||}}|m10={{MS||}}}}
+    |opponent3={{TeamOpponent||m1={{MS||}}|m2={{MS||}}|m3={{MS||}}|m4={{MS||}}|m5={{MS||}}|m6={{MS||}}|m7={{MS||}}|m8={{MS||}}|m9={{MS||}}|m10={{MS||}}}}
+    |opponent4={{TeamOpponent||m1={{MS||}}|m2={{MS||}}|m3={{MS||}}|m4={{MS||}}|m5={{MS||}}|m6={{MS||}}|m7={{MS||}}|m8={{MS||}}|m9={{MS||}}|m10={{MS||}}}}
+    |opponent5={{TeamOpponent||m1={{MS||}}|m2={{MS||}}|m3={{MS||}}|m4={{MS||}}|m5={{MS||}}|m6={{MS||}}|m7={{MS||}}|m8={{MS||}}|m9={{MS||}}|m10={{MS||}}}}
+    |opponent6={{TeamOpponent||m1={{MS||}}|m2={{MS||}}|m3={{MS||}}|m4={{MS||}}|m5={{MS||}}|m6={{MS||}}|m7={{MS||}}|m8={{MS||}}|m9={{MS||}}|m10={{MS||}}}}
+    |opponent7={{TeamOpponent||m1={{MS||}}|m2={{MS||}}|m3={{MS||}}|m4={{MS||}}|m5={{MS||}}|m6={{MS||}}|m7={{MS||}}|m8={{MS||}}|m9={{MS||}}|m10={{MS||}}}}
+    |opponent8={{TeamOpponent||m1={{MS||}}|m2={{MS||}}|m3={{MS||}}|m4={{MS||}}|m5={{MS||}}|m6={{MS||}}|m7={{MS||}}|m8={{MS||}}|m9={{MS||}}|m10={{MS||}}}}
+    |opponent9={{TeamOpponent||m1={{MS||}}|m2={{MS||}}|m3={{MS||}}|m4={{MS||}}|m5={{MS||}}|m6={{MS||}}|m7={{MS||}}|m8={{MS||}}|m9={{MS||}}|m10={{MS||}}}}
+    |opponent10={{TeamOpponent||m1={{MS||}}|m2={{MS||}}|m3={{MS||}}|m4={{MS||}}|m5={{MS||}}|m6={{MS||}}|m7={{MS||}}|m8={{MS||}}|m9={{MS||}}|m10={{MS||}}}}
+    |opponent11={{TeamOpponent||m1={{MS||}}|m2={{MS||}}|m3={{MS||}}|m4={{MS||}}|m5={{MS||}}|m6={{MS||}}|m7={{MS||}}|m8={{MS||}}|m9={{MS||}}|m10={{MS||}}}}
+    |opponent12={{TeamOpponent||m1={{MS||}}|m2={{MS||}}|m3={{MS||}}|m4={{MS||}}|m5={{MS||}}|m6={{MS||}}|m7={{MS||}}|m8={{MS||}}|m9={{MS||}}|m10={{MS||}}}}
+}}
+}}
+
+==Broadcast==
+{{box|start|padding=2em}}
+===Talents===
+{{BroadcasterCard
+|position=Bangla Caster
+|b1=Goltu Vai|b2=RDH Junior|b3=Fahsin Mahmud|b4=Dhrubo Mahmud
+}}
+{{BroadcasterCard
+|position=Hindi Caster
+|b1=Hunt|b2=Malhan|b3=Shazdu|b3flag=ind|b4=Striker|b4flag=ind|b5=Vyas|b5flag=ind
+}}
+{{box|break}}
+
+===Streams===
+{{Streams
+|lang1=bd|youtube1=Triple R Esports
+|lang2=ind|youtube2=Liquid Productions
+}}
+{{box|end}}
+
+==Additional Data==
+===Videos===
+{{box|start|padding=1em|max-width=1500px}}
+* '''Official Announcement:'''
+{{#ev:youtube|e0noTudAvyU|450}}
+{{box|break}}
+* '''Official Teaser:'''
+{{#ev:youtube|mvWPbp56zBw|450}}
+{{box|end}}
+
+===Country Representation===
+{{Country representation}}
+==References==
+{{Reflist}}

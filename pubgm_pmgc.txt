@@ -1,0 +1,118 @@
+{{DISPLAYTITLE:PMGC 2025 - Grand Finals}}{{PMGC 2025 Tabs}}{{HiddenDataBox}}
+==Format==
+* '''2025 PMGC - Grand Finals:''''' December 12th - 14th, 2025 at Siam Paragon, {{FlagNoLink|th}} Bangkok
+** 16 teams:
+*** {{Bgcolortext|stayup|7 teams}} from [[{{BASEPAGENAME}}/The Gauntlet|The Gauntlet]]
+*** {{Bgcolortext|stayup|6 teams}} from [[{{BASEPAGENAME}}/Group Stage|Group Stage]]
+*** {{Bgcolortext|stayup|2 teams}} from [[{{BASEPAGENAME}}/Last Chance|Last Chance]]
+*** {{Bgcolortext|stayup|1 team}} as Host Country Invitee
+** 18 matches (6 each day).
+** '''Smash Rule''' is applied in Day 3. {{SmashRule|margin-left=2em|section=SmashRuleGF|matchpoint=Top 1's point after Match #12 + 10|maxmatch=6}}
+
+=={{Stage|Grand Finals}}==
+{{Bracket|Bracket/2|id=pmgc25grfn
+|R1M1header=Grand Finals
+|R1M1={{Match|finished=true|matchpoint=125
+    |p_kill=1 |p1=10 |p2=6 |p3=5 |p4=4 |p5=3 |p6=2 |p7=1 |p8=1
+    |youtube=PUBG Mobile Esports |facebook=PUBG Mobile Esports |twitch=PUBG Mobile Esports
+	|comment=Note: '''Smash Rule''' is applied in Day 3. The match point threshold is {{Abbr|125|Top 1's points after Match #12 + 10}} set by {{Team|alpha7}}.
+    |map1={{Map |date=2025-12-12 17:55 {{Abbr/ICT}}|finished=true|map=Rondo  |mvp=LeVis		|vod=https://youtu.be/9orIFFkv-j0}}
+    |map2={{Map |date=2025-12-12 18:35 {{Abbr/ICT}}|finished=true|map=Erangel|mvp=DOK		|vod=https://youtu.be/9orIFFkv-j0}}
+    |map3={{Map |date=2025-12-12 19:20 {{Abbr/ICT}}|finished=true|map=Erangel|mvp=FLIP		|vod=https://youtu.be/9orIFFkv-j0}}
+    |map4={{Map |date=2025-12-12 20:10 {{Abbr/ICT}}|finished=true|map=Erangel|mvp=ParaJin	|vod=https://youtu.be/9orIFFkv-j0}}
+    |map5={{Map |date=2025-12-12 20:55 {{Abbr/ICT}}|finished=true|map=Miramar|mvp=SOEZ		|vod=https://youtu.be/9orIFFkv-j0}}
+    |map6={{Map |date=2025-12-12 21:35 {{Abbr/ICT}}|finished=true|map=Miramar|mvp=OSAL		|vod=https://youtu.be/9orIFFkv-j0}}
+    |map7={{Map |date=2025-12-13 18:45 {{Abbr/ICT}}|finished=true|map=Rondo  |mvp=Scarface	|vod=https://youtu.be/YZ2jbqEhILs}}
+    |map8={{Map |date=2025-12-13 19:30 {{Abbr/ICT}}|finished=true|map=Erangel|mvp=Obscure	|vod=https://youtu.be/YZ2jbqEhILs}}
+    |map9={{Map |date=2025-12-13 20:10 {{Abbr/ICT}}|finished=true|map=Erangel|mvp=Guizão	|vod=https://youtu.be/YZ2jbqEhILs}}
+    |map10={{Map|date=2025-12-13 20:55 {{Abbr/ICT}}|finished=true|map=Erangel|mvp=HYUNBIN	|vod=https://youtu.be/YZ2jbqEhILs}}
+    |map11={{Map|date=2025-12-13 21:35 {{Abbr/ICT}}|finished=true|map=Miramar|mvp=Eren7		|vod=https://youtu.be/YZ2jbqEhILs}}
+    |map12={{Map|date=2025-12-13 22:25 {{Abbr/ICT}}|finished=true|map=Miramar|mvp=OSAL		|vod=https://youtu.be/YZ2jbqEhILs}}
+    |map13={{Map|date=2025-12-14 17:10 {{Abbr/ICT}}|finished=true|map=Rondo  |mvp=Kecth		|vod=https://youtu.be/sZ7ZOTtMI1E}}
+    |map14={{Map|date=2025-12-14 18:00 {{Abbr/ICT}}|finished=true|map=Erangel|mvp=TOP		|vod=https://youtu.be/sZ7ZOTtMI1E}}
+    |map15={{Map|date=2025-12-14 18:40 {{Abbr/ICT}}|finished=true|map=Erangel|mvp=Ajay		|vod=https://youtu.be/sZ7ZOTtMI1E}}
+    |map16={{Map|date=2025-12-14 19:25 {{Abbr/ICT}}|finished=true|map=Erangel|mvp=Marso		|vod=https://youtu.be/sZ7ZOTtMI1E}}
+    |map17={{Map|date=2025-12-14 20:05 {{Abbr/ICT}}|finished=true|map=Miramar|mvp=Eren7		|vod=https://youtu.be/sZ7ZOTtMI1E}}
+    |map18={{Map|date=2025-12-14 20:50 {{Abbr/ICT}}|finished=true|map=Miramar|mvp=		|vod=https://youtu.be/sZ7ZOTtMI1E}}
+    |opponent1={{TeamOpponent|vampire esports
+		|m1={{MS|10|3}}	|m2={{MS|4|3}}	|m3={{MS|2|7}}	|m4={{MS|14|0}}	|m5={{MS|8|0}}	|m6={{MS|15|1}}
+		|m7={{MS|12|4}}	|m8={{MS|13|1}}	|m9={{MS|4|0}}	|m10={{MS|15|2}}|m11={{MS|11|1}}|m12={{MS|12|0}}
+		|m13={{MS|11|7}}|m14={{MS|8|6}}	|m15={{MS|13|3}}|m16={{MS|2|15}}|m17={{MS|6|2}}	|m18={{MS|11|1}}
+		}}
+    |opponent2={{TeamOpponent|r8 esports|placement=13
+		|m1={{MS|16|8}}	|m2={{MS|5|3}}	|m3={{MS|9|4}}	|m4={{MS|7|8}}	|m5={{MS|12|1}}	|m6={{MS|3|6}}
+		|m7={{MS|16|5}}	|m8={{MS|8|8}}	|m9={{MS|12|2}}	|m10={{MS|14|0}}|m11={{MS|12|4}}|m12={{MS|3|8}}
+		|m13={{MS|6|6}}	|m14={{MS|11|0}}|m15={{MS|14|3}}|m16={{MS|7|4}}	|m17={{MS|7|3}}	|m18={{MS|13|3}}
+		}}
+    |opponent3={{TeamOpponent|kara esports
+		|m1={{MS|11|3}}	|m2={{MS|6|4}}	|m3={{MS|11|0}}	|m4={{MS|9|5}}	|m5={{MS|9|0}}	|m6={{MS|13|0}}
+		|m7={{MS|5|12}}	|m8={{MS|11|2}}	|m9={{MS|7|4}}	|m10={{MS|12|0}}|m11={{MS|15|0}}|m12={{MS|9|1}}
+		|m13={{MS|9|11}}|m14={{MS|7|0}}	|m15={{MS|9|4}}	|m16={{MS|1|8}}	|m17={{MS|4|9}}	|m18={{MS|4|2}}
+		}}
+    |opponent4={{TeamOpponent|tt cn
+		|m1={{MS|6|8}}	|m2={{MS|16|0}}	|m3={{MS|12|2}}	|m4={{MS|6|1}}	|m5={{MS|2|9}}	|m6={{MS|10|6}}
+		|m7={{MS|10|1}}	|m8={{MS|5|10}}	|m9={{MS|14|0}}	|m10={{MS|7|3}}	|m11={{MS|7|4}}	|m12={{MS|6|1}}
+		|m13={{MS|8|5}}	|m14={{MS|6|4}}	|m15={{MS|1|11}}|m16={{MS|3|5}}	|m17={{MS|2|13}}|m18={{MS|16|0}}
+		}}
+    |opponent5={{TeamOpponent|alpha7
+		|m1={{MS|3|9}}	|m2={{MS|14|3}}	|m3={{MS|13|5}}	|m4={{MS|11|2}}	|m5={{MS|4|8}}	|m6={{MS|2|3}}
+		|m7={{MS|4|6}}	|m8={{MS|1|9}}	|m9={{MS|1|6}}	|m10={{MS|2|4}}	|m11={{MS|13|0}}|m12={{MS|2|9}}
+		|m13={{MS|4|1}}	|m14={{MS|13|0}}|m15={{MS|6|5}}	|m16={{MS|8|0}}	|m17={{MS|3|1}}	|m18={{MS|5|5}}
+		}}
+    |opponent6={{TeamOpponent|madbulls
+		|m1={{MS|14|5}}	|m2={{MS|15|0}}	|m3={{MS|1|13}}	|m4={{MS|12|2}}	|m5={{MS|11|2}}	|m6={{MS|4|6}}
+		|m7={{MS|6|6}}	|m8={{MS|10|2}}	|m9={{MS|9|4}}	|m10={{MS|13|1}}|m11={{MS|16|0}}|m12={{MS|8|4}}
+		|m13={{MS|2|8}}	|m14={{MS|10|6}}|m15={{MS|11|1}}|m16={{MS|15|0}}|m17={{MS|5|4}}	|m18={{MS|3|3}}
+		}}
+    |opponent7={{TeamOpponent|ulf esports
+		|m1={{MS|7|2}}	|m2={{MS|9|8}}	|m3={{MS|5|7}}	|m4={{MS|4|6}}	|m5={{MS|6|4}}	|m6={{MS|11|0}}
+		|m7={{MS|1|7}}	|m8={{MS|4|3}}	|m9={{MS|15|0}}	|m10={{MS|8|0}}	|m11={{MS|1|9}}	|m12={{MS|13|1}}
+		|m13={{MS|1|14}}|m14={{MS|4|3}}	|m15={{MS|10|1}}|m16={{MS|12|0}}|m17={{MS|1|8}}	|m18={{MS|8|0}}
+		}}
+    |opponent8={{TeamOpponent|dxavier
+		|m1={{MS|1|8}}	|m2={{MS|3|3}}	|m3={{MS|4|1}}	|m4={{MS|1|7}}	|m5={{MS|3|0}}	|m6={{MS|8|2}}
+		|m7={{MS|2|4}}	|m8={{MS|7|1}}	|m9={{MS|10|0}}	|m10={{MS|11|2}}|m11={{MS|9|2}}	|m12={{MS|11|2}}
+		|m13={{MS|7|5}}	|m14={{MS|2|7}}	|m15={{MS|2|4}}	|m16={{MS|14|0}}|m17={{MS|9|1}}	|m18={{MS|6|6}}
+		}}
+    |opponent9={{TeamOpponent|apg mn
+		|m1={{MS|13|5}}	|m2={{MS|1|15}}	|m3={{MS|14|2}}	|m4={{MS|8|0}}	|m5={{MS|5|11}}	|m6={{MS|9|4}}
+		|m7={{MS|13|1}}	|m8={{MS|9|6}}	|m9={{MS|11|5}}	|m10={{MS|10|7}}|m11={{MS|6|10}}|m12={{MS|7|6}}
+		|m13={{MS|14|3}}|m14={{MS|1|15}}|m15={{MS|16|0}}|m16={{MS|5|8}}	|m17={{MS|10|0}}|m18={{MS|12|2}}
+		}}
+    |opponent10={{TeamOpponent|dplus
+		|m1={{MS|15|3}}	|m2={{MS|11|2}}	|m3={{MS|16|0}}	|m4={{MS|13|1}}	|m5={{MS|15|1}}	|m6={{MS|1|8}}
+		|m7={{MS|11|1}}	|m8={{MS|6|4}}	|m9={{MS|13|0}}	|m10={{MS|9|0}}	|m11={{MS|10|2}}|m12={{MS|1|18}}
+		|m13={{MS|3|9}}	|m14={{MS|9|2}}	|m15={{MS|12|5}}|m16={{MS|6|0}}	|m17={{MS|8|6}}	|m18={{MS|1|13}}
+		}}
+    |opponent11={{TeamOpponent|goat team|placement=9
+		|m1={{MS|5|4}}	|m2={{MS|10|0}}	|m3={{MS|7|6}}	|m4={{MS|16|0}}	|m5={{MS|10|3}}	|m6={{MS|7|6}}
+		|m7={{MS|7|6}}	|m8={{MS|3|2}}	|m9={{MS|16|0}}	|m10={{MS|3|14}}|m11={{MS|14|0}}|m12={{MS|5|8}}
+		|m13={{MS|10|5}}|m14={{MS|15|1}}|m15={{MS|5|8}}	|m16={{MS|11|0}}|m17={{MS|12|5}}|m18={{MS|2|5}}
+		}}
+    |opponent12={{TeamOpponent|drx|placement=6
+		|m1={{MS|4|6}}	|m2={{MS|8|3}}	|m3={{MS|10|0}}	|m4={{MS|5|6}}	|m5={{MS|1|14}}	|m6={{MS|14|3}}
+		|m7={{MS|14|6}}	|m8={{MS|14|1}}	|m9={{MS|6|6}}	|m10={{MS|1|13}}|m11={{MS|4|5}}	|m12={{MS|15|0}}
+		|m13={{MS|13|2}}|m14={{MS|3|0}}	|m15={{MS|8|0}}	|m16={{MS|4|3}}	|m17={{MS|14|0}}|m18={{MS|7|2}}
+		}}
+    |opponent13={{TeamOpponent|regnum carya
+		|m1={{MS|9|8}}	|m2={{MS|13|3}}	|m3={{MS|8|8}}	|m4={{MS|3|5}}	|m5={{MS|16|1}}	|m6={{MS|16|4}}
+		|m7={{MS|3|6}}	|m8={{MS|16|1}}	|m9={{MS|2|13}}	|m10={{MS|6|2}}	|m11={{MS|5|10}}|m12={{MS|16|1}}
+		|m13={{MS|16|0}}|m14={{MS|16|0}}|m15={{MS|15|0}}|m16={{MS|9|6}}	|m17={{MS|11|1}}|m18={{MS|10|8}}
+		}}
+    |opponent14={{TeamOpponent|earena
+		|m1={{MS|2|7}}	|m2={{MS|12|0}}	|m3={{MS|6|2}}	|m4={{MS|2|6}}	|m5={{MS|13|1}}	|m6={{MS|5|1}}
+		|m7={{MS|8|3}}	|m8={{MS|12|0}}	|m9={{MS|5|4}}	|m10={{MS|16|0}}|m11={{MS|3|5}}	|m12={{MS|10|0}}
+		|m13={{MS|12|5}}|m14={{MS|5|11}}|m15={{MS|3|6}}	|m16={{MS|13|4}}|m17={{MS|16|1}}|m18={{MS|9|5}}
+		}}
+    |opponent15={{TeamOpponent|team flash
+		|m1={{MS|8|1}}	|m2={{MS|7|1}}	|m3={{MS|3|3}}	|m4={{MS|10|8}}	|m5={{MS|14|2}}	|m6={{MS|6|5}}
+		|m7={{MS|15|2}}	|m8={{MS|15|1}}	|m9={{MS|8|2}}	|m10={{MS|4|11}}|m11={{MS|2|4}}	|m12={{MS|14|1}}
+		|m13={{MS|15|0}}|m14={{MS|12|5}}|m15={{MS|7|4}}	|m16={{MS|10|3}}|m17={{MS|15|2}}|m18={{MS|15|0}}
+		}}
+    |opponent16={{TeamOpponent|alter ego ares
+		|m1={{MS|12|4}}	|m2={{MS|2|7}}	|m3={{MS|15|2}}	|m4={{MS|15|1}}	|m5={{MS|7|4}}	|m6={{MS|12|1}}
+		|m7={{MS|9|10}}	|m8={{MS|2|6}}	|m9={{MS|3|12}}	|m10={{MS|5|1}}	|m11={{MS|8|3}}	|m12={{MS|4|0}}
+		|m13={{MS|5|2}}	|m14={{MS|14|1}}|m15={{MS|4|5}}	|m16={{MS|16|1}}|m17={{MS|13|4}}|m18={{MS|14|4}}
+		}}
+	}}
+}}

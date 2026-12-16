@@ -1,0 +1,226 @@
+{{DISPLAYTITLE:Triple R Asian League - 7M Edition: Group Stage}}<!--
+-->{{#section:Mr_Triple_R/Asian_League:_7M_Edition/2026|Tabs}}<!--
+-->{{HiddenDataBox|tournament=Mr_Triple_R/Asian_League:_7M_Edition/2026
+	|tickername=Triple R Asian League: Group
+	|sdate=2026-12-06 |edate=2026-12-11
+	}}
+
+==Format==
+* '''Triple R Asian League: 7M Edition: Group Stage:''''' December 6th - 11th, 2026
+** 24 invited teams.
+** Teams are divided into 4 groups of 6.
+** 36 matches in total across 6 matchdays.
+*** Teams play in a round-robin format.
+*** Each team plays a total of 18 matches.
+** Based on the teams' final placements, {{Bgcolortext|up|Top 18 teams}} are divided into 4 pools for ''Knockout Stage'':
+*** Pool 1 - Top 12
+*** Pool 2 - 13th - 14th
+*** Pool 3 - 15th - 16th
+*** Pool 4 - 17th - 18th
+** {{Bgcolortext|staydown|19th - 20th placed teams}} relegate to ''Survival Stage''.
+
+===Points Distribution===
+{{Points12|showtb=true}}
+
+==Group Draw==
+{{GroupDrawTable|title=Group Stage - Group Draw|colspan=3|noStorage=true
+|{{GroupDrawSection|title=Group A
+	|{{TeamOpponent|team falcons}}
+	|{{TeamOpponent|secret wag}}
+	|{{TeamOpponent|shadow esports}}
+	|{{TeamOpponent|orangutan x elite}}
+	|{{TeamOpponent|horaa esports}}
+	|{{TeamOpponent|A1 Esports}}
+	}}
+|{{GroupDrawSection|title=Group B
+	|{{TeamOpponent|pesp}}
+	|{{TeamOpponent|Tsg Army}}
+	|{{TeamOpponent|Acrux}}
+	|{{TeamOpponent|team akkee}}
+	|{{TeamOpponent|xenesis xivit}}
+	|{{TeamOpponent|x2g}}
+	}}
+|{{GroupDrawSection|title=Group C
+	|{{TeamOpponent|flash}}
+	|{{TeamOpponent|titanic}}
+	|{{TeamOpponent|evos id}}
+	|{{TeamOpponent|total gaming Esports}}
+	|{{TeamOpponent|falcons academy}}
+	|{{TeamOpponent|tec Esports}}
+	}}
+|{{GroupDrawSection|title=Group D
+	|{{TeamOpponent|avida}}
+	|{{TeamOpponent|tag}}
+	|{{TeamOpponent|kagendra}}
+	|{{TeamOpponent|gow}}
+	|{{TeamOpponent|total winner Esports}}
+	|{{TeamOpponent|infinity bd}}
+	}}
+}}
+{{VerticalMargin}}
+
+==Results==
+{{Tabs dynamic|name1=Overall Standings|name2=Detailed Standings|hide-showall=true|This=1}}
+{{Tabs dynamic/tab|1}}
+{{box|start|padding=1em}}
+{{FfaStandings|title=Group Stage Standings
+|bg=1-12=up,14-19=up,20-21=staydown,22-24=down,13=dq
+|round1={{Round|title=Day 1<br>(A vs B)|matches=rrral7megs_0001|started=true|finished=true}}
+|round2={{Round|title=Day 2<br>(C vs D)|matches=rrral7megs_0002|started=true|finished=true}}
+|round3={{Round|title=Day 3<br>(A vs C)|matches=rrral7megs_0003|started=true|finished=true}}
+|round4={{Round|title=Day 4<br>(B vs D)|matches=rrral7megs_0004|started=true|finished=true}}
+|round5={{Round|title=Day 5<br>(A vs D)|matches=rrral7megs_0005|started=true|finished=true}}
+|round6={{Round|title=Day 6<br>(B vs C)|matches=rrral7megs_0006|started=true|finished=true}}
+}}
+{{box|break}}
+{{Legend|up=y|staydown=y|down=y|dq=y
+|uptitle=Advanced to '''[[Mr_Triple_R/Asian_League:_7M_Edition/2026/Knockout_Stage|Knockout Stage]]'''
+|staydowntitle=Relegated to '''[[Mr_Triple_R/Asian_League:_7M_Edition/2026#Survival_Stage|Survival Stage]]'''
+}}
+{{box|end}}
+{{Tabs dynamic/tab|2}}
+{{Matchlist|id=rrral7megs
+|M1header=Day 1: A vs B
+|M2header=Day 2: C vs D
+|M3header=Day 3: A vs C
+|M4header=Day 4: B vs D
+|M5header=Day 5: A vs D
+|M6header=Day 6: B vs C
+|M1={{Match|finished=true
+    |p_kill=1 |p1=12 |p2=9 |p3=8 |p4=7 |p5=6 |p6=5 |p7=4 |p8=3 |p9=2 |p10=1 |p11=0 |p12=0
+    |youtube=Triple R Esports 
+    |comment=1. Group Stage - Day 1 has been postponed due to unforeseen technical difficulties and rescheduled for the following day at 10:00 {{Abbr/UTC}}.<br>
+	2. Due to technical issues, the results of the first two matches of Group Stage - Day 1 could not be added automatically and have therefore been added manually.
+    |map1={{Map|date=2026-12-06 21:30 {{Abbr/BST (Bangladesh)}}|finished=true|map=Bermuda	|mvp=COUGAR	|vod=https://www.youtube.com/watch?v=szgCEJuVfNE}}
+    |map2={{Map|date=2026-12-06 21:50 {{Abbr/BST (Bangladesh)}}|finished=true|map=Purgatory	|mvp=AAYUSH	|vod=https://www.youtube.com/watch?v=szgCEJuVfNE}}
+    |map3={{Map|date=2026-12-07 17:10 {{Abbr/BST (Bangladesh)}}|finished=true|map=Kalahari	|mvp=RESET	|vod=https://www.youtube.com/watch?v=szgCEJuVfNE}}
+    |map4={{Map|date=2026-12-07 17:35 {{Abbr/BST (Bangladesh)}}|finished=true|map=Nexterra	|mvp=ICONIC30|vod=https://www.youtube.com/watch?v=szgCEJuVfNE}}
+    |map5={{Map|date=2026-12-07 17:55 {{Abbr/BST (Bangladesh)}}|finished=true|map=Solara	|mvp=TQuy	|vod=https://www.youtube.com/watch?v=szgCEJuVfNE}}
+    |map6={{Map|date=2026-12-07 18:15 {{Abbr/BST (Bangladesh)}}|finished=true|map=Purgatory	|mvp=Joel	|vod=https://www.youtube.com/watch?v=szgCEJuVfNE}}
+    |opponent1={{TeamOpponent|team falcons|startingpoints=29|m1={{MS||}}|m2={{MS||}}|m3={{MS|4|8}}	|m4={{MS|6|4}}	|m5={{MS|7|18}}	|m6={{MS|12|2}}}}
+    |opponent2={{TeamOpponent|secret wag|startingpoints=26	|m1={{MS||}}|m2={{MS||}}|m3={{MS|8|13}}	|m4={{MS|3|14}}	|m5={{MS|1|19}}	|m6={{MS|4|17}}}}
+    |opponent3={{TeamOpponent|shadow esports|startingpoints=32|m1={{MS||}}|m2={{MS||}}|m3={{MS|-|}}	|m4={{MS|-|}}	|m5={{MS|5|10}}	|m6={{MS|1|23}}}}
+    |opponent4={{TeamOpponent|orangutan x elite|startingpoints=12|m1={{MS||}}|m2={{MS||}}|m3={{MS|6|8}}	|m4={{MS|2|17}}	|m5={{MS|9|3}}	|m6={{MS|9|10}}}}
+    |opponent5={{TeamOpponent|horaa esports|startingpoints=22|m1={{MS||}}|m2={{MS||}}|m3={{MS|7|5}}	|m4={{MS|11|0}}	|m5={{MS|2|13}}	|m6={{MS|11|0}}}}
+    |opponent6={{TeamOpponent|A1 Esports|startingpoints=18|m1={{MS||}}|m2={{MS||}}	|m3={{MS|-|}}	|m4={{MS|9|5}}	|m5={{MS|4|6}}	|m6={{MS|5|11}}}}
+    |opponent7={{TeamOpponent|pesp|startingpoints=30|m1={{MS||}}	|m2={{MS||}}	|m3={{MS|10|6}}	|m4={{MS|7|5}}	|m5={{MS|10|4}}	|m6={{MS|7|7}}}}
+    |opponent8={{TeamOpponent|Tsg Army|startingpoints=39|m1={{MS||}}|m2={{MS||}}	|m3={{MS|5|11}}	|m4={{MS|1|27}}	|m5={{MS|3|21}}	|m6={{MS|2|6}}}}
+    |opponent9={{TeamOpponent|Acrux|startingpoints=39|m1={{MS||}}	|m2={{MS||}}	|m3={{MS|2|10}}	|m4={{MS|4|17}}	|m5={{MS|8|6}}	|m6={{MS|10|2}}}}
+    |opponent10={{TeamOpponent|team akkee|startingpoints=28|m1={{MS||}}|m2={{MS||}}	|m3={{MS|1|19}}	|m4={{MS|5|11}}	|m5={{MS|12|3}}	|m6={{MS|6|7}}}}
+    |opponent11={{TeamOpponent|xenesis xivit|startingpoints=20|m1={{MS||}}|m2={{MS||}}|m3={{MS|9|5}}|m4={{MS|10|3}}	|m5={{MS|11|3}}	|m6={{MS|3|18}}}}
+    |opponent12={{TeamOpponent|x2g|startingpoints=28|m1={{MS||}}	|m2={{MS||}}	|m3={{MS|3|6}}	|m4={{MS|8|6}}	|m5={{MS|6|3}}	|m6={{MS|8|5}}}}
+}}
+|M2={{Match|finished=true
+    |p_kill=1 |p1=12 |p2=9 |p3=8 |p4=7 |p5=6 |p6=5 |p7=4 |p8=3 |p9=2 |p10=1 |p11=0 |p12=0
+    |youtube=Triple R Esports 
+    |map1={{Map|date=2026-12-07 21:30 {{Abbr/BST (Bangladesh)}}|finished=true|map=Bermuda	|mvp=PRINCE	|vod=https://www.youtube.com/watch?v=Ch7Fi7DZKBE}}
+    |map2={{Map|date=2026-12-07 21:50 {{Abbr/BST (Bangladesh)}}|finished=true|map=Purgatory	|mvp=ANUSIT	|vod=https://www.youtube.com/watch?v=Ch7Fi7DZKBE}}
+    |map3={{Map|date=2026-12-07 22:10 {{Abbr/BST (Bangladesh)}}|finished=true|map=Kalahari	|mvp=PABLO	|vod=https://www.youtube.com/watch?v=Ch7Fi7DZKBE}}
+    |map4={{Map|date=2026-12-07 22:30 {{Abbr/BST (Bangladesh)}}|finished=true|map=Nexterra	|mvp=Reyyy	|vod=https://www.youtube.com/watch?v=Ch7Fi7DZKBE}}
+    |map5={{Map|date=2026-12-07 22:50 {{Abbr/BST (Bangladesh)}}|finished=true|map=Solara	|mvp=QuocBao|vod=https://www.youtube.com/watch?v=Ch7Fi7DZKBE}}
+    |map6={{Map|date=2026-12-07 23:10 {{Abbr/BST (Bangladesh)}}|finished=true|map=Bermuda	|mvp=RATCHA	|vod=https://www.youtube.com/watch?v=Ch7Fi7DZKBE}}
+    |opponent1={{TeamOpponent|flash					|m1={{MS|9|16}}	|m2={{MS|4|8}}	|m3={{MS|2|22}}	|m4={{MS|4|3}}	|m5={{MS|1|15}}	|m6={{MS|12|0}}}}
+    |opponent2={{TeamOpponent|titanic|startingpoints=2|m1={{MS|8|6}}|m2={{MS|2|16}}	|m3={{MS|12|1}}	|m4={{MS|2|12}}	|m5={{MS|2|12}}	|m6={{MS|5|12}}}}
+    |opponent3={{TeamOpponent|evos id				|m1={{MS|10|8}}	|m2={{MS|7|10}}	|m3={{MS|9|1}}	|m4={{MS|1|15}}	|m5={{MS|4|6}}	|m6={{MS|4|18}}}}
+    |opponent4={{TeamOpponent|total gaming Esports|startingpoints=1	|m1={{MS|11|5}}	|m2={{MS|5|3}}	|m3={{MS|10|5}}	|m4={{MS|3|9}}	|m5={{MS|11|4}}	|m6={{MS|6|10}}}}
+    |opponent5={{TeamOpponent|falcons academy		|m1={{MS|7|17}}	|m2={{MS|11|12}}|m3={{MS|3|11}}	|m4={{MS|7|5}}	|m5={{MS|10|8}}	|m6={{MS|1|24}}}}
+    |opponent6={{TeamOpponent|tec Esports			|m1={{MS|2|25}}	|m2={{MS|3|22}}	|m3={{MS|4|8}}	|m4={{MS|8|1}}	|m5={{MS|7|5}}	|m6={{MS|7|9}}}}
+    |opponent7={{TeamOpponent|avida	|startingpoints=-1|m1={{MS|5|8}}|m2={{MS|1|15}}	|m3={{MS|1|26}}	|m4={{MS|10|8}}	|m5={{MS|3|23}}	|m6={{MS|8|10}}}}
+    |opponent8={{TeamOpponent|tag					|m1={{MS|12|0}}	|m2={{MS|9|11}}	|m3={{MS|6|4}}	|m4={{MS|5|17}}	|m5={{MS|12|2}}	|m6={{MS|11|4}}}}
+    |opponent9={{TeamOpponent|kagendra|startingpoints=1|m1={{MS|4|6}}|m2={{MS|8|3}}	|m3={{MS|8|4}}	|m4={{MS|11|2}}	|m5={{MS|6|10}}	|m6={{MS|10|4}}}}
+    |opponent10={{TeamOpponent|gow					|m1={{MS|6|7}}	|m2={{MS|12|3}}	|m3={{MS|7|1}}	|m4={{MS|12|0}}	|m5={{MS|8|10}}	|m6={{MS|9|4}}}}
+    |opponent11={{TeamOpponent|total winner Esports	|m1={{MS|1|10}}	|m2={{MS|10|2}}	|m3={{MS|5|9}}	|m4={{MS|9|5}}	|m5={{MS|5|5}}	|m6={{MS|3|3}}}}
+    |opponent12={{TeamOpponent|infinity bd			|m1={{MS|3|5}}	|m2={{MS|6|5}}	|m3={{MS|11|0}}	|m4={{MS|6|8}}	|m5={{MS|9|1}}	|m6={{MS|2|3}}}}
+}}
+|M3={{Match|finished=true
+    |p_kill=1 |p1=12 |p2=9 |p3=8 |p4=7 |p5=6 |p6=5 |p7=4 |p8=3 |p9=2 |p10=1 |p11=0 |p12=0
+    |youtube=Triple R Esports 
+    |map1={{Map|date=2026-12-08 21:30 {{Abbr/BST (Bangladesh)}}|finished=true|map=Bermuda	|mvp=STOPz	|vod=https://www.youtube.com/watch?v=NmMQORUZdOM}}
+    |map2={{Map|date=2026-12-08 21:50 {{Abbr/BST (Bangladesh)}}|finished=true|map=Purgatory	|mvp=PER	|vod=https://www.youtube.com/watch?v=NmMQORUZdOM}}
+    |map3={{Map|date=2026-12-08 22:10 {{Abbr/BST (Bangladesh)}}|finished=true|map=Kalahari	|mvp=Joel	|vod=https://www.youtube.com/watch?v=NmMQORUZdOM}}
+    |map4={{Map|date=2026-12-08 22:30 {{Abbr/BST (Bangladesh)}}|finished=true|map=Nexterra	|mvp=Joel	|vod=https://www.youtube.com/watch?v=NmMQORUZdOM}}
+    |map5={{Map|date=2026-12-08 22:50 {{Abbr/BST (Bangladesh)}}|finished=true|map=Solara	|mvp=TheGod	|vod=https://www.youtube.com/watch?v=NmMQORUZdOM}}
+    |map6={{Map|date=2026-12-08 23:10 {{Abbr/BST (Bangladesh)}}|finished=true|map=Kalahari	|mvp=RATCHA	|vod=https://www.youtube.com/watch?v=NmMQORUZdOM}}
+    |opponent1={{TeamOpponent|team falcons			|m1={{MS|11|6}}	|m2={{MS|7|8}}	|m3={{MS|8|13}}	|m4={{MS|8|3}}	|m5={{MS|9|9}}	|m6={{MS|11|3}}}}
+    |opponent2={{TeamOpponent|secret wag			|m1={{MS|8|10}}	|m2={{MS|5|7}}	|m3={{MS|3|17}}	|m4={{MS|5|14}}	|m5={{MS|4|9}}	|m6={{MS|4|19}}}}
+    |opponent3={{TeamOpponent|shadow esports		|m1={{MS|2|17}}	|m2={{MS|11|3}}	|m3={{MS|1|28}}	|m4={{MS|4|27}}	|m5={{MS|1|22}}	|m6={{MS|7|9}}}}
+    |opponent4={{TeamOpponent|orangutan x elite		|m1={{MS|5|6}}	|m2={{MS|12|0}}	|m3={{MS|12|4}}	|m4={{MS|1|15}}	|m5={{MS|7|13}}	|m6={{MS|8|13}}}}
+    |opponent5={{TeamOpponent|horaa esports			|m1={{MS|1|11}}	|m2={{MS|10|6}}	|m3={{MS|10|1}}	|m4={{MS|2|7}}	|m5={{MS|12|1}}	|m6={{MS|5|4}}}}
+    |opponent6={{TeamOpponent|A1 Esports			|m1={{MS|6|7}}	|m2={{MS|8|8}}	|m3={{MS|2|10}}	|m4={{MS|7|3}}	|m5={{MS|5|5}}	|m6={{MS|2|17}}}}
+    |opponent7={{TeamOpponent|flash					|m1={{MS|12|0}}	|m2={{MS|6|10}}	|m3={{MS|9|6}}	|m4={{MS|6|11}}	|m5={{MS|8|11}}	|m6={{MS|6|17}}}}
+    |opponent8={{TeamOpponent|titanic				|m1={{MS|4|8}}	|m2={{MS|1|28}}	|m3={{MS|5|5}}	|m4={{MS|11|3}}	|m5={{MS|10|1}}	|m6={{MS|12|0}}}}
+    |opponent9={{TeamOpponent|evos id				|m1={{MS|7|15}}	|m2={{MS|2|18}}	|m3={{MS|7|2}}	|m4={{MS|9|4}}	|m5={{MS|2|15}}	|m6={{MS|3|6}}}}
+    |opponent10={{TeamOpponent|total gaming Esports	|m1={{MS|9|7}}	|m2={{MS|9|7}}	|m3={{MS|6|6}}	|m4={{MS|10|1}}	|m5={{MS|6|3}}	|m6={{MS|9|10}}}}
+    |opponent11={{TeamOpponent|falcons academy		|m1={{MS|3|14}}	|m2={{MS|4|14}}	|m3={{MS|11|3}}	|m4={{MS|3|7}}	|m5={{MS|3|16}}	|m6={{MS|1|30}}}}
+    |opponent12={{TeamOpponent|tec Esports			|m1={{MS|10|7}}	|m2={{MS|3|5}}	|m3={{MS|4|10}}	|m4={{MS|12|0}}	|m5={{MS|11|2}}	|m6={{MS|10|2}}}}
+}}
+|M4={{Match|finished=true
+    |p_kill=1 |p1=12 |p2=9 |p3=8 |p4=7 |p5=6 |p6=5 |p7=4 |p8=3 |p9=2 |p10=1 |p11=0 |p12=0
+    |youtube=Triple R Esports 
+    |map1={{Map|date=2026-12-09 21:30 {{Abbr/BST (Bangladesh)}}|finished=true|map=Bermuda	|mvp=Dead	|vod=https://www.youtube.com/watch?v=elr0aeTMXsI}}
+    |map2={{Map|date=2026-12-09 21:50 {{Abbr/BST (Bangladesh)}}|finished=true|map=Purgatory	|mvp=FLASH	|vod=https://www.youtube.com/watch?v=elr0aeTMXsI}}
+    |map3={{Map|date=2026-12-09 22:10 {{Abbr/BST (Bangladesh)}}|finished=true|map=Kalahari	|mvp=COUGAR	|vod=https://www.youtube.com/watch?v=elr0aeTMXsI}}
+    |map4={{Map|date=2026-12-09 22:30 {{Abbr/BST (Bangladesh)}}|finished=true|map=Nexterra	|mvp=XPOZY	|vod=https://www.youtube.com/watch?v=elr0aeTMXsI}}
+    |map5={{Map|date=2026-12-09 22:50 {{Abbr/BST (Bangladesh)}}|finished=true|map=Solara	|mvp=THEBAS	|vod=https://www.youtube.com/watch?v=elr0aeTMXsI}}
+    |map6={{Map|date=2026-12-09 23:10 {{Abbr/BST (Bangladesh)}}|finished=true|map=Purgatory	|mvp=PRINCE	|vod=https://www.youtube.com/watch?v=elr0aeTMXsI}}
+    |opponent1={{TeamOpponent|pesp					|m1={{MS|3|21}}	|m2={{MS|12|1}}	|m3={{MS|2|15}}	|m4={{MS|6|25}}	|m5={{MS|3|16}}	|m6={{MS|5|15}}}}
+    |opponent2={{TeamOpponent|Total Winner Esports	|m1={{MS|8|2}}	|m2={{MS|3|4}}	|m3={{MS|10|7}}	|m4={{MS|11|0}}	|m5={{MS|11|4}}	|m6={{MS|1|9}}}}
+    |opponent3={{TeamOpponent|Acrux					|m1={{MS|9|6}}	|m2={{MS|6|17}}	|m3={{MS|1|12}}	|m4={{MS|1|29}}	|m5={{MS|1|19}}	|m6={{MS|4|11}}}}
+    |opponent4={{TeamOpponent|team akkee			|m1={{MS|4|13}}	|m2={{MS|10|9}}	|m3={{MS|3|20}}	|m4={{MS|3|16}}	|m5={{MS|4|15}}	|m6={{MS|2|11}}}}
+    |opponent5={{TeamOpponent|xenesis xivit			|m1={{MS|10|1}}	|m2={{MS|2|11}}	|m3={{MS|7|3}}	|m4={{MS|5|6}}	|m5={{MS|8|6}}	|m6={{MS|8|1}}}}
+    |opponent6={{TeamOpponent|x2g					|m1={{MS|12|1}}	|m2={{MS|1|8}}	|m3={{MS|9|8}}	|m4={{MS|12|2}}	|m5={{MS|6|9}}	|m6={{MS|6|9}}}}
+    |opponent7={{TeamOpponent|avida					|m1={{MS|2|19}}	|m2={{MS|11|0}}	|m3={{MS|6|13}}	|m4={{MS|2|2}}	|m5={{MS|2|13}}	|m6={{MS|11|5}}}}
+    |opponent8={{TeamOpponent|tag					|m1={{MS|6|9}}	|m2={{MS|7|18}}	|m3={{MS|5|4}}	|m4={{MS|9|11}}	|m5={{MS|10|3}}	|m6={{MS|10|9}}}}
+    |opponent9={{TeamOpponent|kagendra				|m1={{MS|1|22}}	|m2={{MS|9|4}}	|m3={{MS|11|0}}	|m4={{MS|4|9}}	|m5={{MS|12|1}}	|m6={{MS|12|3}}}}
+    |opponent10={{TeamOpponent|gow					|m1={{MS|7|5}}	|m2={{MS|5|10}}	|m3={{MS|8|6}}	|m4={{MS|7|5}}	|m5={{MS|9|5}}	|m6={{MS|7|6}}}}
+    |opponent11={{TeamOpponent|Tsg Army				|m1={{MS|5|6}}	|m2={{MS|8|9}}	|m3={{MS|4|15}}	|m4={{MS|10|8}}	|m5={{MS|5|1}}	|m6={{MS|9|7}}}}
+    |opponent12={{TeamOpponent|infinity bd			|m1={{MS|11|0}}	|m2={{MS|4|3}}	|m3={{MS|12|0}}	|m4={{MS|8|14}}	|m5={{MS|7|1}}	|m6={{MS|3|13}}}}
+}}
+|M5={{Match|finished=true
+    |p_kill=1 |p1=12 |p2=9 |p3=8 |p4=7 |p5=6 |p6=5 |p7=4 |p8=3 |p9=2 |p10=1 |p11=0 |p12=0
+    |youtube=Triple R Esports 
+    |map1={{Map|date=2026-12-10 21:30 {{Abbr/BST (Bangladesh)}}|finished=true|map=Bermuda	|mvp=TAWAN	|vod=https://www.youtube.com/watch?v=nwXQ0IikZQM}}
+    |map2={{Map|date=2026-12-10 21:50 {{Abbr/BST (Bangladesh)}}|finished=true|map=Purgatory	|mvp=TQuy	|vod=https://www.youtube.com/watch?v=nwXQ0IikZQM}}
+    |map3={{Map|date=2026-12-10 22:10 {{Abbr/BST (Bangladesh)}}|finished=true|map=Kalahari	|mvp=PABLO_(Thai_Player)|vod=https://www.youtube.com/watch?v=nwXQ0IikZQM}}
+    |map4={{Map|date=2026-12-10 22:30 {{Abbr/BST (Bangladesh)}}|finished=true|map=Nexterra	|mvp=HoangM	|vod=https://www.youtube.com/watch?v=nwXQ0IikZQM}}
+    |map5={{Map|date=2026-12-10 22:50 {{Abbr/BST (Bangladesh)}}|finished=true|map=Solara	|mvp=TQuy	|vod=https://www.youtube.com/watch?v=nwXQ0IikZQM}}
+    |map6={{Map|date=2026-12-10 23:10 {{Abbr/BST (Bangladesh)}}|finished=true|map=Bermuda	|mvp=HoangM	|vod=https://www.youtube.com/watch?v=nwXQ0IikZQM}}
+    |opponent1={{TeamOpponent|team falcons			|m1={{MS|6|15}}	|m2={{MS|6|11}}	|m3={{MS|6|14}}	|m4={{MS|9|16}}	|m5={{MS|8|10}}	|m6={{MS|8|9}}}}
+    |opponent2={{TeamOpponent|secret wag			|m1={{MS|5|13}}	|m2={{MS|1|22}}	|m3={{MS|11|8}}	|m4={{MS|1|30}}	|m5={{MS|1|23}}	|m6={{MS|1|22}}}}
+    |opponent3={{TeamOpponent|shadow esports		|m1={{MS|9|5}}	|m2={{MS|11|0}}	|m3={{MS|4|12}}	|m4={{MS|8|16}}	|m5={{MS|5|8}}	|m6={{MS|6|5}}}}
+    |opponent4={{TeamOpponent|orangutan x elite		|m1={{MS|8|4}}	|m2={{MS|8|6}}	|m3={{MS|12|4}}	|m4={{MS|6|12}}	|m5={{MS|11|1}}	|m6={{MS|2|9}}}}
+    |opponent5={{TeamOpponent|horaa esports			|m1={{MS|2|10}}	|m2={{MS|9|5}}	|m3={{MS|8|8}}	|m4={{MS|4|8}}	|m5={{MS|2|17}}	|m6={{MS|4|11}}}}
+    |opponent6={{TeamOpponent|A1 Esports			|m1={{MS|7|3}}	|m2={{MS|2|7}}	|m3={{MS|2|15}}	|m4={{MS|3|11}}	|m5={{MS|4|8}}	|m6={{MS|3|31}}}}
+    |opponent7={{TeamOpponent|avida					|m1={{MS|1|12}}	|m2={{MS|7|5}}	|m3={{MS|1|18}}	|m4={{MS|7|13}}	|m5={{MS|9|8}}	|m6={{MS|5|1}}}}
+    |opponent8={{TeamOpponent|tag					|m1={{MS|12|1}}	|m2={{MS|12|0}}	|m3={{MS|10|4}}	|m4={{MS|5|7}}	|m5={{MS|12|1}}	|m6={{MS|9|4}}}}
+    |opponent9={{TeamOpponent|kagendra				|m1={{MS|4|17}}	|m2={{MS|10|4}}	|m3={{MS|9|12}}	|m4={{MS|2|13}}	|m5={{MS|6|8}}	|m6={{MS|11|0}}}}
+    |opponent10={{TeamOpponent|gow					|m1={{MS|10|7}}	|m2={{MS|5|15}}	|m3={{MS|5|11}}	|m4={{MS|10|12}}|m5={{MS|7|9}}	|m6={{MS|10|3}}}}
+    |opponent11={{TeamOpponent|Total Winner Esports	|m1={{MS|3|4}}	|m2={{MS|3|7}}	|m3={{MS|3|8}}	|m4={{MS|12|3}}	|m5={{MS|3|4}}	|m6={{MS|12|1}}}}
+    |opponent12={{TeamOpponent|infinity bd			|m1={{MS|11|1}}	|m2={{MS|4|22}}	|m3={{MS|7|4}}	|m4={{MS|11|6}}	|m5={{MS|10|2}}	|m6={{MS|7|8}}}}
+}}
+|M6={{Match|finished=true
+    |p_kill=1 |p1=12 |p2=9 |p3=8 |p4=7 |p5=6 |p6=5 |p7=4 |p8=3 |p9=2 |p10=1 |p11=0 |p12=0
+    |youtube=Triple R Esports 
+    |map1={{Map|date=2026-12-11 21:30 {{Abbr/BST (Bangladesh)}}|finished=true|map=Bermuda	|mvp=LBT	|vod=https://www.youtube.com/watch?v=MYLl5bgOIlA}}
+    |map2={{Map|date=2026-12-11 21:50 {{Abbr/BST (Bangladesh)}}|finished=true|map=Purgatory	|mvp=PK9	|vod=https://www.youtube.com/watch?v=MYLl5bgOIlA}}
+    |map3={{Map|date=2026-12-11 22:10 {{Abbr/BST (Bangladesh)}}|finished=true|map=Kalahari	|mvp=THEBAS	|vod=https://www.youtube.com/watch?v=MYLl5bgOIlA}}
+    |map4={{Map|date=2026-12-11 22:30 {{Abbr/BST (Bangladesh)}}|finished=true|map=Nexterra	|mvp=PK9	|vod=https://www.youtube.com/watch?v=MYLl5bgOIlA}}
+    |map5={{Map|date=2026-12-11 22:50 {{Abbr/BST (Bangladesh)}}|finished=true|map=Solara	|mvp=ADDY17	|vod=https://www.youtube.com/watch?v=MYLl5bgOIlA}}
+    |map6={{Map|date=2026-12-11 23:10 {{Abbr/BST (Bangladesh)}}|finished=true|map=Kalahari	|mvp=AIZEN	|vod=https://www.youtube.com/watch?v=MYLl5bgOIlA}}
+	|opponent1={{TeamOpponent|pesp					|m1={{MS|1|30}}	|m2={{MS|11|1}}	|m3={{MS|2|21}}	|m4={{MS|3|19}}	|m5={{MS|11|1}}	|m6={{MS|11|7}}}}
+    |opponent2={{TeamOpponent|total gaming Esports	|m1={{MS|4|3}}	|m2={{MS|10|9}}	|m3={{MS|10|7}}	|m4={{MS|10|7}}	|m5={{MS|6|8}}	|m6={{MS|7|12}}}}
+    |opponent3={{TeamOpponent|Acrux					|m1={{MS|8|11}}	|m2={{MS|8|8}}	|m3={{MS|1|18}}	|m4={{MS|7|23}}	|m5={{MS|2|24}}	|m6={{MS|2|23}}}}
+    |opponent4={{TeamOpponent|team akkee			|m1={{MS|-|}}	|m2={{MS|-|}}	|m3={{MS|-|}}	|m4={{MS|-|}}	|m5={{MS|-|}}	|m6={{MS|-|}}}}
+    |opponent5={{TeamOpponent|xenesis xivit			|m1={{MS|5|6}}	|m2={{MS|3|9}}	|m3={{MS|6|5}}	|m4={{MS|4|4}}	|m5={{MS|9|3}}	|m6={{MS|1|13}}}}
+    |opponent6={{TeamOpponent|x2g					|m1={{MS|2|11}}	|m2={{MS|9|5}}	|m3={{MS|5|6}}	|m4={{MS|9|6}}	|m5={{MS|3|6}}	|m6={{MS|8|2}}}}
+    |opponent7={{TeamOpponent|flash					|m1={{MS|3|15}}	|m2={{MS|7|8}}	|m3={{MS|9|7}}	|m4={{MS|2|10}}	|m5={{MS|10|5}}	|m6={{MS|3|10}}}}
+    |opponent8={{TeamOpponent|titanic				|m1={{MS|6|7}}	|m2={{MS|1|18}}	|m3={{MS|3|22}}	|m4={{MS|1|23}}	|m5={{MS|4|9}}	|m6={{MS|10|7}}}}
+    |opponent9={{TeamOpponent|evos id				|m1={{MS|9|4}}	|m2={{MS|2|19}}	|m3={{MS|4|9}}	|m4={{MS|5|17}}	|m5={{MS|7|3}}	|m6={{MS|6|9}}}}
+    |opponent10={{TeamOpponent|Tsg Army				|m1={{MS|7|9}}	|m2={{MS|4|12}}	|m3={{MS|7|0}}	|m4={{MS|6|7}}	|m5={{MS|1|20}}	|m6={{MS|9|7}}}}
+    |opponent11={{TeamOpponent|falcons academy		|m1={{MS|10|3}}	|m2={{MS|5|3}}	|m3={{MS|8|9}}	|m4={{MS|8|11}}	|m5={{MS|5|21}}	|m6={{MS|5|14}}}}
+    |opponent12={{TeamOpponent|tec Esports			|m1={{MS|11|4}}	|m2={{MS|6|6}}	|m3={{MS|11|1}}	|m4={{MS|11|2}}	|m5={{MS|8|4}}	|m6={{MS|4|9}}}}
+}}
+}}
+
+==References==
+{{Reflist}}

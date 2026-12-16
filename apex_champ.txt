@@ -1,0 +1,707 @@
+{{DISPLAYTITLE:Apex Legends Global Series: 2026 Championship}}
+{{ALGS Navbox}}
+{{Tabs static
+|name1=Overview|link1=Apex Legends Global Series/2026/Championship
+|name2=Group Stage|link2=Apex Legends Global Series/2026/Championship/Group Stage
+|name3=Bracket Stage|link3=Apex Legends Global Series/2026/Championship/Bracket Stage
+|name4=Finals|link4=Apex Legends Global Series/2026/Championship/Finals
+|name5=Statistics|link5=Apex Legends Global Series/2026/Championship/Statistics
+|name6=POI Drafts|link6=Apex Legends Global Series/2026/Championship/POI Drafts
+|name7=VODs|link7=Apex Legends Global Series/2026/Championship/VODs
+}}
+{{Infobox league
+|name=ALGS: 2026 Championship
+|tickername=ALGS: 2026 Championship
+|shortname=ALGS: 2026 Championship
+|caption=Feel The Rush
+|image=ALGS Year 4 Chamionship lightmode.png
+|imagedark=ALGS Year 4 Chamionship darkmode.png
+|icon=ALGS Championship Icon lightmode.png
+|icondark=ALGS Championship Icon darkmode.png
+|type=offline
+|country=Japan
+|city=Sapporo
+|venue=Daiwa House PREMIST DOME
+|venuelink=https://www.sapporo-dome.co.jp/
+|series=ALGS
+|series2=ALGS Championship
+|abbreviation2=Championship
+|organizer=EA
+|organizer2=Respawn Entertainment
+|sdate=2026-01-15
+|edate=2026-01-18
+|web=https://algs.ea.com/en/year-5/champs-2026
+|rules=
+|prizepoolusd=2,000,000
+|bracket=
+|youtube=channel/UC87gHNI4LrmVhke9IE7VDOA
+|twitter=PlayApexEsports
+|twitch=playapex
+|facebook=playapex
+|team_number=40
+|liquipediatier=1
+|publishertier=Championship
+|ea-sponsored=true
+|map1=World's Edge
+|map2=Storm Point
+|map3=E-District
+|map4=Olympus
+|previous=Apex Legends Global Series/2025/Championship{{!}}2025
+|next=Apex Legends Global Series/2027/Championship{{!}}2027
+}}
+
+
+The '''Apex Legends Global Series 2026 Championship''' (also known as the '''ALGS 2026 Championship''' or the '''Year 5 Championship''') is the crowning event of Apex Legends esports for the competitive year.
+
+The event will be played at the Daiwa House PREMIST DOME in Sapporo, Japan. For the second year in a row, with EA already confirming that the following year will have the event return to the venue as well. <ref>{{cite web |url=https://algs.ea.com/en/news/Y5-6ChampsAnnounce|title=ALGS Year 5 & 6 Championship Announcement|publisher=ALGS|date=2025-09-24}}</ref>
+
+==Format==
+===Group Stage===
+{{#section:Apex_Legends_Global_Series/2026/Championship/Group Stage|Format}}
+* See ''[[Apex_Legends_Global_Series/2026/Championship/Group Stage|Group Stage]]'' tab for Group Layout, Standings, and Match Results.
+
+===Bracket Stage===
+{{#section:Apex_Legends_Global_Series/2026/Championship/Bracket Stage|Format}}
+* See ''[[Apex_Legends_Global_Series/2026/Championship/Bracket Stage|Bracket Stage]]'' tab for Brackets and Match Results.
+
+===Finals===
+* '''Finals:''' ''January 18th''
+** The 20 remaining teams will compete in the {{Abbr/MatchPoint/50}}
+* See ''[[Apex_Legends_Global_Series/2026/Championship/Finals|Finals]]'' tab for Match Results
+
+==Prize Pool==
+{{box|start|padding=2em}}
+{{TeamPrizePool
+|{{Slot|usdprize=600,000|{{Opponent|oblivion}}}}
+|{{Slot|usdprize=300,000|{{Opponent|team falcons}}}}
+|{{Slot|usdprize=200,000|{{Opponent|enter force.36}}}}
+|{{Slot|usdprize=160,000|{{Opponent|grow gaming}}}}
+|{{Slot|usdprize=120,000|{{Opponent|s8ul esports}}}}
+|{{Slot|usdprize=100,000|{{Opponent|crazy thieves}}}}
+|{{Slot|usdprize=80,000|{{Opponent|tsm}}}}
+|{{Slot|usdprize=60,000|{{Opponent|ninjas in pyjamas}}}}
+|{{Slot|usdprize=50,000|{{Opponent|fnatic}}}}
+|{{Slot|usdprize=40,000|{{Opponent|unlimit}}}}
+|{{Slot|usdprize=30,000|{{Opponent|supernova}}}}
+|{{Slot|usdprize=28,000|{{Opponent|gonext esports}}}}
+|{{Slot|usdprize=26,000|{{Opponent|hotdog mafia}}}}
+|{{Slot|usdprize=24,000|{{Opponent|alliance}}}}
+|{{Slot|usdprize=22,000|{{Opponent|gen.g esports}}}}
+|{{Slot|usdprize=20,000|{{Opponent|legacy (mexican team)}}}}
+|{{Slot|usdprize=18,000|{{Opponent|sbi e-sports}}}}
+|{{Slot|usdprize=16,000|{{Opponent|virtus.pro}}}}
+|{{Slot|usdprize=14,000|{{Opponent|Shopify Rebellion}}}}
+|{{Slot|usdprize=12,000|{{Opponent|five fears}}}}
+|{{Slot|usdprize=10,000|{{Opponent|Team Mango}}}}
+|{{Slot|usdprize=10,000|{{Opponent|FYR Strays}}}}
+|{{Slot|usdprize=10,000|{{Opponent|Wolves Esports}}}}
+|{{Slot|usdprize=10,000|{{Opponent|Aurora}}}}
+|{{Slot|usdprize=10,000|{{Opponent|VK Gaming}}}}
+|{{Slot|usdprize=6,000|{{Opponent|FaZe Clan}}}}
+|{{Slot|usdprize=6,000|{{Opponent|Boogie Boarders}}}}
+|{{Slot|usdprize=6,000|{{Opponent|KINOTROPE Gaming}}}}
+|{{Slot|usdprize=6,000|{{Opponent|syrale}}}}
+|{{Slot|usdprize=6,000|{{Opponent|Citadel Gaming}}}}
+|{{Slot|usdprize=|{{Opponent|riddle}}}}
+|{{Slot|usdprize=|{{Opponent|rrq}}}}
+|{{Slot|usdprize=|{{Opponent|team liquid}}}}
+|{{Slot|usdprize=|{{Opponent|reignite}}}}
+|{{Slot|usdprize=|{{Opponent|sentinels}}}}
+|{{Slot|usdprize=|{{Opponent|gaimin gladiators}}}}
+|{{Slot|usdprize=|{{Opponent|men of culture}}}}
+|{{Slot|usdprize=|{{Opponent|al qadsiah}}}}
+|{{Slot|usdprize=|{{Opponent|roc esports}}}}
+|{{Slot|usdprize=|{{Opponent|cupid esports}}}}
+}}
+{{box|break|padding=2em}}
+====Award====
+{{AwardPrizePool|noprize=true
+|{{Slot|award=MVP|{{Opponent|Blinkzr|team=Oblivion}}}}
+}}
+{{box|end}}
+
+==Roster moves==
+{{Roster changes start}}
+{{LPDB storage|false}}
+{{#section:Apex_Legends_Global_Series/2025-26/Rankings|Transfers}}
+{{LPDB storage|true}}
+{{roster changes end}}
+
+==Participants==
+{{TeamParticipantsControls|showplayerinfo=true}}
+===Group A===
+{{TeamParticipants
+|{{Opponent|Alliance
+  |players={{Persons
+    |{{Person|Hakis}}
+    |{{Person|Effect}}
+    |{{Person|unlucky}}
+    |{{Person|Noth|role=Coach|type=staff}}
+    |{{Person|Mande|status=sub|played=false}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025/Split_2/Pro_League/EMEA|placement=1}}
+}}
+|{{Opponent|Crazy Thieves
+  |players={{Persons
+    |{{Person|Genburten|trophies=1}}
+    |{{Person|Verhulst|trophies=1}}
+    |{{Person|Phony}}
+    |{{Person|Balvarine|role=Head Coach|type=staff}}
+    |{{Person|Nihil|role=Assistant Coach|type=staff}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025-26/Rankings|text=Championship Points|text=Championship Points|placement=8}}
+  |notes={{Notes
+    |{{Notes|January 7th - [[100 Thieves]] and [[Crazy Raccoon]] form [[Crazy Thieves]] in a collaboration. <ref name="CRT">{{Cite web|url=https://x.com/100T_Esports/status/2008690068513493239|title=Crazy Thieves have entered Sapporo |author=[[Crazy Thieves]]|date=2026-01-07|language={{Flag|usuk}} English}}</ref>}}
+  }}
+}}
+|{{Opponent|Wolves Esports
+  |players={{Persons
+    |{{Person|CrazyCong}}
+    |{{Person|WenXx}}
+    |{{Person|iHateTheWorld}}
+    |{{Person|Tangbao|role=Coach|type=staff}}
+    |{{Person|Xzz|status=sub|played=false}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025-26/Rankings|text=Championship Points|placement=9}}
+}}
+|{{Opponent|Citadel Gaming
+  |players={{Persons
+    |{{Person|RemixPowers}}
+    |{{Person|Zuni}}
+    |{{Person|KaishiHaa}}
+    |{{Person|Bowzey|role=Coach|type=staff}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025-26/Rankings|text=Championship Points|placement=16}}
+}}
+|{{Opponent|Sentinels
+  |players={{Persons
+    |{{Person|LOTR31}}
+    |{{Person|Rileymekinac}}
+    |{{Person|Carter}}
+    |{{Person|Voltic|role=Coach|type=staff}}
+    |{{Person|Taunty|flag=us|role=Analyst|type=staff}}
+    |{{Person|henryojlk|team=take flyte|role=Analyst|type=staff}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025-26/Rankings|text=Championship Points|placement=17}}
+}}
+|{{Opponent|Gaimin Gladiators
+  |players={{Persons
+    |{{Person|akku}}
+    |{{Person|Lufka}}
+    |{{Person|Blasts}}
+    |{{Person|Pexi|role=Coach|type=staff}}
+    |{{Person|AfrO4E|role=Coach|type=staff}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025-26/Rankings|text=Championship Points|placement=24}}
+  |notes={{Notes
+    |{{Notes|January 11th - [[Gaimin Gladiators]] signs the roster of [[RoadHouse]]. <ref name="GG RH">{{Cite web|url=https://x.com/GaiminGladiator/status/2010470978074333602|title=We return to Apex Legends once again with familiar faces, and some new ones!|author=[[Gaimin Gladiators]]|date=2026-01-11|language={{Flag|usuk}} English}}</ref>}}
+  }}
+}}
+|{{Opponent|LEGACY (Mexican team)
+  |players={{Persons
+    |{{Person|Neazul}}
+    |{{Person|jaguares}}
+    |{{Person|YanYa}}
+    |{{Person|NMEgo|role=Coach|type=staff}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025-26/Rankings|text=Championship Points|placement=25}}
+  |notes={{Notes
+    |{{Notes| October 17th - [[Team Liquid]] puts [[Neazul]], [[Jaguares]] and [[YanYa]] on inactive as restricted free agents. They rename to [[LEGACY_(Mexican_team)|LEGACY]]. <ref>{{Cite web|url=https://x.com/TeamLiquid/status/1979291516335001993|title=As of today, @yanyamx, @jaguaresapex, and @neazulyuuji have been given the opportunity to explore their options as restricted free agents.|author=[[Team Liquid]]|date=2025-10-17|language={{Flag|usuk}} English}}</ref>}}
+  }}
+}}
+|{{Opponent|Team Mango
+  |players={{Persons
+    |{{Person|crumbs}}
+    |{{Person|EzFlash}}
+    |{{Person|StrafingFlame}}
+    |{{Person|Vixeria|status=sub|played=false}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025/Championship/Last_Chance_Qualifier/APAC_South|placement=1}}
+}}
+|{{Opponent|Boogie Boarders
+  |players={{Persons
+    |{{Person|Panayie}}
+    |{{Person|Metro|link=Metro (Australian player)}}
+    |{{Person|Rakiiii}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025/Split_2/Pro_League/APAC_South|placement=}}
+}}
+|{{Opponent|RRQ
+  |players={{Persons
+    |{{Person|mosu}}
+    |{{Person|Noelsang}}
+    |{{Person|sato_kohai}}
+    |{{Person|yanlys|role=Coach|type=staff}}
+    |{{Person|zona|role=Analyst|type=staff}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025/Championship/Last_Chance_Qualifier/APAC_South|placement=2}}
+  |notes={{Notes
+    |{{Notes|November 7th -  [[Las Vegas Inferno]] parts ways their roster. They rename to [[Outside]]. <ref>{{cite web|url=https://x.com/satokohai/status/1986550240305160271|title=Looking For Organization 🥶|author=[[sato_kohai]]|date=2025-11-07|language={{Flag|usuk}} English}}</ref>}}
+    |{{Notes|December 17th - [[RRQ]] signs the roster. <ref>{{cite web|url=https://www.instagram.com/p/DSXLMpND-x8/|title=Introducing Our New Apex Legends Division! |author=[[Rex Regum Qeon]]|date=2025-12-17}}</ref>}}
+  }}
+}}
+}}
+
+===Group B===
+{{TeamParticipants
+|{{Opponent|Gen.G Esports
+  |players={{Persons
+    |{{Person|ASIAZXD}}
+    |{{Person|Dexter}}
+    |{{Person|Z1CKKY}}
+    |{{Person|Templex|role=Coach|type=staff}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025/Split_2/Pro_League/APAC_South|placement=1}}
+}}
+|{{Opponent|Shopify Rebellion
+  |players={{Persons
+    |{{Person|zap}}
+    |{{Person|Koyful}}
+    |{{Person|Xynew}}
+    |{{Person|Don|role=Head Coach|type=staff}}
+    |{{Person|Liuq|role=Assistant Coach|type=staff}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025/Split_2/Pro_League/Americas|text=Americas PL Finals|placement=1}}
+}}
+|{{Opponent|S8UL Esports
+  |players={{Persons
+    |{{Person|Jesko}}
+    |{{Person|Legacy}}
+    |{{Person|Sharky|trophies=1}}
+    |{{Person|Rogers|role=Coach|type=staff}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025-26/Rankings|text=Championship Points|placement=10}}
+}}
+|{{Opponent|ROC Esports
+  |players={{Persons
+    |{{Person|Vaxlon}}
+    |{{Person|Deeds}}
+    |{{Person|Sauceror}}
+    |{{Person|Psykho|role=Coach|type=staff}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025-26/Rankings|text=Championship Points|placement=15}}
+}}
+|{{Opponent|Fnatic
+  |players={{Persons
+    |{{Person|YukaF}}
+    |{{Person|Kernel garcia}}
+    |{{Person|Lible_Ace}}
+    |{{Person|Shuhei Yamato|role=Coach|type=staff}}
+    |{{Person|takuron|role=Analyst|type=staff}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025-26/Rankings|text=Championship Points|placement=18}}
+}}
+|{{Opponent|FYR Strays
+  |players={{Persons
+    |{{Person|Crook}}
+    |{{Person|Enemy}}
+    |{{Person|sirsay}}
+    |{{Person|Duvy|role=Coach|type=staff}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025-26/Rankings|text=Championship Points|placement=23}}
+}}
+|{{Opponent|Hotdog Mafia
+  |players={{Persons
+    |{{Person|RamBeau}}
+    |{{Person|Albralelie}}
+    |{{Person|SkittleCakes}}
+    |{{Person|Dutch|role=Coach|type=staff}}
+    |{{Person|oh Nocturnal|role=Coach|type=staff}}
+    |{{Person|catsonluna|role=Analyst|type=staff}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025-26/Rankings|text=Championship Points|placement=26}}
+}}
+|{{Opponent|REIGNITE
+  |players={{Persons
+    |{{Person|7ne}}
+    |{{Person|Rowhai}}
+    |{{Person|ReyzyGG}}
+    |{{Person|ChaNRiyo|role=Coach|type=staff}}
+    |{{Person|Dizzy_pw|role=Analyst|type=staff}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025/Championship/Last_Chance_Qualifier/APAC_North|placement=2}}
+}}
+|{{Opponent|SYRALE
+  |players={{Persons
+    |{{Person|IeNaGa}}
+    |{{Person|Ein}}
+    |{{Person|Raygh}}
+    |{{Person|Shohei|role=Coach|type=staff}}
+    |{{Person|Roise|status=sub|played=false}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025/Split_2/Pro_League/APAC_North|text=APAC North PL Final|placement=}}
+}}
+|{{Opponent|Men Of Culture
+  |players={{Persons
+    |{{Person|Floating}}
+    |{{Person|tomanycheeters}}
+    |{{Person|aveckii}}
+    |{{Person|Mulvana|role=Coach|type=staff}}
+    |{{Person|Nunzio|flag=us|status=sub|played=false}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025/Championship/Last_Chance_Qualifier/Americas|placement=2}}
+  |notes={{Notes
+    |{{Notes|January 14th - [[aveckii]] misses the first day of the event due to visa issues. The team plays as a duo that day. <ref name="visa">{{Cite web|url=https://x.com/Aveckii7/status/2011512348444684629|title=Update: Got my visa and flying to Japan in 4 hours gonna miss the first day of lan but I should be there for day 2|author=[[aveckii]]|date=2026-01-14|language={{Flag|usuk}} English}}</ref>}}
+    |{{Notes|January 15th - Due to missing a connecting flight [[aveckii]] will also miss the second day. <ref name="plane">{{Cite web|url=https://x.com/Aveckii7/status/2011736799803293988|title=Welp my flight got delayed to la by FOUR HOURS so I missed my flight to Japan by literally 5 minutes after sprinting  across the whole La airport… so now I gotta sleep at the airport till my flight in 10 hours I will be at lan on Saturday for elim matches|author=[[aveckii]]|date=2026-01-15|language={{Flag|usuk}} English}}</ref>}}
+  }}
+}}
+}}
+
+===Group C===
+{{TeamParticipants
+|{{Opponent|Team Falcons
+  |players={{Persons
+    |{{Person|ImperialHal|trophies=1}}
+    |{{Person|Gild}}
+    |{{Person|Wxltzy}}
+    |{{Person|Draugr|role=Coach|type=staff}}
+    |{{Person|Privacy|role=Analyst|type=staff}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025-26/Rankings|text=Championship Points|placement=3}}
+}}
+|{{Opponent|Team Liquid
+  |players={{Persons
+    |{{Person|Sikezz}}
+    |{{Person|Fuhhnq}}
+    |{{Person|Zer0|trophies=1}}
+    |{{Person|tiltedwinnie|role=Coach|type=staff}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025-26/Rankings|text=Championship Points|placement=6}}
+  |notes={{Notes
+    |{{Notes|November 5th - [[Team Liquid]] signs the roster of [[ZZ (American team)|ZZ]]. [[Zer0]], [[Sikezz]], [[Fuhhnq]] and coach [[tiltedwinnie]] join. <ref>{{Cite web|url=https://x.com/TeamLiquid_APEX/status/1986126498575614272|title=You thought we were leaving? Sikezz! There’s Zer0 chance this won’t be Fuhhnq. |author=[[Team Liquid]]|date=2025-11-05|language={{Flag|usuk}} English}}</ref>}}
+  }}
+}}
+|{{Opponent|Five Fears
+  |players={{Persons
+    |{{Person|G0PGAP}}
+    |{{Person|FaFaFIF}}
+    |{{Person|aflow}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025-26/Rankings|text=Championship Points|placement=11}}
+}}
+|{{Opponent|UNLIMIT
+  |players={{Persons
+    |{{Person|Yulariman}}
+    |{{Person|xtsuvi}}
+    |{{Person|Peace}}
+    |{{Person|Yona|role=Coach|type=staff}}
+    |{{Person|AlpaN|role=Analyst|type=staff}}
+    |{{Person|Naoki|status=sub|played=false}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025/Split_2/Pro_League/APAC_North|placement=}}
+}}
+|{{Opponent|Al Qadsiah
+  |players={{Persons
+    |{{Person|Prycyy}}
+    |{{Person|PlayerKay}}
+    |{{Person|KIMCHILEE}}
+    |{{Person|Pandaz809|role=Coach|type=staff}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025-26/Rankings|text=Championship Points|placement=19}}
+}}
+|{{Opponent|Virtus.pro
+  |players={{Persons
+    |{{Person|Emtee}}
+    |{{Person|Lou}}
+    |{{Person|Slayr}}
+    |{{Person|Kapreme|role=Coach|type=staff}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025-26/Rankings|text=Championship Points|placement=22}}
+}}
+|{{Opponent|TSM
+  |players={{Persons
+    |{{Person|Dooplex}}
+    |{{Person|Gent}}
+    |{{Person|Panic|link=Panic (American player)}}
+    |{{Person|Eros|role=Coach|type=staff}}
+    |{{Person|aidanthedestroye|status=sub|played=false}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025-26/Rankings|text=Championship Points|placement=27}}
+}}
+|{{Opponent|Cupid eSports
+  |players={{Persons
+    |{{Person|GuGu}}
+    |{{Person|xd}}
+    |{{Person|JR}}
+    |{{Person|xKenN|role=Coach|type=staff}}
+    |{{Person|Yc|status=sub|played=false}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025-26/Rankings|text=Championship Points|placement=30}}
+  |notes={{Notes
+    |{{Notes|Due to [[Shopify Rebellion]] qualifying both through winning the S2 Americas Regional Finals and Pro League, an additional slot is added to the Championship Points.}}
+    |{{Notes|January 6th - [[Cupid eSports]] signs the roster of former [[JD Gaming]]. <ref>{{Cite web|url=https://x.com/CupidEsports/status/2008576343395746223|title=Cheer on the newest additions to our Apex Legends roster that will be representing @CupidEsports under the bright lights of the #ALGS Championships in Sapporo!|author=]]Cupid eSports]]|date=2026-01-06|language={{Flag|usuk}} English}}</ref>}}
+  }}
+}}
+|{{Opponent|FaZe Clan
+  |players={{Persons
+    |{{Person|Sinetic}}
+    |{{Person|Zaine}}
+    |{{Person|Naghz}}
+    |{{Person|Jmw|role=Coach|type=staff}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025/Championship/Last_Chance_Qualifier/EMEA|placement=2}}
+}}
+|{{Opponent|RIDDLE
+  |players={{Persons
+    |{{Person|Meltstera}}
+    |{{Person|Taida}}
+    |{{Person|mo-mon}}
+    |{{Person|Cabbagest|role=Coach|type=staff}}
+    |{{Person|assiikun|role=Coach|type=staff}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025/Championship/Last_Chance_Qualifier/APAC_North|placement=1}}
+}}
+}}
+
+===Group D===
+{{TeamParticipants
+|{{Opponent|VK Gaming
+  |players={{Persons
+    |{{Person|Kasssa}}
+    |{{Person|QQ}}
+    |{{Person|LqDuD}}
+    |{{Person|Vita|role=Coach|type=staff}}
+    |{{Person|BJJS_012|status=sub|played=false}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025-26/Rankings|text=Championship Points|placement=4}}
+}}
+|{{Opponent|Ninjas in Pyjamas
+  |players={{Persons
+    |{{Person|Vein}}
+    |{{Person|Kurev}}
+    |{{Person|McLovin}}
+    |{{Person|raven|role=Coach|type=staff|trophies=1}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025-26/Rankings|text=Championship Points|placement=5}}
+}}
+|{{Opponent|GROW Gaming
+  |players={{Persons
+    |{{Person|Dropped}}
+    |{{Person|Keon}}
+    |{{Person|Knoqd}}
+    |{{Person|Jxmo|role=Coach|type=staff}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025-26/Rankings|text=Championship Points|placement=12}}
+}}
+|{{Opponent|ENTER FORCE.36
+  |players={{Persons
+    |{{Person|Cinap}}
+    |{{Person|ILY}}
+    |{{Person|Jusna}}
+    |{{Person|aWesomeguy|role=Coach|type=staff}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025-26/Rankings|text=Championship Points|placement=13}}
+}}
+|{{Opponent|GoNext Esports
+  |players={{Persons
+    |{{Person|KIND4}}
+    |{{Person|iHenchman}}
+    |{{Person|lighT}}
+    |{{Person|BleahciM|role=Coach|type=staff}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025-26/Rankings|text=Championship Points|placement=20}}
+}}
+|{{Opponent|Aurora Gaming
+  |players={{Persons
+    |{{Person|Uxako|trophies=1}}
+    |{{Person|Hiarka|trophies=1}}
+    |{{Person|Slab}}
+    |{{Person|Esteves33|role=Coach|type=staff|trophies=1}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025-26/Rankings|text=Championship Points|placement=21}}
+  |notes={{Notes
+    |{{Notes|November 10th - [[Natus Vincere]] parts ways with their roster. <ref>{{Cite web|url=https://x.com/natusvincere/status/1987883353669021979|title=Today, we say farewell to our Apex Legends roster|publisher=[[Natus Vincere]]|date=2025-11-10|language={{Flag|usuk}} English}}</ref>}}
+    |{{Notes|December 15th - [[Aurora Gaming]] signs the roster. <ref>{{Cite web|url=https://x.com/AuroraApex_GG/status/2000601922517241917|title=WE ARE SO BACK|author=[[Aurora Gaming]]|date=2025-12-15|language={{Flag|usuk}} English}}</ref>}}
+  }}
+}}
+|{{Opponent|SBI e-Sports
+  |players={{Persons
+    |{{Person|Mitarashi}}
+    |{{Person|ImMikeyyyz}}
+    |{{Person|egoist}}
+    |{{Person|Fukusima|flag=jp|role=Coach|type=staff}}
+    |{{Person|Gsnkryu|status=sub|played=false}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025-26/Rankings|text=Championship Points|placement=28}}
+  |notes={{Notes
+    |{{Notes|December 29th - Coach [[Mitarashi]] becomes a part of the starting roster while [[Gsnkryu]] is benched. <ref>{{Cite web|url=https://x.com/SBI_eSports/status/2005564624268382560|title=ALGS Year 5 Championshipより、ロスターを変更して臨むこととなりました。|author=[[SBI e-Sports]]|date=2025-12-29|language={{Flag|jp}} Japanese}}</ref>}}
+  }}
+}}
+|{{Opponent|KINOTROPE gaming
+  |players={{Persons
+    |{{Person|YukaPEROdator}}
+    |{{Person|Kan0n}}
+    |{{Person|VOL_zZ}}
+    |{{Person|Dogma|role=Coach|type=staff}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025-26/Rankings|text=Championship Points|placement=29}}
+  |notes={{Notes
+    |{{Notes|Due to [[Alliance]] qualifying both through winning the S2 EMEA Regional Finals and Pro League, an additional slot is added to the Championship Points.}}
+  }}
+}}
+|{{Opponent|Supernova
+  |players={{Persons
+    |{{Person|9impulse}}
+    |{{Person|kazakh}}
+    |{{Person|Hardecki}}
+    |{{Person|Sven|role=Analyst|type=staff}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025/Championship/Last_Chance_Qualifier/EMEA|placement=1}}
+}}
+|{{Opponent|Oblivion
+  |players={{Persons
+    |{{Person|FunFPS}}
+    |{{Person|Monsoon}}
+    |{{Person|Blinkzr}}
+    |{{Person|RubyKaster|role=Coach|type=staff}}
+  }}
+  |qualification={{Qualification|method=qual|page=Apex_Legends_Global_Series/2025/Championship/Last_Chance_Qualifier/Americas|placement=1}}
+}}
+}}
+
+==Results==
+===Group Stage===
+{{box|start|padding=2em}}
+{{ShowStandings|page=Apex Legends Global Series/2026/Championship/Group Stage}}
+{{box|break|padding=2em}}<br />
+{{Legend|up=1|stay=1
+|uptitle=Advanced to '''[[Apex Legends Global Series/2026/Championship/Bracket Stage|Winner's Bracket]]'''
+|staytitle=Advanced to '''[[Apex Legends Global Series/2026/Championship/Bracket Stage|Loser's Bracket R1]]'''
+}}
+<big>''[[Apex Legends Global Series/2026/Championship/Group Stage|'''Click here for detailed results''']]''</big>
+{{box|end|padding=2em}}
+
+===Bracket Stage===
+{{ShowBracket|id=gkjVPXPOpb}}
+
+===Finals===
+{{ShowBracket|id=dDKwpRTU9n}}
+
+==Broadcast==
+===Streams===
+{{box|start|padding=2em}}
+{{Streams|title=Primary
+|lang1=usuk |twitch1=playapex |youtube1=playapexesports
+|lang2=jp|twitch2=esports_rage |youtube2=@esports_rage6287|tiktok2=@esports_rage
+|lang3=cn|bilibili3=22943211|douyu3=6642623
+}}
+{{box|break}}
+{{Streams|title=Partnered
+|lang1=usuk |twitch1=nicewigg|2twitch1=greek
+|lang2=jp|twitch2=yukiofps14|2twitch2=assiikun
+|lang3=tw|twitch3=restiafps
+}}
+{{box|end}}
+
+===Broadcast Talent===
+{{Tabs dynamic|name1=English|name2=Japanese|name3=Chinese|This=1|hide-showall=true}}
+{{Tabs dynamic/tab|1}}
+{{box|start|padding=2em}}
+{{BroadcasterCard
+|position=Host
+|b1=Ryan Hart|b1name=Ryan Joseph Hart|b1flag=uk|b1link=fighters:Ryan Hart
+|b2=GlitterXplosion
+|b3=LACE
+}}
+{{box|break|padding=1em}}
+{{BroadcasterCard
+|position=Caster
+|b1=Onset
+|b2=Gaskin
+|b3=VikkiKitty
+|b4=Genome
+|b5=DiA
+|b6=Graceful
+|b7=spidertiff
+|b8=Raynday
+}}
+{{BroadcasterCard
+|position=Analyst
+|b1=JHawk
+|b2=Snip3down
+}}
+{{BroadcasterCard
+|position=B Stream Caster
+|b1=NiceWigg
+|b2=MrGreekGod
+}}
+{{box|break|padding=1em}}
+{{BroadcasterCard
+|position=In-Game Producer
+|b1=Bishop|b1link=Bishop (American observer)|b1flag=us
+}}
+{{BroadcasterCard
+|position=In-Game Director
+|b1=Warchawk
+}}
+{{BroadcasterCard
+|position=Listen-in Producer
+|b1=Peak|b1flag=us|b1name=Bradley Beal
+}}
+{{BroadcasterCard
+|position=Freecam Observers
+|b1=rose
+|b2=Cruz
+|b3=Kchoneycrisp
+}}
+{{BroadcasterCard
+|position=Gameplay Observers
+|b1=bean
+|b2=Seal
+|b3=Zen
+|b4=Unfeatured
+|b5=evokje
+|b6=Masternook
+|b7=Garrett
+}}
+{{box|end}}
+{{Tabs dynamic/tab|2}}
+{{BroadcasterCard
+|position=Japanese Caster|lang=Japanese
+|b1=kouhiraiwa 
+|b2=Daiki Haraguchi |b2flag=jp 
+|b3=Alelu 
+|b4=SudetakiN
+|b5=dizzy|b5link=dizzy (Japanese player)
+|b6=akxm
+}}
+{{BroadcasterCard
+|position=Japanese Watch Party|lang=Chinese
+|b1=YUKIO
+|b2=assiikun
+}}
+{{Tabs dynamic/tab|3}}
+{{BroadcasterCard
+|position=Chinese Commentator|lang=Chinese
+|b1=DJCaTLInK |b1flag=cn
+|b2=ShowHand |b2flag=cn
+|b3=Pite
+}}
+{{BroadcasterCard
+|position=Chinese Watch Party|lang=Chinese
+|b1=Restia
+}}
+{{Tabs dynamic/end}}
+
+==Additional Data==
+
+===Country Representation===
+{{Country representation|staff=true}}
+
+===Region Representation===
+{{Region representation|name1=Americas|n1=15|name2=EMEA|n2=7|name3=APAC-N|n3=8|name4=APAC-S|n4=10}}
+
+===Championship Appearances===
+{{PlayerTournamentAppearances|restrictToPlayersParticipatingIn=Apex_Legends_Global_Series/2026/Championship|limit=10|tiers=1|series=Apex Legends Global Series/Championship|edate=2026-02-01}}
+:''See [[Apex_Legends_Global_Series/Championship#Most_appearing_players|here]] for the complete list.''
+===Input Statistics===
+{{TournamentInputStats}}
+
+==Additional Content==
+===Articles===
+{{EventMedia}}
+
+==References==
+{{Reflist}}
+{{ALGS Championship Navbox|years=2026}}
+{{ALGSY5 Navbox}}
