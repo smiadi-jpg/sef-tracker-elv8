@@ -35,6 +35,8 @@ export function str(v, max = 200, required = false) {
 export function url(v) {
   v = str(v, 600);
   if (!v) return '';
+  // our own files (/logos/x.png, /players/y.jpg) are allowed as plain paths
+  if (/^\/(?!\/)[\w\-./%]+$/.test(v) && !v.includes('..')) return v;
   let u; try { u = new URL(v); } catch { fail(422, 'bad_url'); }
   if (u.protocol !== 'https:' && u.protocol !== 'http:') fail(422, 'bad_url');
   return u.href;

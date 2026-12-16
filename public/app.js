@@ -612,8 +612,9 @@ async function openEditor(kind, id) {
     if (f.type === 'select') return sel(f.opts);
     if (['club', 'player', 'tournament'].includes(f.type)) return sel(lk[f.type]);
     if (f.type === 'textarea' || f.type === 'list' || f.type === 'json') return `<textarea ${name} ${f.type === 'json' ? 'dir="ltr"' : ''}>${esc(v)}</textarea>`;
-    const t = { url: 'url', date: 'date', datetime: 'datetime-local', number: 'number' }[f.type] || 'text';
-    return `<input ${name} type="${t}" value="${esc(v)}" ${t === 'url' ? 'dir="ltr"' : ''}>`;
+    // links accept full URLs and our own paths (/logos/…, /players/…), so no browser URL check
+    const t = { date: 'date', datetime: 'datetime-local', number: 'number' }[f.type] || 'text';
+    return `<input ${name} type="${t}" value="${esc(v)}" ${f.type === 'url' ? 'dir="ltr" inputmode="url" spellcheck="false" placeholder="https://… / /logos/…"' : ''}>`;
   };
   const d = document.createElement('div'); d.className = 'drawer';
   d.innerHTML = `<div class="panel"><div class="row between"><h1 style="font-size:22px">${id ? L('تعديل', 'Edit') : L('إضافة', 'Add')}</h1><button class="icon-btn" style="background:var(--chip);color:var(--text)" data-close>✕</button></div>
