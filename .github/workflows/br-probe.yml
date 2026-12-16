@@ -1,0 +1,23 @@
+name: br-probe
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          mkdir out && cd out
+          UA="SEF-Tracker/1.0 (club tracker; https://sef-tracker-elv8.s-miadi.workers.dev; runs on GitHub Actions)"
+          get() { sleep 3; curl -sS --compressed -A "$UA" "https://liquipedia.net/$1/api.php?action=query&prop=revisions&rvprop=content&rvslots=main&format=json&formatversion=2&titles=$2" | jq -r '.query.pages[0].revisions[0].slots.main.content // .query.pages[0].missing' > "$3"; wc -c "$3"; }
+          get freefire "Mr_Triple_R/Asian_League:_7M_Edition/2026/Group_Stage" ff_group.txt
+          get freefire "Mr_Triple_R/Asian_League:_7M_Edition/2026" ff_main.txt
+          get pubgmobile "Esports_World_Cup/2025" pubgm_ewc.txt
+          get pubgmobile "PUBG_Mobile_Global_Championship/2025/Grand_Finals" pubgm_pmgc.txt
+          get apexlegends "Apex_Legends_Global_Series/2026/Championship" apex_champ.txt
+          get apexlegends "Esports_World_Cup/2025" apex_ewc.txt
+          ls -la
+      - run: |
+          cd out && git init -q && git checkout -q -b probe-br && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm probe
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" probe-br
