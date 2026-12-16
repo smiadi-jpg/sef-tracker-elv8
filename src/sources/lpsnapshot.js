@@ -129,6 +129,7 @@ async function tournament(env, ctx, t) {
   for (const s of t.saudi || []) {
     const club = ctx.match(s.name, { provider: 'liquipedia', id: s.name });
     if (!club) continue;
+    if (statusOf(t.sdate, t.edate) !== 'done' && (await env.DB.prepare("SELECT 1 FROM clubs WHERE id=? AND status='inactive'").bind(club.id).first())) continue; // closed club: not in upcoming events
     await linkClub(env, tid, club.id, { placement: s.place, prize: s.prize });
     const first = parseInt(s.place, 10);
     if (first && first <= 4 && t.edate && statusOf(t.sdate, t.edate) === 'done') {
