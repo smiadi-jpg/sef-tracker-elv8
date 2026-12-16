@@ -1,0 +1,23 @@
+name: logo-probe
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          mkdir out && cd out
+          UA="SEF-Tracker/1.0 (club tracker; https://sef-tracker-elv8.s-miadi.workers.dev; runs on GitHub Actions)"
+          curl -sS --compressed -A "$UA" "https://liquipedia.net/commons/api.php?action=query&list=allimages&aiprefix=Team_Falcons&ailimit=100&format=json" -o list.json
+          jq -r '.query.allimages[].name' list.json > names.txt; cat names.txt
+          for n in $(cat names.txt); do
+            sleep 3
+            u=$(curl -sS --compressed -A "$UA" "https://liquipedia.net/commons/api.php?action=query&titles=File:$n&prop=imageinfo&iiprop=url&iiurlwidth=300&format=json" | jq -r '.query.pages[].imageinfo[0].thumburl // .query.pages[].imageinfo[0].url')
+            [ -n "$u" ] && sleep 2 && curl -sS -A "$UA" "$u" -o "lp_$n"
+          done
+          for p in images/falcons-logo.png favicon.ico images/logo.png images/falcon.png images/logo.svg apple-touch-icon.png; do
+            curl -sS -L -A "Mozilla/5.0" "https://www.teamfalcons.sa/$p" -o "site_$(echo $p | tr / _)" -w "$p %{http_code} %{content_type}\n"
+          done
+          curl -sS -L -A "Mozilla/5.0" https://www.teamfalcons.sa/ | grep -oiE '(src|href)="[^"]+\.(png|svg|webp|ico)[^"]*"' | sort -u > site_assets.txt; cat site_assets.txt
+          ls -la
+      - uses: actions/upload-artifact@v4
+        with: { name: logos, path: out }
