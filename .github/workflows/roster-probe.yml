@@ -9,10 +9,12 @@ jobs:
       - run: |
           mkdir out && cd out
           UA="SEF-Tracker/1.0 (club tracker; https://sef-tracker-elv8.s-miadi.workers.dev; runs on GitHub Actions)"
-          get() { sleep 3; curl -sS --compressed -A "$UA" "https://liquipedia.net/$1/api.php?action=query&prop=revisions&rvprop=content&rvslots=main&format=json&formatversion=2&redirects=1&titles=$2" | jq -r '.query.pages[0].revisions[0].slots.main.content // "MISSING"' > "$1.txt"; wc -c "$1.txt"; }
-          for w in valorant dota2 counterstrike fighters easportsfc pubgmobile leagueoflegends rainbowsix overwatch honorofkings fortnite; do get $w Team_Falcons; done
+          p() { curl -sS --compressed -A "$UA" "https://liquipedia.net/$1/api.php?action=parse&page=$2&prop=text&format=json&formatversion=2&disablelimitreport=1" | jq -r '.parse.text // .error.info' > "$1.html"; wc -c "$1.html"; sleep 31; }
+          p fighters Team_Falcons
+          p valorant Team_Falcons
+          p easportsfc Team_Falcons
           ls -la
       - run: |
-          cd out && git init -q && git checkout -q -b probe-roster && git add -A
+          cd out && git init -q && git checkout -q -b probe-roster2 && git add -A
           git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm probe
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" probe-roster
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" probe-roster2

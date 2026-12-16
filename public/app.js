@@ -70,6 +70,7 @@ document.addEventListener('error', e => {
   const im = e.target;
   if (im.tagName === 'IMG' && im.classList.contains('flagimg')) { im.remove(); return; }
   // only the big photo itself hides its card; a broken logo or flag inside the card never does
+  if (im.tagName === 'IMG' && im.parentElement?.matches('.pt-ph')) { im.remove(); return; }
   if (im.tagName === 'IMG' && im.parentElement && (im.parentElement.matches('.pcard .ph') || im.parentElement.matches('.star'))) { const box = im.parentElement; im.remove(); box.classList.add('nophoto'); return; }
   if (im.tagName === 'IMG' && im.classList.contains('ologo')) { const s = document.createElement('span'); s.className = 'ophl'; s.style.setProperty('--s', im.style.height); s.textContent = '•'; im.replaceWith(s); return; }
   if (im.tagName === 'IMG' && im.classList.contains('pphoto')) { const s = document.createElement('span'); s.className = 'pphoto ph'; s.style.cssText = im.style.cssText; s.textContent = im.dataset.init || '?'; im.replaceWith(s); return; }
@@ -401,13 +402,23 @@ PAGES.club = async id => {
   const pg = S.cpg || '', pn = S.cpn || 'all';
   const plist = players.filter(p => (!pg || p.game === pg) && (pn === 'all' || (pn === 'sa' ? p.nationality === 'SA' : p.nationality !== 'SA')));
   const socials = l => parseLinks(l).map(u => `<a class="soc" href="${esc(u)}" target="_blank" rel="noopener" aria-label="${esc(host(u))}">${socIcon(u)}</a>`).join('');
-  const pcard = p => `<a class="pcard" href="#/player/${p.id}"><div class="ph">${p.photo ? `<img src="${esc(proxied(p.photo))}" alt="" loading="lazy">` : `<span class="noph">${crest(c.logo, c.name, 64)}</span>`}</div>
-    <div class="pb"><div class="row" style="gap:8px">${flag(p.nationality)}<b>${esc(p.handle)}</b></div><small>${esc([p.name, S.games[p.game]?.short].filter(Boolean).join(' · '))}</small><div class="socs">${socials(p.links)}</div></div></a>`;
+  // player tile: same size with or without a photo; without one, a game-coloured card with initials and the club crest
+  const pcard = p => { const g = S.games[p.game] || {};
+    return `<a class="ptile" href="#/player/${p.id}" style="--gc:${g.color || '#7c3aed'}">
+      <div class="pt-ph"><div class="pt-fb"><span class="pt-ini">${esc((p.handle || '?').slice(0, 2).toUpperCase())}</span><span class="pt-crest">${crest(c.logo, c.name, 34)}</span></div>
+        ${p.photo ? `<img src="${esc(proxied(p.photo))}" alt="" loading="lazy">` : ''}
+        ${p.role ? `<span class="pt-role">${esc(p.role)}</span>` : ''}</div>
+      <div class="pt-info"><div class="pt-name">${flag(p.nationality)}<b>${esc(p.handle)}</b></div>${p.name ? `<small>${esc(p.name)}</small>` : ''}
+        ${parseLinks(p.links).length ? `<div class="socs">${socials(p.links)}</div>` : ''}</div></a>`; };
+  // grouped by game, each with its icon and player count
+  const byGame = Object.entries(Object.groupBy(plist, p => p.game || 'other')).sort((a, b) => b[1].length - a[1].length);
+  const pgroups = byGame.map(([gid, list]) => `<section class="pgroup"><div class="pg-head">${gameIcon(gid, 'pg-icon')}<h3>${esc(S.games[gid]?.[S.lang === 'ar' ? 'ar' : 'name'] || L('أخرى', 'Other'))}</h3><span class="num">${list.length}</span></div>
+      <div class="ptgrid">${list.sort((a, b) => (b.nationality === 'SA') - (a.nationality === 'SA') || (!!b.photo - !!a.photo)).map(pcard).join('')}</div></section>`).join('');
   const tsec = (title, list) => list.length ? `<h2>${title}</h2><div class="card">${list.map(t => `<a class="prow" href="#/tournament/${t.id}">${logo(t.logo, t.name, 44)}<div class="who"><b>${esc(t.name)}</b><span class="muted num" style="font-size:13px">${range(t.start_date, t.end_date)}${t.prize ? ` · ${esc(t.prize)}` : ''}</span></div>${game(t.game)}${t.placement ? `<span class="pill ${parseInt(t.placement) <= 3 ? 'gold' : 'upcoming'} num">#${esc(t.placement)}</span>` : ''}</a>`).join('')}</div>` : '';
   const body = {
     players: `<div class="filters"><select id="cpn"><option value="all">${L('كل اللاعبين', 'All players')}</option><option value="sa" ${pn === 'sa' ? 'selected' : ''}>${L('السعوديون', 'Saudi')}</option><option value="int" ${pn === 'int' ? 'selected' : ''}>${L('غير السعوديين', 'Non-Saudi')}</option></select>
       <select id="cpg"><option value="">${L('كل الألعاب', 'All games')}</option>${games.map(g => `<option value="${g}" ${g === pg ? 'selected' : ''}>${esc(S.games[g]?.[S.lang === 'ar' ? 'ar' : 'name'] || g)}</option>`).join('')}</select></div>
-      ${plist.length ? `<div class="pgrid">${plist.map(pcard).join('')}</div>` : empty(L('لا يوجد لاعبون', 'No players'))}`,
+      ${plist.length ? pgroups : empty(L('لا يوجد لاعبون', 'No players'))}`,
     matches: [live.length && `<h2>${L('مباشر الآن', 'Live now')}</h2><div class="heroes">${live.map(hero).join('')}</div>`,
       `<h2>${L('القادمة', 'Upcoming')}</h2>` + (up.length ? `<div class="card mlist">${up.map(m => matchRow(m, { showDay: true })).join('')}</div>` : empty(L('لا توجد مباريات قادمة', 'No upcoming matches'))),
       `<h2>${L('المنتهية', 'Results')}</h2>` + (done.length ? `<div class="card mlist">${done.slice(0, 40).map(m => matchRow(m, { showDay: true })).join('')}</div>` : empty(L('لا توجد نتائج', 'No results')))].filter(Boolean).join(''),
