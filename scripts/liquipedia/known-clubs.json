@@ -1,0 +1,246 @@
+[
+ {
+  "id": "c_fal",
+  "name": "Team Falcons",
+  "aliases": [
+   "Falcons",
+   "Falcons Esports",
+   "Falcons Force",
+   "Falcons Vega",
+   "Team Falcons Vega"
+  ]
+ },
+ {
+  "id": "c_tw",
+  "name": "Twisted Minds",
+  "aliases": [
+   "TM",
+   "TWIS",
+   "Twisted Minds Orchid"
+  ]
+ },
+ {
+  "id": "c_gk",
+  "name": "Geekay Esports",
+  "aliases": [
+   "GK",
+   "Geekay"
+  ]
+ },
+ {
+  "id": "c_vis",
+  "name": "Team Vision",
+  "aliases": [
+   "Vision",
+   "Vision Esport",
+   "Vision Esports"
+  ]
+ },
+ {
+  "id": "c_qad",
+  "name": "Al Qadsiah",
+  "aliases": [
+   "Al Qadsiah Esports",
+   "Al-Qadsiah",
+   "AlQadsiah",
+   "AlQadsiah Esports"
+  ]
+ },
+ {
+  "id": "c_ula",
+  "name": "AlUla Club",
+  "aliases": [
+   "Al Ula",
+   "AlUla",
+   "AlUla Esports"
+  ]
+ },
+ {
+  "id": "c_org1",
+  "name": "01 Esports",
+  "aliases": []
+ },
+ {
+  "id": "c_org4",
+  "name": "25 Esports",
+  "aliases": []
+ },
+ {
+  "id": "c_org13",
+  "name": "ANKAA Esports",
+  "aliases": []
+ },
+ {
+  "id": "c_org29",
+  "name": "DRAGONS",
+  "aliases": []
+ },
+ {
+  "id": "c_org36",
+  "name": "F16 Esports",
+  "aliases": []
+ },
+ {
+  "id": "c_org38",
+  "name": "Flare Esports",
+  "aliases": []
+ },
+ {
+  "id": "c_org39",
+  "name": "FOG E-SPORTS",
+  "aliases": []
+ },
+ {
+  "id": "c_org58",
+  "name": "KINGS Esports",
+  "aliases": []
+ },
+ {
+  "id": "c_org74",
+  "name": "NOBLES",
+  "aliases": []
+ },
+ {
+  "id": "c_org80",
+  "name": "Onyx Ravens",
+  "aliases": []
+ },
+ {
+  "id": "c_org81",
+  "name": "Osh-Tekk Warriors",
+  "aliases": []
+ },
+ {
+  "id": "c_org85",
+  "name": "POWR",
+  "aliases": []
+ },
+ {
+  "id": "c_org89",
+  "name": "R8 Esports",
+  "aliases": [
+   "R8",
+   "Rico Infinity Esports"
+  ]
+ },
+ {
+  "id": "c_org90",
+  "name": "Rafha Esports",
+  "aliases": [
+   "RAFHA eSPORTS",
+   "Rafha"
+  ]
+ },
+ {
+  "id": "c_org93",
+  "name": "ROC Esports",
+  "aliases": []
+ },
+ {
+  "id": "c_org110",
+  "name": "Sudor Esports",
+  "aliases": []
+ },
+ {
+  "id": "c_org114",
+  "name": "Team Reds",
+  "aliases": []
+ },
+ {
+  "id": "c_org115",
+  "name": "Team Stallions",
+  "aliases": []
+ },
+ {
+  "id": "c_org120",
+  "name": "The Ultimates",
+  "aliases": []
+ },
+ {
+  "id": "c_org121",
+  "name": "The Vicious",
+  "aliases": []
+ },
+ {
+  "id": "c_org122",
+  "name": "Triple Esports",
+  "aliases": []
+ },
+ {
+  "id": "c_org126",
+  "name": "Victory Esports",
+  "aliases": []
+ },
+ {
+  "id": "c_org166",
+  "name": "Bright Future",
+  "aliases": []
+ },
+ {
+  "id": "c_org174",
+  "name": "Al Ahli Esports",
+  "aliases": [
+   "Al Ahli",
+   "Al-Ahli",
+   "AlAhli Esports"
+  ]
+ },
+ {
+  "id": "c_org188",
+  "name": "BAAM Esports",
+  "aliases": []
+ },
+ {
+  "id": "c_org189",
+  "name": "Twelve Esports",
+  "aliases": []
+ },
+ {
+  "id": "c_org190",
+  "name": "Team Spire",
+  "aliases": []
+ },
+ {
+  "id": "c_hilal",
+  "name": "Al Hilal",
+  "aliases": [
+   "Al-Hilal",
+   "Al Hilal Esports",
+   "AlHilal"
+  ]
+ },
+ {
+  "id": "c_nassr",
+  "name": "Al Nassr",
+  "aliases": [
+   "Al-Nassr",
+   "Al Nassr Esports",
+   "AlNassr"
+  ]
+ },
+ {
+  "id": "c_ittihad",
+  "name": "Al Ittihad",
+  "aliases": [
+   "Al-Ittihad",
+   "Ittihad Esports",
+   "Al Ittihad Esports"
+  ]
+ },
+ {
+  "id": "c_shabab",
+  "name": "Al Shabab",
+  "aliases": [
+   "Al-Shabab",
+   "Al Shabab Esports"
+  ]
+ },
+ {
+  "id": "c_ettifaq",
+  "name": "Al Ettifaq",
+  "aliases": [
+   "Al-Ettifaq",
+   "Ettifaq Esports"
+  ]
+ }
+]

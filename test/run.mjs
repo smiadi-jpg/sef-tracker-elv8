@@ -38,7 +38,26 @@ globalThis.fetch = async (u) => {
 globalThis.caches = { default: { match: async () => null, put: async () => {} } };
 
 const { default: worker } = await import('../src/index.js');
-const env = { DB, ASSETS: { fetch: () => new Response('<html>', { headers: { 'content-type': 'text/html' } }) }, PANDASCORE_TOKEN: 'test' };
+const future = new Date(Date.now() + 5 * 3600e3).toISOString().replace(/\.\d+Z/, 'Z');
+const SNAP = {
+  generated: '2026-12-16T01:00:00Z',
+  teams: [
+    { wiki: 'counterstrike', page: 'Team Falcons', name: 'Team Falcons', saudi: true, disbanded: false, logo: '/logos/abc.png', links: ['https://x.com/FalconsEsport'],
+      players: [{ id: 'NiKo', name: 'Nikola Kovač', flag: 'ba', role: '', link: 'NiKo' }, { id: 'm0NESY', name: '', flag: 'ru', role: '', link: 'm0NESY' }] },
+    { wiki: 'valorant', page: 'Nasr Esports', name: 'Nasr Esports', saudi: true, disbanded: false, logo: '/logos/nasr.png', links: [], players: [{ id: 'Abu', name: 'Abdullah', flag: 'sa', role: 'IGL', link: 'Abu' }] },
+  ],
+  tournaments: [
+    { key: 'counterstrike:BLAST/Premier/2026/World_Final', wiki: 'counterstrike', page: 'BLAST/Premier/2026/World_Final', name: 'BLAST Premier World Final 2026', sdate: '2026-12-10', edate: '2026-12-20', prize: '$1,000,000', tier: '1', type: 'Offline', location: 'Abu Dhabi', logo: '', saudi: [{ name: 'Team Falcons', place: '', prize: '' }], pages: [] },
+    { key: 'valorant:Saudi_League/2025', wiki: 'valorant', page: 'Saudi_League/2025', name: 'Saudi League 2025', sdate: '2025-03-01', edate: '2025-04-01', prize: '', tier: '3', saudi: [{ name: 'Nasr Esports', place: '1', prize: '$20,000' }], pages: [] },
+  ],
+  matches: [
+    { id: 'counterstrike:aaa', wiki: 'counterstrike', tournament: 'counterstrike:BLAST/Premier/2026/World_Final', page: 'BLAST/Premier/2026/World_Final', date: future, finished: false, bestof: 3,
+      opp: [{ name: 'Team Falcons', score: null }, { name: 'Natus Vincere', score: null }], maps: [], stream: 'https://twitch.tv/blast' },
+    { id: 'counterstrike:bbb', wiki: 'counterstrike', tournament: 'counterstrike:BLAST/Premier/2026/World_Final', page: 'BLAST/Premier/2026/World_Final/Groups', date: '2026-12-12T15:00:00Z', finished: true, bestof: 3,
+      opp: [{ name: 'Vitality', score: 1 }, { name: 'Team Falcons', score: 2 }], maps: [{ map: 'Mirage', s1: 13, s2: 9, winner: '1' }], stream: '' },
+  ],
+};
+const env = { DB, ASSETS: { fetch: req => new URL(req.url).pathname === '/data/liquipedia.json' ? Response.json(SNAP) : new Response('<html>', { headers: { 'content-type': 'text/html' } }) }, PANDASCORE_TOKEN: 'test' };
 const ctx = { waitUntil: p => p };
 let cookie = '';
 async function call(path, { method = 'GET', body, ck = cookie, origin } = {}) {
@@ -105,6 +124,25 @@ assert.equal(fal.a.score, 1); assert.equal(fal.game, 'cs2'); assert.equal(fal.to
 assert.ok(db.prepare("SELECT 1 FROM clubs WHERE name='Brand New Saudi Org'").get(), 'auto-discovered Saudi org');
 assert.ok(!r.data.live.find(m => m.a.name === 'Vision'), 'foreign Vision not matched');
 assert.deepEqual(JSON.parse(db.prepare("SELECT ids FROM clubs WHERE id='c_fal'").get().ids).pandascore, [501], 'provider id remembered');
+
+// 5b) Liquipedia snapshot ingest (no key)
+for (let i = 0; i < 3; i++) await call('/api/admin/sync', { method: 'POST', body: { only: 'liquipedia.snapshot' } });
+{
+  const fal = db.prepare("SELECT logo, links FROM clubs WHERE id='c_fal'").get();
+  assert.equal(fal.logo, '/logos/abc.png', 'Liquipedia logo applied');
+  assert.ok(db.prepare("SELECT 1 FROM players WHERE handle='NiKo' AND club_id='c_fal'").get(), 'roster synced');
+  const nasr = db.prepare("SELECT id FROM clubs WHERE name='Nasr Esports'").get();
+  assert.ok(nasr, 'new Saudi club created from Liquipedia');
+  assert.ok(db.prepare("SELECT 1 FROM achievements WHERE club_id=? AND placement='1'").get(nasr.id), 'placement became achievement');
+  const ms = db.prepare("SELECT status,sa,sb,maps,b_club,a_club FROM matches WHERE source='liquipedia' ORDER BY at").all();
+  assert.equal(ms.length, 2);
+  assert.equal(ms[0].status, 'done'); assert.equal(ms[0].sb, 2); assert.equal(ms[0].b_club, 'c_fal');
+  assert.equal(JSON.parse(ms[0].maps)[0].map, 'Mirage');
+  assert.equal(ms[1].status, 'upcoming');
+  const st = JSON.parse(db.prepare("SELECT value FROM settings WHERE key='lp_snap'").get().value);
+  assert.equal(st.done, true);
+  assert.equal((await call('/data/liquipedia.json')).status, 404, 'snapshot not public');
+}
 
 // 6) admin edit locks a synced match; next sync does not overwrite
 const mid = fal.id;

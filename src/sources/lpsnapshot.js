@@ -1,0 +1,122 @@
+// Ingests the Liquipedia snapshot that the GitHub Action commits to public/data/liquipedia.json.
+// No API key. Works in small steps per cron run so each run stays light.
+import { setting, setSetting, nowIso, parseJson, norm } from '../util.js';
+import { byWiki } from '../games.js';
+import { upsertMatch, upsertTournament, upsertAchievement, addClub, linkClub, rememberId } from '../sync.js';
+
+const STEP = 80; // records per cron run
+const lpUrl = (wiki, page) => `https://liquipedia.net/${wiki}/${encodeURI(String(page).replace(/ /g, '_'))}`;
+
+async function loadSnapshot(env) {
+  if (!env.ASSETS) return null;
+  const r = await env.ASSETS.fetch(new Request('https://assets.local/data/liquipedia.json'));
+  if (!r.ok) return null;
+  try { return await r.json(); } catch { return null; }
+}
+
+export async function snapshot(env, ctx) {
+  const snap = await loadSnapshot(env);
+  if (!snap?.generated) return { changed: 0, message: 'no snapshot yet' };
+  let st = (await setting(env.DB, 'lp_snap', null)) || {};
+  if (st.generated === snap.generated && st.done) return { changed: 0, message: `up to date (${snap.generated})` };
+  if (st.generated !== snap.generated) st = { generated: snap.generated, stage: 'teams', i: 0 };
+
+  let budget = STEP, changed = 0;
+  const step = async (list, fn) => {
+    while (st.i < list.length && budget > 0) { changed += (await fn(list[st.i])) || 0; st.i++; budget--; }
+    return st.i >= list.length;
+  };
+
+  if (st.stage === 'teams' && await step(snap.teams, t => team(env, ctx, t))) { st.stage = 'tournaments'; st.i = 0; }
+  if (st.stage === 'tournaments' && await step(snap.tournaments, t => tournament(env, ctx, t))) { st.stage = 'matches'; st.i = 0; }
+  if (st.stage === 'matches' && await step(snap.matches, m => match(env, ctx, m, snap))) { st.stage = 'done'; st.done = true; }
+  await setSetting(env.DB, 'lp_snap', st);
+  return { changed, message: `${snap.generated.slice(0, 16)} · ${st.stage}${st.done ? '' : ' ' + st.i}` };
+}
+
+// clubs: find by name/aliases, else create; take Liquipedia's logo and links; sync the active roster
+async function team(env, ctx, t) {
+  let club = ctx.match(t.name, { provider: 'liquipedia', id: t.page }) || ctx.match(t.page);
+  let changed = 0;
+  if (!club) {
+    if (!t.saudi || t.disbanded) return 0;
+    const id = await addClub(env, { name: t.name, logo: t.logo, links: t.links, ids: { liquipedia: [t.page] }, source: lpUrl(t.wiki, t.page) });
+    club = { id, name: t.name, aliases: '[]', ids: JSON.stringify({ liquipedia: [t.page] }), logo: t.logo };
+    ctx.clubs.push(club); ctx.add?.(club);
+    changed++;
+  } else {
+    await rememberId(env, club, 'liquipedia', t.page);
+    ctx.add?.(club);
+    // a correct logo from Liquipedia replaces empty or third-party ones (admins can still set their own /logos/ file)
+    if (t.logo && (!club.logo || !club.logo.startsWith('/logos/'))) {
+      await env.DB.prepare('UPDATE clubs SET logo=?, updated=? WHERE id=?').bind(t.logo, nowIso(), club.id).run();
+      club.logo = t.logo; changed++;
+    }
+    const links = parseJson((await env.DB.prepare('SELECT links FROM clubs WHERE id=?').bind(club.id).first())?.links, []);
+    const merged = [...new Set([...links, ...(t.links || [])])].slice(0, 10);
+    if (merged.length !== links.length) await env.DB.prepare('UPDATE clubs SET links=? WHERE id=?').bind(JSON.stringify(merged), club.id).run();
+  }
+  const game = byWiki(t.wiki);
+  for (const p of t.players || []) {
+    const pid = 'p_lp_' + norm(`${t.wiki}${p.id}`).slice(0, 40);
+    const same = await env.DB.prepare('SELECT id FROM players WHERE lower(handle)=lower(?) AND (club_id=? OR club_id IS NULL) LIMIT 1').bind(p.id, club.id).first();
+    const nat = (p.flag || '').slice(0, 2).toUpperCase();
+    if (same && same.id !== pid) {
+      await env.DB.prepare(`UPDATE players SET club_id=?, game=COALESCE(NULLIF(game,''),?), name=COALESCE(NULLIF(?,''),name), role=COALESCE(NULLIF(?,''),role),
+        nationality=COALESCE(NULLIF(?,''),nationality), links=CASE WHEN links='[]' THEN ? ELSE links END, active=1, updated=? WHERE id=?`)
+        .bind(club.id, game, p.name || '', p.role || '', nat, JSON.stringify([lpUrl(t.wiki, p.link)]), nowIso(), same.id).run();
+    } else {
+      await env.DB.prepare(`INSERT INTO players(id,handle,name,club_id,game,role,nationality,links,ids,active,source,updated) VALUES(?,?,?,?,?,?,?,?,?,1,'liquipedia',?)
+        ON CONFLICT(id) DO UPDATE SET club_id=excluded.club_id, name=excluded.name, role=excluded.role, nationality=excluded.nationality, active=1, updated=excluded.updated`)
+        .bind(pid, p.id, p.name || '', club.id, game, p.role || '', nat, JSON.stringify([lpUrl(t.wiki, p.link)]), JSON.stringify({ liquipedia: [`${t.wiki}:${p.link}`] }), nowIso()).run();
+    }
+  }
+  return changed;
+}
+
+const statusOf = (s, e) => {
+  const today = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+  if (e && e < today) return 'done';
+  if (s && s <= today) return 'live';
+  return 'upcoming';
+};
+
+async function tournament(env, ctx, t) {
+  const tid = await upsertTournament(env, {
+    ext: `liquipedia:${t.key}`, name: t.name, game: byWiki(t.wiki), tier: t.tier ? `Tier ${t.tier}` : '',
+    start: t.sdate, end: t.edate, venue: t.location || (t.type === 'Online' ? 'Online' : ''), prize: t.prize, format: t.organizer || '',
+    logo: t.logo || '', status: statusOf(t.sdate, t.edate), source: 'liquipedia', url: lpUrl(t.wiki, t.page),
+  });
+  let changed = 0;
+  for (const s of t.saudi || []) {
+    const club = ctx.match(s.name, { provider: 'liquipedia', id: s.name });
+    if (!club) continue;
+    await linkClub(env, tid, club.id, { placement: s.place, prize: s.prize });
+    const first = parseInt(s.place, 10);
+    if (first && first <= 4 && t.edate && statusOf(t.sdate, t.edate) === 'done') {
+      changed += await upsertAchievement(env, {
+        ext: `liquipedia:${t.key}:${club.id}`, club: club.id, tournamentId: tid, title: t.name, game: byWiki(t.wiki),
+        placement: s.place, prize: s.prize, date: t.edate, source: 'liquipedia', url: lpUrl(t.wiki, t.page),
+      });
+    }
+  }
+  return changed;
+}
+
+async function match(env, ctx, m, snap) {
+  const [a, b] = m.opp;
+  const ca = ctx.match(a.name, { provider: 'liquipedia', id: a.name }), cb = ctx.match(b.name, { provider: 'liquipedia', id: b.name });
+  if (!ca && !cb) return 0;
+  const t = await env.DB.prepare('SELECT id FROM tournaments WHERE ext=?').bind(`liquipedia:${m.tournament}`).first();
+  const started = Date.parse(m.date) <= Date.now();
+  const status = m.finished ? 'done' : started && Date.now() - Date.parse(m.date) < 8 * 3600e3 ? 'live' : started ? 'done' : 'upcoming';
+  const teamLogo = name => snap.teams.find(x => norm(x.name) === norm(name) || norm(x.page) === norm(name))?.logo || '';
+  return upsertMatch(env, {
+    ext: `liquipedia:${m.id}`, tournamentId: t?.id || null, game: byWiki(m.wiki), at: m.date, status,
+    a: { name: a.name, club: ca?.id, logo: teamLogo(a.name) }, b: { name: b.name, club: cb?.id, logo: teamLogo(b.name) },
+    sa: status === 'upcoming' ? null : a.score, sb: status === 'upcoming' ? null : b.score, bestOf: m.bestof,
+    stage: (m.page.split('/').pop() || '').replace(/_/g, ' '), stream: m.stream || '',
+    maps: (m.maps || []).map(x => ({ map: x.map, a: x.s1, b: x.s2, winner: x.winner === '1' ? 'a' : x.winner === '2' ? 'b' : '' })),
+    source: 'liquipedia', url: lpUrl(m.wiki, m.page),
+  });
+}

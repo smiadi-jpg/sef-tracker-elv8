@@ -39,6 +39,7 @@ async function route(req, env, ctx) {
   const url = new URL(req.url);
   const path = url.pathname.replace(/\/+$/, '') || '/';
 
+  if (path.startsWith('/data/')) return new Response('Not found', { status: 404 }); // snapshot is read by the Worker only
   if (path.startsWith('/api/') || path === '/img') {
     // CSRF: state-changing calls must come from our own pages
     if (req.method !== 'GET' && req.method !== 'HEAD') {

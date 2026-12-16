@@ -59,7 +59,7 @@ function relDay(d) {
 }
 
 // ---------------------------------------------------------------- small components
-const proxied = u => (u ? '/img?u=' + encodeURIComponent(u) : '');
+const proxied = u => (!u ? '' : u.startsWith('/') ? u : '/img?u=' + encodeURIComponent(u));
 function logo(url, name, size = 40) {
   const init = String(name || '?').replace(/^(team|al)\s+/i, '').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
   if (!url) return `<span class="logo ph" style="--s:${size}px">${esc(init)}</span>`;

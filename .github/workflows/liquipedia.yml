@@ -1,0 +1,47 @@
+name: Liquipedia sync
+
+# Pulls Saudi clubs, rosters, logos, tournaments and matches from Liquipedia's public API
+# (no key), commits the snapshot, and Cloudflare redeploys; the Worker ingests it within a minute.
+on:
+  schedule:
+    - cron: "23 * * * *"   # every hour: matches & results of active tournaments
+    - cron: "41 1 * * *"   # daily 04:41 Riyadh: full refresh (teams, rosters, logos, tournaments)
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "Full refresh"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: liquipedia
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Crawl Liquipedia
+        run: |
+          if [ "${{ github.event.schedule }}" = "41 1 * * *" ] || [ "${{ inputs.full }}" = "true" ] || [ ! -f public/data/liquipedia.json ]; then
+            node scripts/liquipedia/crawl.mjs --full
+          else
+            node scripts/liquipedia/crawl.mjs
+          fi
+      - name: Commit snapshot
+        run: |
+          git config user.name "sef-liquipedia-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add public/data public/logos
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Liquipedia snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase --autostash
+          git push

@@ -6,6 +6,7 @@ import * as liquipedia from './sources/liquipedia.js';
 import * as startgg from './sources/startgg.js';
 import * as faceit from './sources/faceit.js';
 import * as opendota from './sources/opendota.js';
+import * as lpsnapshot from './sources/lpsnapshot.js';
 import { SEED, SEED_VERSION } from './seed.js';
 
 // Loads the first-run data once (and again only if SEED_VERSION is raised)
@@ -28,6 +29,7 @@ const JOBS = [
   { id: 'liquipedia.matches', every: 5, need: 'LIQUIPEDIA_KEY', run: liquipedia.matches },
   { id: 'liquipedia.placements', every: 180, need: 'LIQUIPEDIA_KEY', run: liquipedia.placements },
   { id: 'liquipedia.discover', every: 1440, need: 'LIQUIPEDIA_KEY', run: liquipedia.discover },
+  { id: 'liquipedia.snapshot', every: 1, need: null, run: lpsnapshot.snapshot },
   { id: 'opendota.live', every: 5, need: null, run: opendota.live },
   { id: 'housekeeping', every: 60, need: null, run: housekeeping },
 ];
@@ -77,8 +79,12 @@ export async function context(env) {
     }
   }
   const { results: tracked } = await env.DB.prepare('SELECT id,label,game FROM tracked').all();
+  const index = c => {
+    for (const n of [c.name, ...parseJson(c.aliases, [])]) { const k = norm(n); if (k && !byName.has(k)) byName.set(k, c); }
+    for (const [prov, v] of Object.entries(parseJson(c.ids, {}))) for (const x of [].concat(v)) byProvider.set(`${prov}:${x}`, c);
+  };
   return {
-    clubs, tracked,
+    clubs, tracked, add: index,
     // returns club or null. `country` is the provider's country (ISO-2) when known.
     match(name, { provider, id, country } = {}) {
       if (provider && id != null) { const c = byProvider.get(`${provider}:${id}`); if (c) return c; }
@@ -168,6 +174,7 @@ export async function rememberId(env, club, provider, id) {
   if (list.includes(id)) return;
   ids[provider] = [...list, id];
   club.ids = JSON.stringify(ids);
+  club._ctx?.add?.(club);
   await env.DB.prepare('UPDATE clubs SET ids=?,updated=? WHERE id=?').bind(club.ids, nowIso(), club.id).run();
 }
 
