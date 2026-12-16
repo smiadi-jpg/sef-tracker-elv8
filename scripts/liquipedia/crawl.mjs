@@ -16,6 +16,8 @@ const FULL = process.argv.includes('--full');
 // national teams and nations events are not club competitions
 const COUNTRIES = new Set('afghanistan|albania|algeria|argentina|armenia|australia|austria|azerbaijan|bahrain|bangladesh|belarus|belgium|bolivia|bosnia and herzegovina|brazil|bulgaria|cambodia|canada|chile|china|colombia|croatia|cyprus|czechia|czech republic|denmark|ecuador|egypt|england|estonia|finland|france|georgia|germany|ghana|greece|hong kong|hungary|iceland|india|indonesia|iran|iraq|ireland|israel|italy|japan|jordan|kazakhstan|kenya|korea|south korea|kosovo|kuwait|kyrgyzstan|latvia|lebanon|libya|lithuania|luxembourg|macau|malaysia|malta|mexico|moldova|mongolia|montenegro|morocco|myanmar|nepal|netherlands|new zealand|nigeria|north macedonia|norway|oman|pakistan|palestine|panama|paraguay|peru|philippines|poland|portugal|puerto rico|qatar|romania|russia|saudi arabia|scotland|serbia|singapore|slovakia|slovenia|south africa|spain|sri lanka|sudan|sweden|switzerland|syria|taiwan|chinese taipei|tajikistan|thailand|tunisia|turkey|türkiye|ukraine|united arab emirates|uae|united kingdom|united states|usa|uruguay|uzbekistan|venezuela|vietnam|wales|yemen'.split('|'));
 const isCountry = n => { const k = String(n || '').toLowerCase().replace(/_/g, ' ').replace(/\s*\(.*\)$/, '').trim(); return COUNTRIES.has(k) || /^(saudi arabia|team saudi|ksa national)/.test(k); };
+// listings that are not competitions: partner/franchise programs, rankings, point tables, transfers
+const NOT_EVENT = /\b(partner(ship)? program|franchise|circuit points|pro points|points? (standings|rankings?|table)|rankings?|power rankings|transfer window|transfers|draft|season pass|player of the year|awards?)\b/i;
 const NATIONS_EVENT = /\b(nations?|national|olympics?|olympic esports|asian games|arab games|gulf|gcc games|iesf|world esports championship|fifae world cup|enations|countries|islamic solidarity|asian indoor|sea games|world cyber games|overwatch world cup|rocket league world cup)\b/i;
 const OUT = 'public/data/liquipedia.json'; // legacy single file (read once for migration)
 const STATE = 'scripts/liquipedia/state.json'; // crawler memory, not deployed
@@ -514,6 +516,7 @@ const extraItems = await extraPhotos();
 const keep = new Set(matches.filter(m => !m.opp.some(o => isCountry(o.name))).map(m => m.tournament));
 const nationsKey = new Set(tournaments.filter(t => {
   if (NATIONS_EVENT.test(t.name) || NATIONS_EVENT.test(t.page)) return true;
+  if (NOT_EVENT.test(t.name) || NOT_EVENT.test(t.page)) return true;
   const ms = matches.filter(m => m.tournament === t.key);
   return ms.length && ms.filter(m => m.opp.some(o => isCountry(o.name))).length / ms.length > 0.5;
 }).map(t => t.key));

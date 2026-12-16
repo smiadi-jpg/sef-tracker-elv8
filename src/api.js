@@ -74,7 +74,18 @@ export async function handleApi(req, env, path, user) {
     const { results: clubs } = await db.prepare(`SELECT c.id,c.name,c.ar,c.logo,tc.placement,tc.prize,tc.roster FROM tournament_clubs tc JOIN clubs c ON c.id=tc.club_id WHERE tc.tournament_id=?
       ORDER BY CASE WHEN tc.placement='' THEN 999 ELSE CAST(tc.placement AS INTEGER) END, c.tier, c.name`).bind(t.id).all();
     const { results: ms } = await db.prepare(`SELECT ${MATCH_COLS} ${MATCH_FROM} WHERE m.tournament_id=? ORDER BY m.at`).bind(t.id).all();
-    return json({ tournament: shapeTour(t), clubs: clubs.map(c => ({ ...c, roster: parseJson(c.roster, []) })), matches: ms.map(shapeMatch) });
+    // every player of each Saudi club in this game (Saudi or not); event-only names from the bracket are added after them
+    const ids = clubs.map(c => c.id);
+    const { results: pl } = ids.length ? await db.prepare(`SELECT id,handle,name,club_id,game,role,nationality,photo,links FROM players
+      WHERE active=1 AND club_id IN (${ids.map(() => '?').join(',')}) ${t.game ? 'AND (game=? OR game=\'\')' : ''} ORDER BY CASE nationality WHEN 'SA' THEN 0 ELSE 1 END, handle`)
+      .bind(...ids, ...(t.game ? [t.game] : [])).all() : { results: [] };
+    const players = c => {
+      const list = pl.filter(p => p.club_id === c.id).map(p => ({ ...p, links: parseJson(p.links, []) }));
+      const have = new Set(list.map(p => p.handle.toLowerCase()));
+      for (const n of parseJson(c.roster, [])) if (typeof n === 'string' && n && !have.has(n.toLowerCase())) list.push({ handle: n, links: [] });
+      return list;
+    };
+    return json({ tournament: shapeTour(t), clubs: clubs.map(c => ({ ...c, roster: players(c) })), matches: ms.map(shapeMatch) });
   }
 
   if (path === '/api/clubs') {

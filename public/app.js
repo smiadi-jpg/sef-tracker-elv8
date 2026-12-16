@@ -295,14 +295,31 @@ PAGES.tournaments = async () => {
     ${d.tournaments.length ? `<div class="grid g3">${d.tournaments.map(tcard).join('')}</div>` : empty(L('لا توجد بطولات في هذا القسم', 'No tournaments here'))}${footNote()}`;
 };
 
+
+// tournament roster: every player; tap to open photo, flag, name and socials; the name opens the player page
+const SOCIAL = [[/x\.com|twitter/, 'X'], [/instagram/, 'Instagram'], [/youtube|youtu\.be/, 'YouTube'], [/tiktok/, 'TikTok'], [/twitch/, 'Twitch'], [/kick\.com/, 'Kick'], [/liquipedia/, 'Liquipedia'], [/facebook/, 'Facebook'], [/snapchat/, 'Snapchat']];
+const socialLabel = u => (SOCIAL.find(([re]) => re.test(u)) || [null, (() => { try { return new URL(u).hostname.replace('www.', ''); } catch { return u; } })()])[1];
+function rosterItem(p) {
+  const face = p.photo ? `<img class="rp-photo" src="${esc(proxied(p.photo))}" alt="" loading="lazy">` : `<span class="rp-photo ph">${esc((p.handle || '?').slice(0, 2).toUpperCase())}</span>`;
+  return `<details class="rp${p.nationality === 'SA' ? ' sa' : ''}"><summary>${face}<span class="rp-name">${esc(p.handle)}</span>${p.nationality ? flag(p.nationality) : ''}<span class="rp-caret">⌄</span></summary>
+    <div class="rp-body">${p.photo ? `<img class="rp-big" src="${esc(proxied(p.photo))}" alt="">` : `<span class="rp-big ph">${esc((p.handle || '?').slice(0, 2).toUpperCase())}</span>`}
+      <div class="rp-info"><b>${esc(p.handle)}</b>${p.name ? `<small>${esc(p.name)}</small>` : ''}
+        ${p.nationality ? `<div class="rp-nat">${flag(p.nationality)} <span>${esc(countryName(p.nationality))}</span></div>` : ''}
+        ${(p.links || []).length ? `<div class="rp-social">${p.links.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(socialLabel(u))}</a>`).join('')}</div>` : ''}
+        ${p.id ? `<a class="btn small" href="#/player/${esc(p.id)}">${L('صفحة اللاعب ←', 'Player page →')}</a>` : ''}</div></div></details>`;
+}
+const countryName = cc => { try { return new Intl.DisplayNames([S.lang === 'ar' ? 'ar' : 'en'], { type: 'region' }).of(cc.toUpperCase()); } catch { return cc; } };
+
 PAGES.tournament = async id => {
   const { tournament: t, clubs, matches } = await api('/api/tournaments/' + id);
   const tab = S.ttab || 'clubs';
   const saudi = new Set(clubs.map(c => c.id));
   const body = {
-    clubs: clubs.length ? `<div class="grid g4">${clubs.map(c => `<a class="card ccard" href="#/club/${c.id}">${logo(c.logo, c.name, 64)}<h3>${esc(S.lang === 'ar' && c.ar ? c.ar : c.name)}</h3>
-        ${c.placement ? `<span class="pill ${+c.placement <= 3 ? 'gold' : 'upcoming'}">${L('المركز', 'Place')} <span class="num">${esc(c.placement)}</span></span>` : `<span class="pill upcoming">${L('مشارك', 'Competing')}</span>`}
-        ${c.roster.length ? `<div class="muted" style="font-size:12px">${c.roster.map(esc).join(' · ')}</div>` : ''}</a>`).join('')}</div>` : empty(L('لا توجد أندية سعودية مسجلة بعد', 'No Saudi clubs recorded yet')),
+    clubs: clubs.length ? `<div class="tclubs">${clubs.map(c => `<div class="card tclub">
+        <a class="tclub-head" href="#/club/${c.id}">${logo(c.logo, c.name, 56)}<div><h3>${esc(S.lang === 'ar' && c.ar ? c.ar : c.name)}</h3>
+        ${c.placement ? `<span class="pill ${+c.placement <= 3 ? 'gold' : 'upcoming'}">${L('المركز', 'Place')} <span class="num">${esc(c.placement)}</span></span>` : `<span class="pill upcoming">${L('مشارك', 'Competing')}</span>`}</div></a>
+        ${c.roster.length ? `<div class="troster">${c.roster.map(rosterItem).join('')}</div>` : `<div class="muted" style="font-size:13px">${L('التشكيلة غير معلنة بعد', 'Roster not announced yet')}</div>`}
+      </div>`).join('')}</div>` : empty(L('لا توجد أندية سعودية مسجلة بعد', 'No Saudi clubs recorded yet')),
     matches: matches.length ? `<div class="card mlist">${matches.map(m => matchRow(m, { showDay: true })).join('')}</div>` : empty(L('لم تُجدول مباريات بعد', 'No matches scheduled yet')),
     standings: t.standings.length ? `<div class="card" style="overflow-x:auto"><table class="standings"><thead><tr><th>#</th><th>${L('الفريق', 'Team')}</th><th>${L('النقاط', 'Points')}</th><th>${L('القتلات', 'Kills')}</th></tr></thead><tbody>
         ${t.standings.map(r => `<tr class="${r.club_id && saudi.has(r.club_id) ? 'saudi' : ''}"><td class="num">${esc(r.rank ?? '')}</td><td>${esc(r.name)}</td><td class="num">${esc(r.points ?? '')}</td><td class="num">${esc(r.kills ?? '')}</td></tr>`).join('')}</tbody></table></div>`
