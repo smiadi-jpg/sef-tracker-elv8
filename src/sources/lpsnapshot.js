@@ -4,7 +4,7 @@ import { setting, setSetting, nowIso, parseJson, norm } from '../util.js';
 import { byWiki } from '../games.js';
 import { upsertMatch, upsertTournament, upsertAchievement, addClub, linkClub, rememberId } from '../sync.js';
 
-const STEP = 80; // records per cron run
+const STEP = 250; // records per cron run
 const lpUrl = (wiki, page) => `https://liquipedia.net/${wiki}/${encodeURI(String(page).replace(/ /g, '_'))}`;
 
 async function loadSnapshot(env) {
