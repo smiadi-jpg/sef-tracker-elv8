@@ -118,7 +118,7 @@ async function tournament(env, ctx, t) {
   const tid = await upsertTournament(env, {
     ext: `liquipedia:${t.key}`, name: t.name, game: byWiki(t.wiki), tier: t.tier ? `Tier ${t.tier}` : '',
     start: t.sdate, end: t.edate, venue: t.location || (t.type === 'Online' ? 'Online' : ''), prize: t.prize, format: t.organizer || '',
-    logo: t.logo || '', status: statusOf(t.sdate, t.edate), source: 'liquipedia', url: lpUrl(t.wiki, t.page),
+    logo: t.logo || '', image: t.cover || '', status: statusOf(t.sdate, t.edate), source: 'liquipedia', url: lpUrl(t.wiki, t.page),
   });
   let changed = 0;
   for (const s of t.saudi || []) {

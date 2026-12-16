@@ -174,6 +174,55 @@ async function gameIcons() {
   log('game logos', Object.keys(out).length);
 }
 
+// ---- 3e. Tournament covers: a real photo from the tournament's own page; when it has none,
+// a photo from an Esports World Cup event of the same game (public/covers.json, by game)
+const COVERS = 'public/covers';
+const coverMap = prev.coverMap || {}; // 'wiki:Page' -> photo file ('' = page has none); 'game:<id>' -> photo file
+const isPhoto = f => /\.(jpe?g)$/i.test(f) && !/(logo|icon|banner|sponsor|map_|_map|flag)/i.test(f);
+async function covers() {
+  if (!existsSync(COVERS)) mkdirSync(COVERS, { recursive: true });
+  // 1) photos used on each tournament page (prop=images takes up to 20 pages per request)
+  const need = tournaments.filter(t => coverMap[t.key] === undefined);
+  for (const [wiki, list] of Object.entries(Object.groupBy(need, t => t.wiki))) {
+    for (const group of chunks(list, 20)) {
+      if (timeUp()) break;
+      const r = await api(wiki, { action: 'query', prop: 'images', imlimit: 'max', titles: group.map(t => t.page).join('|') });
+      const pages = r.query?.pages || [];
+      for (const t of group) {
+        const pg = pages.find(p => p.title.replace(/ /g, '_') === t.page.replace(/ /g, '_'));
+        if (!pg) continue;
+        if (!pg.images && r.continue) continue; // cut off by paging: try again next run
+        coverMap[t.key] = (pg.images || []).map(i => i.title.replace(/^File:/, '')).find(isPhoto) || '';
+      }
+    }
+  }
+  // 2) one photo per game from Esports World Cup events (Liquipedia hosts them with the organisers' permission)
+  for (const g of GAMES.filter(g => g.liquipedia && coverMap['game:' + g.id] === undefined)) {
+    if (timeUp()) break;
+    let r = {}; try { r = await http('https://liquipedia.net/commons/api.php?' + new URLSearchParams({ format: 'json', formatversion: '2', action: 'query', list: 'search', srnamespace: '6', srlimit: '30', srsearch: `"Esports World Cup" ${g.name.replace(/:.*$/, '')}` })); } catch (e) { log('game cover', g.id, e.message.slice(0, 80)); continue; }
+    const words = g.name.toLowerCase().replace(/:.*$/, '').split(/\s+/).filter(w => w.length > 2);
+    const hits = (r.query?.search || []).map(x => x.title.replace(/^File:/, '')).filter(isPhoto);
+    coverMap['game:' + g.id] = hits.find(f => words.every(w => f.toLowerCase().includes(w))) || hits.find(f => words.some(w => f.toLowerCase().includes(w))) || '';
+  }
+  // 3) download each photo once, wide enough for a sharp banner
+  const files = [...new Set(Object.values(coverMap).filter(Boolean))].filter(f => !existsSync(`${COVERS}/${slugFile(f)}`));
+  for (const group of chunks(files, 30)) {
+    if (timeUp()) break;
+    let r = {}; try { r = await http('https://liquipedia.net/commons/api.php?' + new URLSearchParams({ format: 'json', formatversion: '2', action: 'query', prop: 'imageinfo', iiprop: 'url', iiurlwidth: '1600', titles: group.map(f => 'File:' + f).join('|') })); } catch (e) { log('covers', e.message.slice(0, 80)); break; }
+    const urls = Object.fromEntries((r.query?.pages || []).map(x => [x.title.replace(/^File:/, '').replace(/_/g, ' '), x.imageinfo?.[0]?.thumburl || x.imageinfo?.[0]?.url]));
+    for (const f of group) {
+      const u = urls[f.replace(/_/g, ' ')]; if (!u || timeUp()) continue;
+      try { const { buf, type } = await http(u, { binary: true }); if (/^image\//.test(type) && buf.length < 4_000_000) writeFileSync(`${COVERS}/${slugFile(f)}`, buf); } catch (e) { log('cover', f, e.message); }
+    }
+  }
+  const at = f => (f && existsSync(`${COVERS}/${slugFile(f)}`) ? `/covers/${slugFile(f)}` : '');
+  for (const t of tournaments) t.cover = at(coverMap[t.key]);
+  const byGame = {};
+  for (const g of GAMES) { const c = at(coverMap['game:' + g.id]); if (c) byGame[g.id] = c; }
+  writeFileSync('public/covers.json', JSON.stringify(byGame));
+  log('covers', tournaments.filter(t => t.cover).length, 'tournaments ·', Object.keys(byGame).length, 'games');
+}
+
 // ---- 3c. Logos of every team that meets a Saudi club, kept once and reused across games and sources
 async function opponentLogos() {
   const map = prev.logoMap || {};
@@ -413,6 +462,7 @@ if (FULL || !teams.length) {
 await fetchLogos(tournaments);
 await gameIcons();
 await opponentLogos();
+await covers();
 
 // keep the snapshot focused: tournaments with a Saudi club, from last year on
 const keep = new Set(matches.filter(m => !m.opp.some(o => isCountry(o.name))).map(m => m.tournament));
@@ -446,7 +496,7 @@ const logoMap = prev.logoMap || {};
 for (const t of teams) if (t.logo) for (const k of [norm(t.name), norm(t.page)]) logoMap[k] = { name: t.name, logo: t.logo };
 const logoItems = Object.entries(logoMap).filter(([, v]) => v && v.logo).map(([k, v]) => ({ k, name: v.name, logo: v.logo }));
 for (const it of logoItems) { const h = createHash('sha1').update(JSON.stringify(it)).digest('hex').slice(0, 12); nextHashes[`logos:${it.k}`] = h; if (hashes[`logos:${it.k}`] !== h) anyChange = true; changed.logos.push({ ...it, _k: `logos:${it.k}`, _h: h }); }
-writeFileSync(STATE, JSON.stringify({ generated, teams, tournaments, matches, queue, read: [...read], hashes: nextHashes, logoMap }));
+writeFileSync(STATE, JSON.stringify({ generated, teams, tournaments, matches, queue, read: [...read], hashes: nextHashes, logoMap, coverMap }));
 const total = changed.logos.length + changed.teams.length + changed.tournaments.length + changed.matches.length;
 const prevMan = existsSync(`${PARTS}/manifest.json`) ? JSON.parse(readFileSync(`${PARTS}/manifest.json`, 'utf8')) : null;
 if (!anyChange && prevMan?.v === 2) { log('no changes to publish'); process.exit(0); }

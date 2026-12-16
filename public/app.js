@@ -88,6 +88,8 @@ function crest(url, name, size = 140, ring = '') {
   return `<span class="crest" style="--s:${size}px${ring ? `;--ring:${ring}` : ''}">${logo(url, name, Math.round(size * .72))}</span>`;
 }
 const RAYS = `<svg class="rays" aria-hidden="true" viewBox="0 0 800 520" preserveAspectRatio="xMidYMid slice"><path d="M-50 520 L260 0 L330 0 L20 520 Z" fill="#6f00ff" opacity=".35"/><path d="M80 520 L390 0 L420 0 L110 520 Z" fill="#8b3dff" opacity=".25"/><path d="M600 520 L790 200 L820 200 L630 520 Z" fill="#18d2a0" opacity=".18"/></svg>`;
+// tournament cover: its own photo, else an esports-event photo of the same game
+const coverOf = t => t.image || S.gameCovers?.[t.game] || '';
 function gameIcon(id, cls = 'gicon') { const u = S.gameIcons?.[id]; return u ? `<img class="${cls}" src="${esc(u)}" alt="${esc(S.games[id]?.name || '')}" title="${esc(S.games[id]?.name || '')}" loading="lazy">` : ''; }
 function game(id) {
   const g = S.games[id]; if (!g || id === 'other') return '';
@@ -277,7 +279,7 @@ PAGES.calendar.live = true;
 
 function tcard(t) {
   return `<a class="card tcard" href="#/tournament/${t.id}">
-    <div class="banner">${t.image ? `<img class="bg" src="${esc(proxied(t.image))}" alt="" loading="lazy">` : RAYS}${logo(t.logo, t.name, 56)}</div>
+    <div class="banner">${coverOf(t) ? `<img class="bg" src="${esc(proxied(coverOf(t)))}" alt="" loading="lazy">` : RAYS}${logo(t.logo, t.name, 56)}</div>
     <div class="body"><div class="row between"><span class="st ${t.status}">${esc(L(...TSTATUS[t.status] || ['', '']))} · ${esc(S.games[t.game]?.short || '')}</span><span class="src">${esc(t.tier || '')}</span></div><h3>${esc(S.lang === 'ar' && t.ar ? t.ar : t.name)}</h3>
       <div class="muted num" style="font-size:13px">${range(t.start_date, t.end_date)}${t.venue ? ` · ${esc(t.venue)}` : ''}</div>
       ${Array.isArray(t.clubs) && t.clubs.length ? `<div class="row"><div class="clubs-mini">${t.clubs.slice(0, 6).map(c => logo(c.logo, c.name, 28)).join('')}</div><span class="muted" style="font-size:13px;margin-inline-start:10px">${t.clubs.length} ${L('نادٍ سعودي', 'Saudi clubs')}</span></div>` : ''}
@@ -311,7 +313,7 @@ PAGES.tournament = async id => {
         ${t.description ? `<p style="white-space:pre-line">${esc(t.description)}</p>` : ''}
         <div class="links">${t.stream ? `<a href="${esc(t.stream)}" target="_blank" rel="noopener">▶ ${L('البث', 'Stream')}</a>` : ''}${t.source_url ? `<a href="${esc(t.source_url)}" target="_blank" rel="noopener">${esc(sourceName(t.source))} ↗</a>` : ''}</div></div>`,
   };
-  return `<div class="thero">${t.image ? `<img class="bg" src="${esc(proxied(t.image))}" alt="">` : ''}<div style="width:100%">
+  return `<div class="thero">${coverOf(t) ? `<img class="bg" src="${esc(proxied(coverOf(t)))}" alt="">` : ''}<div style="width:100%">
       <div class="row between wrap">${pill(t.status, TSTATUS)}${game(t.game)}</div>
       <div class="row" style="margin-top:14px;gap:14px">${logo(t.logo, t.name, 64)}<h1>${esc(S.lang === 'ar' && t.ar ? t.ar : t.name)}</h1></div>
       <div class="facts"><span class="num">📅 ${range(t.start_date, t.end_date)}</span>${t.venue ? `<span>📍 ${esc(t.venue)}</span>` : ''}${t.prize ? `<span>🏆 ${esc(t.prize)}</span>` : ''}</div></div></div>
@@ -833,6 +835,7 @@ async function boot() {
     for (const x of g.games) S.games[x.id] = x;
     if (!S.me && me.needsSetup) authMode = 'signup';
     try { S.gameIcons = await fetch('/games.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : {})); } catch { S.gameIcons = {}; }
+    try { S.gameCovers = await fetch('/covers.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : {})); } catch { S.gameCovers = {}; }
   } catch { S.me = null; }
   if (S.me && !Object.keys(S.games).length) { const g = await api('/api/games'); for (const x of g.games) S.games[x.id] = x; }
   render();
