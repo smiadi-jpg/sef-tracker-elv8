@@ -135,7 +135,7 @@ assert.ok(!r.data.live.find(m => m.a.name === 'Vision'), 'foreign Vision not mat
 assert.deepEqual(JSON.parse(db.prepare("SELECT ids FROM clubs WHERE id='c_fal'").get().ids).pandascore, [501], 'provider id remembered');
 
 // 5b) Liquipedia snapshot ingest (no key)
-for (let i = 0; i < 4; i++) await call('/api/admin/sync', { method: 'POST', body: { only: 'liquipedia.snapshot' } });
+for (let i = 0; i < 6; i++) await call('/api/admin/sync', { method: 'POST', body: { only: 'liquipedia.snapshot' } });
 {
   const fal = db.prepare("SELECT logo, links FROM clubs WHERE id='c_fal'").get();
   assert.equal(fal.logo, '/logos/abc.png', 'Liquipedia logo applied');

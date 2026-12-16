@@ -23,15 +23,16 @@ export async function snapshot(env, ctx) {
   if (!part) { st.part++; st.i = 0; await setSetting(env.DB, 'lp_snap', st); return { ok: 0, message: 'missing part ' + man.parts[st.part - 1] }; }
   const active = new Set((man.active || []).map(norm));
   const fn = { teams: t => team(env, ctx, t, active), tournaments: t => tournament(env, ctx, t), matches: m => match(env, ctx, m, man.logos || {}) }[part.kind];
-  let changed = 0;
-  while (st.i < part.items.length) {
+  let changed = 0, n = 0;
+  const max = part.kind === 'teams' ? 12 : 25; // keeps a run well inside the free plan's limits
+  while (st.i < part.items.length && n < max) {
     changed += (await fn(part.items[st.i])) || 0;
-    st.i++;
-    if (st.i % 15 === 0) await setSetting(env.DB, 'lp_snap', st);
+    st.i++; n++;
+    if (n % 5 === 0) await setSetting(env.DB, 'lp_snap', st);
   }
-  st.part++; st.i = 0;
+  if (st.i >= part.items.length) { st.part++; st.i = 0; }
   await setSetting(env.DB, 'lp_snap', st);
-  return { changed, message: `${man.generated.slice(0, 16)} · part ${st.part}/${man.parts.length} (${part.kind})` };
+  return { changed, message: `${man.generated.slice(0, 16)} · part ${st.part + 1}/${man.parts.length} (${part.kind}) · ${st.i}` };
 }
 
 // clubs: find by name/aliases, else create; take Liquipedia's logo and links; sync the active roster
@@ -57,24 +58,29 @@ async function team(env, ctx, t, active = new Set()) {
     if (merged.length !== links.length) await env.DB.prepare('UPDATE clubs SET links=? WHERE id=?').bind(JSON.stringify(merged), club.id).run();
   }
   const game = byWiki(t.wiki);
+  const { results: existing } = await env.DB.prepare('SELECT id, lower(handle) AS h FROM players WHERE club_id=? OR club_id IS NULL').bind(club.id).all();
+  const byHandle = new Map(existing.map(r => [r.h, r.id]));
+  const writes = [];
   for (const p of t.players || []) {
     const pid = 'p_lp_' + norm(`${t.wiki}${p.id}`).slice(0, 40);
-    const same = await env.DB.prepare('SELECT id FROM players WHERE lower(handle)=lower(?) AND (club_id=? OR club_id IS NULL) LIMIT 1').bind(p.id, club.id).first();
+    const sameId = byHandle.get(String(p.id).toLowerCase());
+    const same = sameId ? { id: sameId } : null;
     const nat = (p.flag || '').slice(0, 2).toUpperCase();
     const photo = p.photo || '';
     if (same && same.id !== pid) {
-      await env.DB.prepare(`UPDATE players SET club_id=?, game=COALESCE(NULLIF(game,''),?), name=COALESCE(NULLIF(?,''),name), role=COALESCE(NULLIF(?,''),role),
+      writes.push(env.DB.prepare(`UPDATE players SET club_id=?, game=COALESCE(NULLIF(game,''),?), name=COALESCE(NULLIF(?,''),name), role=COALESCE(NULLIF(?,''),role),
         nationality=COALESCE(NULLIF(?,''),nationality), photo=CASE WHEN photo='' THEN ? ELSE photo END,
         links=CASE WHEN links='[]' THEN ? ELSE links END, active=1, updated=? WHERE id=?`)
-        .bind(club.id, game, p.name || '', p.role || '', nat, photo, JSON.stringify([lpUrl(t.wiki, p.link), ...(p.social || [])].slice(0, 8)), nowIso(), same.id).run();
+        .bind(club.id, game, p.name || '', p.role || '', nat, photo, JSON.stringify([lpUrl(t.wiki, p.link), ...(p.social || [])].slice(0, 8)), nowIso(), same.id));
     } else {
       // photo/links set by an admin are kept (only filled when empty)
-      await env.DB.prepare(`INSERT INTO players(id,handle,name,club_id,game,role,nationality,photo,links,ids,active,source,updated) VALUES(?,?,?,?,?,?,?,?,?,?,1,'liquipedia',?)
+      writes.push(env.DB.prepare(`INSERT INTO players(id,handle,name,club_id,game,role,nationality,photo,links,ids,active,source,updated) VALUES(?,?,?,?,?,?,?,?,?,?,1,'liquipedia',?)
         ON CONFLICT(id) DO UPDATE SET club_id=excluded.club_id, name=COALESCE(NULLIF(excluded.name,''),name), role=excluded.role, nationality=COALESCE(NULLIF(excluded.nationality,''),nationality),
           photo=CASE WHEN photo='' THEN excluded.photo ELSE photo END, links=CASE WHEN links='[]' OR links LIKE '["https://liquipedia.net%' THEN excluded.links ELSE links END, active=1, updated=excluded.updated`)
-        .bind(pid, p.id, p.name || '', club.id, game, p.role || '', nat, p.photo || '', JSON.stringify([lpUrl(t.wiki, p.link), ...(p.social || [])].slice(0, 8)), JSON.stringify({ liquipedia: [`${t.wiki}:${p.link}`] }), nowIso()).run();
+        .bind(pid, p.id, p.name || '', club.id, game, p.role || '', nat, p.photo || '', JSON.stringify([lpUrl(t.wiki, p.link), ...(p.social || [])].slice(0, 8)), JSON.stringify({ liquipedia: [`${t.wiki}:${p.link}`] }), nowIso()));
     }
   }
+  if (writes.length) await env.DB.batch(writes);
   return changed;
 }
 
