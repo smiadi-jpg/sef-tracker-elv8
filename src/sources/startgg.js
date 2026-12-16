@@ -93,3 +93,47 @@ export async function tracked(env, ctx) {
   }
   return { changed, message: `${list.length} tracked` };
 }
+
+// 3) every 20 min: each Saudi fighter linked to a start.gg profile (ids.startgg, from Liquipedia or an admin):
+//    upcoming matches, upcoming tournaments, recent results with placement. Stored per player in player_feed.
+const P_STAND = `query($slug:String){ user(slug:$slug){ player{ id gamerTag
+  recentStandings(limit: 15){ placement entrant{ event{ id name slug numEntrants startAt videogame{ name }
+    tournament{ name slug startAt endAt city countryCode images{ url type } } } } } } } }`;
+const P_SETS = `query($slug:String){ user(slug:$slug){ player{ sets(perPage: 12, page: 1, filters:{ state:[1,2,6] }){ nodes{ id state startAt fullRoundText
+  event{ name tournament{ name slug } } slots{ entrant{ name } } } } } } }`;
+const P_UPCOMING = `query($slug:String){ user(slug:$slug){ tournaments(query:{ perPage: 10, page: 1, filter:{ upcoming: true } }){ nodes{
+  id name slug startAt endAt city countryCode images{ url type } } } } }`;
+const img = (t, k = 'profile') => t?.images?.find(i => i.type === k)?.url || t?.images?.[0]?.url || '';
+const tourUrl = slug => (slug ? `https://www.start.gg/${slug.startsWith('tournament/') ? slug : 'tournament/' + slug}` : '');
+
+export async function players(env) {
+  const { results } = await env.DB.prepare(`SELECT p.id, json_extract(p.ids,'$.startgg') AS sg FROM players p LEFT JOIN player_feed f ON f.player_id=p.id
+    WHERE p.active=1 AND json_extract(p.ids,'$.startgg') IS NOT NULL AND json_extract(p.ids,'$.startgg')<>'' ORDER BY COALESCE(f.updated,'') LIMIT 6`).all();
+  let changed = 0; const errors = [];
+  for (const p of results) {
+    const slug = 'user/' + String(p.sg).replace(/^.*user\//, '');
+    const feed = { slug, updated: new Date().toISOString(), results: [], sets: [], upcoming: [] };
+    try {
+      const d = await gql(env, P_STAND, { slug });
+      feed.results = (d.user?.player?.recentStandings || []).filter(s => s.entrant?.event).map(s => {
+        const e = s.entrant.event, t = e.tournament || {};
+        return { place: s.placement, entrants: e.numEntrants || 0, event: e.name, game: e.videogame?.name || '', tournament: t.name || '', date: day(e.startAt || t.startAt), city: t.city || '', country: t.countryCode || '', logo: img(t), url: tourUrl(t.slug) };
+      });
+    } catch (e) { errors.push(e.message); }
+    try {
+      const d = await gql(env, P_SETS, { slug });
+      feed.sets = (d.user?.player?.sets?.nodes || []).filter(x => !x.startAt || x.startAt * 1000 > Date.now() - 6 * 3600e3).map(x => ({
+        at: x.startAt ? new Date(x.startAt * 1000).toISOString() : '', live: x.state === 2, round: x.fullRoundText || '', tournament: x.event?.tournament?.name || '', event: x.event?.name || '',
+        url: tourUrl(x.event?.tournament?.slug), sides: (x.slots || []).map(s => s.entrant?.name || 'TBD') }));
+    } catch (e) { errors.push(e.message); }
+    try {
+      const d = await gql(env, P_UPCOMING, { slug });
+      feed.upcoming = (d.user?.tournaments?.nodes || []).map(t => ({ name: t.name, start: day(t.startAt), end: day(t.endAt), city: t.city || '', country: t.countryCode || '', logo: img(t), url: tourUrl(t.slug) }));
+    } catch (e) { errors.push(e.message); }
+    await env.DB.prepare('INSERT INTO player_feed(player_id,data,updated) VALUES(?,?,?) ON CONFLICT(player_id) DO UPDATE SET data=excluded.data, updated=excluded.updated')
+      .bind(p.id, JSON.stringify(feed), feed.updated).run();
+    changed++;
+  }
+  if (errors.length && !changed) throw new Error(errors[0]);
+  return { changed, message: `${changed} players${errors.length ? ' · ' + errors[0].slice(0, 120) : ''}` };
+}

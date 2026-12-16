@@ -117,17 +117,19 @@ export async function handleApi(req, env, path, user) {
   }
 
   if (path === '/api/players') {
-    const { results } = await db.prepare(`SELECT p.id,p.handle,p.name,p.ar,p.game,p.role,p.nationality,p.photo,p.links,p.club_id,c.name AS club_name,c.ar AS club_ar,c.logo AS club_logo
+    const { results } = await db.prepare(`SELECT p.id,p.handle,p.name,p.ar,p.game,p.role,p.nationality,p.photo,p.links,p.club_id,p.team,c.name AS club_name,c.ar AS club_ar,c.logo AS club_logo
       FROM players p LEFT JOIN clubs c ON c.id=p.club_id WHERE p.active=1 ORDER BY CASE p.nationality WHEN 'SA' THEN 0 ELSE 1 END, p.handle LIMIT 2000`).all();
     return json({ players: results });
   }
 
   if ((m = path.match(/^\/api\/players\/([\w-]+)$/))) {
     const p = await db.prepare('SELECT p.*, c.name AS club_name, c.logo AS club_logo FROM players p LEFT JOIN clubs c ON c.id=p.club_id WHERE p.id=?').bind(m[1]).first();
+    const feedRow = p ? await db.prepare('SELECT data FROM player_feed WHERE player_id=?').bind(p.id).first() : null;
     if (!p) fail(404, 'not_found');
     const ach = await db.prepare('SELECT * FROM achievements WHERE player_id=? ORDER BY date DESC').bind(p.id).all();
     const ms = p.club_id ? await matches(db, '(m.a_club=? OR m.b_club=?) AND m.game=? AND m.at >= ?', [p.club_id, p.club_id, p.game, new Date(now - 60 * 864e5).toISOString()], 'm.at DESC', 40) : [];
-    return json({ player: { ...p, links: parseJson(p.links, []), ids: undefined }, achievements: ach.results, matches: ms });
+    const sg = parseJson(p.ids, {}).startgg || '';
+    return json({ player: { ...p, links: parseJson(p.links, []), ids: undefined, startgg: sg }, achievements: ach.results, matches: ms, startgg: feedRow ? parseJson(feedRow.data, null) : null });
   }
 
   if (path === '/api/achievements') {

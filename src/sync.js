@@ -10,7 +10,7 @@ import * as lpsnapshot from './sources/lpsnapshot.js';
 import { SEED, SEED_VERSION } from './seed.js';
 
 // Loads the first-run data once (and again only if SEED_VERSION is raised)
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 5;
 const UPGRADES = [
   "ALTER TABLE users ADD COLUMN perms TEXT NOT NULL DEFAULT '{}'",
   "ALTER TABLE clubs ADD COLUMN status TEXT NOT NULL DEFAULT 'auto'",          // auto | active | inactive | unknown
@@ -19,6 +19,8 @@ const UPGRADES = [
   "ALTER TABLE matches ADD COLUMN saudi INTEGER NOT NULL DEFAULT 0",            // a Saudi player without a club is on one side
   "CREATE TABLE IF NOT EXISTS team_logos (k TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', logo TEXT NOT NULL)",
   "CREATE TABLE IF NOT EXISTS lp_hashes (k TEXT PRIMARY KEY, h TEXT NOT NULL)",
+  "ALTER TABLE players ADD COLUMN team TEXT NOT NULL DEFAULT ''",               // current team name when it is not a tracked Saudi club
+  "CREATE TABLE IF NOT EXISTS player_feed (player_id TEXT PRIMARY KEY, data TEXT NOT NULL DEFAULT '{}', updated TEXT NOT NULL DEFAULT '')",
 ];
 async function ensureSchema(env) {
   const v = await setting(env.DB, 'schema_version', 1);
@@ -43,6 +45,7 @@ const JOBS = [
   { id: 'faceit.tracked', every: 2, need: 'FACEIT_KEY', run: faceit.tracked },
   { id: 'startgg.saudi', every: 30, need: 'STARTGG_TOKEN', run: startgg.saudi },
   { id: 'startgg.tracked', every: 3, need: 'STARTGG_TOKEN', run: startgg.tracked },
+  { id: 'startgg.players', every: 4, need: 'STARTGG_TOKEN', run: startgg.players },
   { id: 'liquipedia.matches', every: 5, need: 'LIQUIPEDIA_KEY', run: liquipedia.matches },
   { id: 'liquipedia.placements', every: 180, need: 'LIQUIPEDIA_KEY', run: liquipedia.placements },
   { id: 'liquipedia.discover', every: 1440, need: 'LIQUIPEDIA_KEY', run: liquipedia.discover },
@@ -55,7 +58,7 @@ export function sourceStatus(env) {
   return [
     { id: 'pandascore', label: 'PandaScore', secret: 'PANDASCORE_TOKEN', ok: !!env.PANDASCORE_TOKEN, covers: 'CS2, VALORANT, Dota 2, LoL, R6, Overwatch, Rocket League, CoD, PUBG, MLBB, EA FC, StarCraft' },
     { id: 'liquipedia', label: 'Liquipedia (LPDB)', secret: 'LIQUIPEDIA_KEY', ok: !!env.LIQUIPEDIA_KEY, covers: 'All games, rosters, placements, Saudi club discovery' },
-    { id: 'startgg', label: 'start.gg', secret: 'STARTGG_TOKEN', ok: !!env.STARTGG_TOKEN, covers: 'Saudi community & fighting-game tournaments' },
+    { id: 'startgg', label: 'start.gg', secret: 'STARTGG_TOKEN', ok: !!env.STARTGG_TOKEN, covers: 'Saudi fighters: upcoming matches & events, results and placements; Saudi community tournaments' },
     { id: 'faceit', label: 'FACEIT', secret: 'FACEIT_KEY', ok: !!env.FACEIT_KEY, covers: 'ESL / FACEIT championships you add under Tracking' },
     { id: 'opendota', label: 'OpenDota', secret: null, ok: true, covers: 'Dota 2 live scores (no key needed)' },
   ];

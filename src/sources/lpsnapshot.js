@@ -26,9 +26,9 @@ export async function snapshot(env, ctx) {
     const part = await asset(env, man.parts[st.part]);
     if (!part) { st.part++; st.i = 0; await setSetting(env.DB, 'lp_snap', st); continue; }
     kind = part.kind;
-    const max = part.kind === 'teams' ? 12 : part.kind === 'logos' || part.kind === 'photos' ? 150 : 25; // keeps a run well inside the free plan's limits
+    const max = part.kind === 'teams' ? 12 : part.kind === 'logos' || part.kind === 'photos' ? 150 : part.kind === 'people' ? 15 : 25; // keeps a run well inside the free plan's limits
     if (n >= max) break;
-    const fn = { logos: l => logo(env, l), photos: x => photo(env, x), teams: t => team(env, ctx, t, active), tournaments: t => tournament(env, ctx, t), matches: m => match(env, ctx, m, man) }[part.kind];
+    const fn = { logos: l => logo(env, l), photos: x => photo(env, x), people: x => person(env, ctx, x), teams: t => team(env, ctx, t, active), tournaments: t => tournament(env, ctx, t), matches: m => match(env, ctx, m, man) }[part.kind];
     const keys = part.items.map(x => x._k).filter(Boolean);
     const have = new Map();
     for (let i = 0; i < keys.length; i += 90) {
@@ -55,6 +55,24 @@ export async function snapshot(env, ctx) {
     if (n >= max) break;
   }
   return { changed, message: `${man.generated.slice(0, 16)} · part ${Math.min(st.part + 1, man.parts.length)}/${man.parts.length} (${kind}) · ${st.i} · new ${n} · same ${skipped}` };
+}
+
+// a Saudi player from any team: linked to his club when it's a tracked Saudi club, otherwise kept with his team's name
+async function person(env, ctx, x) {
+  const club = x.team ? ctx.match(x.team) : null;
+  const links = JSON.stringify([lpUrl(x.wiki, x.link), ...(x.social || []), ...(x.startgg ? [`https://www.start.gg/user/${x.startgg}`] : [])].slice(0, 9));
+  const same = await env.DB.prepare("SELECT id, ids FROM players WHERE lower(handle)=lower(?) AND (game=? OR game='') ORDER BY CASE WHEN club_id IS NULL THEN 1 ELSE 0 END LIMIT 1").bind(x.handle, x.game).first();
+  const ids = { ...parseJson(same?.ids, {}), liquipedia: [`${x.wiki}:${x.link}`], ...(x.startgg ? { startgg: x.startgg } : {}) };
+  if (same) {
+    await env.DB.prepare(`UPDATE players SET nationality='SA', name=COALESCE(NULLIF(name,''),?), team=?, club_id=COALESCE(?,club_id), game=COALESCE(NULLIF(game,''),?),
+      photo=CASE WHEN (photo='' OR photo LIKE '/players/%') AND ?<>'' THEN ? ELSE photo END, links=CASE WHEN links='[]' OR links LIKE '["https://liquipedia.net%' THEN ? ELSE links END,
+      ids=?, active=1, updated=? WHERE id=?`)
+      .bind(x.name || '', club ? '' : x.team || '', club?.id || null, x.game, x.photo || '', x.photo || '', links, JSON.stringify(ids), nowIso(), same.id).run();
+    return 0;
+  }
+  await env.DB.prepare(`INSERT INTO players(id,handle,name,club_id,game,nationality,photo,links,ids,team,active,source,updated) VALUES(?,?,?,?,?,'SA',?,?,?,?,1,?,?) ON CONFLICT(id) DO NOTHING`)
+    .bind('p_lp_' + norm(`${x.wiki}${x.handle}`).slice(0, 40), x.handle, x.name || '', club?.id || null, x.game, x.photo || '', links, JSON.stringify(ids), club ? '' : x.team || '', lpUrl(x.wiki, x.link), nowIso()).run();
+  return 1;
 }
 
 // photo for a known player who is not on a crawled roster; an admin's own photo is never replaced

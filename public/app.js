@@ -437,12 +437,32 @@ PAGES.players = async () => {
     ${list.length ? `<div class="card plist">${list.slice(0, 400).map(row).join('')}</div>` : empty(L('لا يوجد لاعبون مطابقون', 'No matching players'))}${footNote()}`;
 };
 
+
+// start.gg: a fighter's upcoming matches and events, and recent results with placement
+function startggBlock(p, sg) {
+  if (!p.startgg && !sg) return '';
+  if (!sg) return `<h2>start.gg</h2>${empty(L('مربوط بحسابه في start.gg — تظهر بياناته بعد أول تحديث', 'Linked to start.gg — data appears after the next update'))}`;
+  const ord = n => S.lang === 'ar' ? `المركز ${n}` : `${n}${[, 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th'}`;
+  const sets = (sg.sets || []).map(x => `<a class="sg-row" href="${esc(x.url)}" target="_blank" rel="noopener">${x.live ? `<span class="pill live">${L('مباشر', 'LIVE')}</span>` : `<span class="num sg-when">${x.at ? fmt(x.at, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }) : L('قريباً', 'Soon')}</span>`}
+      <div class="sg-main"><b>${esc(x.sides.join(L(' ضد ', ' vs ')))}</b><small>${esc([x.tournament, x.event, x.round].filter(Boolean).join(' · '))}</small></div></a>`).join('');
+  const up = (sg.upcoming || []).map(t => `<a class="sg-row" href="${esc(t.url)}" target="_blank" rel="noopener">${t.logo ? `<img class="sg-logo" src="${esc(proxied(t.logo))}" alt="">` : '<span class="sg-logo"></span>'}
+      <div class="sg-main"><b>${esc(t.name)}</b><small><span class="num">${shortDate(t.start)}</span>${t.city ? ' · ' + esc(t.city) : ''}${t.country ? ' ' + flag(t.country) : ''}</small></div></a>`).join('');
+  const res = (sg.results || []).map(r => `<a class="sg-row" href="${esc(r.url)}" target="_blank" rel="noopener"><span class="sg-place num ${r.place <= 3 ? 'top' : ''}">${esc(String(r.place))}</span>
+      ${r.logo ? `<img class="sg-logo" src="${esc(proxied(r.logo))}" alt="">` : ''}<div class="sg-main"><b>${esc(r.tournament)}</b><small>${esc(r.event)} · <span class="num">${shortDate(r.date)}</span>${r.entrants ? ` · ${L('من', 'of')} <span class="num">${r.entrants}</span>` : ''}</small></div><span class="sg-ord">${esc(ord(r.place))}</span></a>`).join('');
+  return `<h2 class="row" style="gap:10px">start.gg <a class="pill" href="https://www.start.gg/${esc(sg.slug)}" target="_blank" rel="noopener">${L('الملف', 'Profile')} ↗</a></h2>
+    <div class="sg-grid">
+      <div class="card sg-card"><h3>${L('مبارياته الجاية', 'Upcoming matches')}</h3>${sets || `<div class="muted">${L('لا توجد مباريات مجدولة', 'No matches scheduled')}</div>`}</div>
+      <div class="card sg-card"><h3>${L('بطولاته الجاية', 'Upcoming tournaments')}</h3>${up || `<div class="muted">${L('غير مسجل في بطولات قادمة', 'Not registered for upcoming events')}</div>`}</div>
+      <div class="card sg-card wide"><h3>${L('نتائجه الأخيرة', 'Recent results')}</h3>${res || `<div class="muted">${L('لا توجد نتائج', 'No results yet')}</div>`}</div>
+    </div>`;
+}
 PAGES.player = async id => {
-  const { player: p, achievements, matches } = await api('/api/players/' + id);
+  const { player: p, achievements, matches, startgg: sg } = await api('/api/players/' + id);
   return `<div class="chead">${avatar(p, 120)}<div style="flex:1"><h1>${flag(p.nationality)} ${esc(p.handle)}</h1><div class="muted">${esc([S.lang === 'ar' && p.ar ? p.ar : p.name, p.role].filter(Boolean).join(' · '))}</div>
-      <div class="row wrap" style="margin-top:10px">${game(p.game)}${p.club_id ? `<a class="pill upcoming" href="#/club/${p.club_id}">${esc(p.club_name)}</a>` : ''}</div>
-      <div class="links" style="margin-top:10px">${p.links.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(new URL(u).hostname.replace('www.', ''))}</a>`).join('')}</div></div>
+      <div class="row wrap" style="margin-top:10px">${game(p.game)}${p.club_id ? `<a class="pill upcoming" href="#/club/${p.club_id}">${esc(p.club_name)}</a>` : p.team ? `<span class="pill">${esc(p.team)}</span>` : ''}</div>
+      <div class="rp-social" style="margin-top:12px">${p.links.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(socialLabel(u))}</a>`).join('')}</div></div>
       ${canEdit() ? `<button class="btn ghost small" data-act="edit" data-kind="players" data-id="${p.id}">✎ ${L('تعديل', 'Edit')}</button>` : ''}</div>
+    ${startggBlock(p, sg)}
     <h2>${L('الإنجازات', 'Achievements')}</h2>${achievements.length ? `<div class="card">${achievements.map(achRow).join('')}</div>` : empty(L('لا توجد إنجازات فردية مسجلة', 'No individual achievements recorded'))}
     <h2>${L('مباريات الفريق', 'Team matches')}</h2>${matches.length ? `<div class="card mlist">${matches.map(m => matchRow(m, { showDay: true })).join('')}</div>` : empty(L('لا توجد مباريات حديثة', 'No recent matches'))}${footNote()}`;
 };
@@ -592,7 +612,7 @@ const FORMS = {
   players: () => [F('handle', 'اسم اللاعب', 'Handle', 'text', { req: 1 }), F('name', 'الاسم الكامل', 'Full name'), F('ar', 'الاسم بالعربي', 'Arabic name'),
     F('club_id', 'النادي', 'Club', 'club'), F('game', 'اللعبة', 'Game', 'select', { opts: gameOpts() }), F('role', 'الدور', 'Role'),
     F('nationality', 'الجنسية (رمز من حرفين مثل SA)', 'Nationality (2 letters, e.g. SA)'), F('photo', 'رابط الصورة', 'Photo URL', 'url'),
-    F('active', 'نشط', 'Active', 'select', { opts: [[1, L('نعم', 'Yes')], [0, L('لا', 'No')]] }), F('links', 'روابط', 'Links', 'list', { full: 1 })],
+    F('active', 'نشط', 'Active', 'select', { opts: [[1, L('نعم', 'Yes')], [0, L('لا', 'No')]] }), F('startgg', 'حساب start.gg (رابط أو رمز)', 'start.gg profile (link or id)', 'text'), F('links', 'روابط', 'Links', 'list', { full: 1 })],
   tournaments: () => [F('name', 'اسم البطولة', 'Name', 'text', { req: 1, full: 1 }), F('ar', 'الاسم بالعربي', 'Arabic name', 'text', { full: 1 }), F('game', 'اللعبة', 'Game', 'select', { opts: gameOpts() }),
     F('status', 'الحالة', 'Status', 'select', { opts: [['upcoming', L('قادمة', 'Upcoming')], ['live', L('جارية', 'Ongoing')], ['done', L('منتهية', 'Finished')]] }),
     F('start_date', 'تاريخ البداية', 'Start', 'date'), F('end_date', 'تاريخ النهاية', 'End', 'date'), F('venue', 'المكان', 'Venue'), F('prize', 'الجوائز', 'Prize pool'), F('tier', 'المستوى', 'Tier'),
@@ -620,6 +640,7 @@ async function openEditor(kind, id) {
   const [item, lk] = await Promise.all([id ? api(`/api/admin/${kind}/${id}`).then(r => r.item) : Promise.resolve({}), loadLookups()]);
   const fields = FORMS[kind]();
   const val = f => {
+    if (f.k === 'startgg') { try { return JSON.parse(item.ids || '{}').startgg || ''; } catch { return ''; } }
     const v = item[f.k];
     if (f.type === 'list') { try { return JSON.parse(v || '[]').join('\n'); } catch { return ''; } }
     if (f.type === 'json') return v || '{}';

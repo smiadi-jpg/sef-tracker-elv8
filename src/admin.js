@@ -158,7 +158,13 @@ export async function handleAdmin(req, env, path, user, ctx) {
       return json({ items: results });
     }
     if (req.method === 'POST' || req.method === 'PUT') {
-      const saved = await save(env, user, kind, id, await body(req));
+      const b = await body(req);
+      const saved = await save(env, user, kind, id, b);
+      if (kind === 'players' && b.startgg !== undefined) { // start.gg profile: "https://www.start.gg/user/89defdf1" or just "89defdf1"
+        const sg = str(b.startgg, 200).replace(/^.*\/user\//, '').replace(/[^\w-].*$/, '');
+        await env.DB.prepare(`UPDATE players SET ids=${sg ? "json_set(COALESCE(NULLIF(ids,''),'{}'),'$.startgg',?)" : "json_remove(COALESCE(NULLIF(ids,''),'{}'),'$.startgg')"} WHERE id=?`)
+          .bind(...(sg ? [sg] : []), saved).run();
+      }
       return json({ ok: true, id: saved });
     }
     if (req.method === 'DELETE' && id) {
