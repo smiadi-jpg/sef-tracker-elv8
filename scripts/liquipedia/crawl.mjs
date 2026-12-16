@@ -25,7 +25,7 @@ const PARTS = 'public/data/lp';                 // small files the Worker ingest
 const LOGOS = 'public/logos';
 const UA = 'SEF-Tracker/1.0 (Saudi Esports Federation x elv8 club tracker; https://sef-tracker-elv8.s-miadi.workers.dev; runs on GitHub Actions)';
 const GAP_MS = 3000; // Liquipedia asks for >= 2s; we stay well above it
-const MAX_MINUTES = FULL ? 30 : 6;
+const MAX_MINUTES = FULL ? 34 : 7;
 const started = Date.now();
 const known = JSON.parse(readFileSync(new URL('./known-clubs.json', import.meta.url)));
 const prev = existsSync(STATE) ? JSON.parse(readFileSync(STATE, 'utf8')) : existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : { teams: [], tournaments: [], matches: [] };
@@ -63,6 +63,77 @@ const api = async (wiki, params) => {
 };
 const norm = s => String(s || '').toLowerCase().replace(/_/g, ' ').replace(/\b(team|esports?|gaming|club)\b/g, '').replace(/[^a-z0-9؀-ۿ]+/g, '');
 const chunks = (a, n) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
+
+// Rendered page (action=parse). Liquipedia allows one parse request per 30 seconds, so these have their own pace.
+let lastParse = 0;
+async function parsePage(wiki, page) {
+  const wait = lastParse + 31000 - Date.now();
+  if (wait > 0) await sleep(wait);
+  lastParse = Date.now();
+  const r = await api(wiki, { action: 'parse', page, prop: 'text', disablelimitreport: '1' });
+  return r.parse?.text || '';
+}
+const unhtml = s => s.replace(/<sup[\s\S]*?<\/sup>/g, '').replace(/<[^>]+>/g, '').replace(/&#160;|&nbsp;/g, ' ').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
+// active players from the rendered "Active" roster table (pages that use {{ActiveSquadAuto}})
+function rosterFromHtml(html, wiki) {
+  const a = html.search(/id="Active"/i); if (a < 0) return [];
+  const rest = html.slice(a);
+  const end = rest.slice(10).search(/id="(Former|Inactive|Organization|Staff|Results)/i);
+  const sec = end > 0 ? rest.slice(0, end + 10) : rest;
+  const out = [];
+  for (const table of sec.split(/<table/).slice(1)) {
+    const heads = [...table.matchAll(/<th[^>]*>([\s\S]*?)<\/th>/g)].map(x => unhtml(x[1]).toLowerCase());
+    const col = re => heads.findIndex(h => re.test(h));
+    const iName = col(/^name$/), iRole = col(/^(role|position)$/);
+    for (const row of table.split(/<tr/).slice(1)) {
+      const cells = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(x => x[1]);
+      if (!cells.length) continue;
+      const link = cells[0].match(new RegExp(`<a href="/${wiki}/([^"#?]+)"[^>]*title="([^"]+)"[^>]*>([\\s\\S]*?)</a>`));
+      if (!link) continue;
+      const flag = (cells[0].match(/\/([A-Za-z]{2})_hd\.png/) || [])[1] || '';
+      const role = iRole >= 0 && cells[iRole] ? unhtml(cells[iRole]) : '';
+      if (/coach|manager|analyst|owner|ceo|director|staff/i.test(role)) continue;
+      out.push({ id: unhtml(link[3]), name: iName >= 0 && cells[iName] ? unhtml(cells[iName]) : '', flag: flag.toLowerCase(), role, link: link[2] });
+    }
+  }
+  return out;
+}
+const autoRoster = prev.autoRoster || {}; // 'wiki:page' -> { at, players }
+async function readAutoRosters(teams, max) {
+  const fresh = t => autoRoster[`${t.wiki}:${t.page}`] && Date.now() - Date.parse(autoRoster[`${t.wiki}:${t.page}`].at) < 3 * 864e5;
+  const todo = teams.filter(t => !t.disbanded && !t.players.length && !fresh(t)).slice(0, max);
+  for (const t of todo) {
+    if (timeUp()) break;
+    const html = await parsePage(t.wiki, t.page);
+    if (!html) continue;
+    autoRoster[`${t.wiki}:${t.page}`] = { at: new Date().toISOString(), players: rosterFromHtml(html, t.wiki) };
+  }
+  // still empty (Liquipedia's own roster table is blank): players whose page names this club as their current team
+  for (const t of todo) {
+    const k = `${t.wiki}:${t.page}`;
+    if (timeUp() || autoRoster[k]?.players.length) continue;
+    const bl = await api(t.wiki, { action: 'query', list: 'backlinks', bltitle: t.page, blnamespace: '0', bllimit: '500', blfilterredir: 'nonredirects' });
+    const cands = (bl.query?.backlinks || []).map(x => x.title).filter(x => !x.includes('/') && !/\b(19|20)\d\d\b/.test(x)).slice(0, 240);
+    const found = [];
+    for (const group of chunks(cands, 15)) {
+      if (timeUp()) break;
+      const r = await api(t.wiki, { action: 'query', prop: 'revisions', rvprop: 'content', rvslots: 'main', titles: group.join('|') });
+      for (const pg of r.query?.pages || []) {
+        const box = parseTemplates(pg.revisions?.[0]?.slots?.main?.content || '', /^Infobox player$/i)[0]; if (!box) continue;
+        const team = cleanText(field(box, 'team')), status = cleanText(field(box, 'status'));
+        if (/retired|inactive|banned|deceased/i.test(status)) continue;
+        if (norm(team) !== norm(t.page) && norm(team) !== norm(t.name)) continue;
+        if (/coach|manager|analyst|caster|host|owner/i.test(cleanText(field(box, 'roles') || field(box, 'role') || ''))) continue;
+        found.push({ id: cleanText(field(box, 'id')) || pg.title, name: cleanText(field(box, 'romanized_name') || field(box, 'name')), flag: '', country: cleanText(field(box, 'country')), role: '', link: pg.title });
+      }
+    }
+    if (found.length) autoRoster[k] = { at: new Date().toISOString(), players: found, via: 'backlinks' };
+  }
+  let n = 0;
+  for (const t of teams) if (!t.players.length && autoRoster[`${t.wiki}:${t.page}`]?.players.length) { t.players = autoRoster[`${t.wiki}:${t.page}`].players.map(p => ({ ...p })); n++; }
+  log('auto rosters', todo.length, 'pages read ·', n, 'teams filled');
+  return teams.filter(t => autoRoster[`${t.wiki}:${t.page}`]?.players.length && t.players === t.players);
+}
 
 // ---- 1. Saudi teams per wiki (category + titles of clubs we already know)
 async function discover() {
@@ -277,6 +348,14 @@ async function opponentLogos() {
 }
 
 // ---- 3b. Player pages: photo, country, real name, social accounts
+// "Saudi Arabia" -> "sa" (every ISO region name Node knows, plus Liquipedia's spellings)
+const COUNTRY = (() => {
+  const dn = new Intl.DisplayNames(['en'], { type: 'region' }), m = {};
+  for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) { const c = String.fromCharCode(a, b); try { const n = dn.of(c); if (n && n !== c) m[n.toLowerCase()] = c.toLowerCase(); } catch {} }
+  Object.assign(m, { 'united states': 'us', 'usa': 'us', 'united kingdom': 'gb', 'uk': 'gb', 'south korea': 'kr', 'korea': 'kr', 'russia': 'ru', 'czech republic': 'cz', 'turkey': 'tr', 'vietnam': 'vn', 'taiwan': 'tw', 'hong kong': 'hk', 'uae': 'ae', 'ivory coast': 'ci' });
+  return m;
+})();
+const countryCode = name => COUNTRY[String(name).toLowerCase().trim()] || '';
 function socialsOf(box) {
   return ['twitter', 'instagram', 'twitch', 'youtube', 'tiktok', 'kick'].map(k => {
     const v = cleanText(field(box, k)); if (!v) return null;
@@ -300,6 +379,7 @@ async function readPlayers(teams) {
         p.country = cleanText(field(box, 'country') || field(box, 'nationality'));
         p.image = cleanText(field(box, 'image'));
         p.social = socialsOf(box);
+        if (!p.flag && p.country) p.flag = countryCode(p.country);
         if (!p.image && (p.flag === 'sa' || /saudi/i.test(p.country || ''))) p.image = await photoByName(p.link);
         if (p.image) want.push(p);
       }
@@ -643,12 +723,20 @@ if (FULL || !teams.length) {
   else teams = fresh;
   log('teams kept', teams.length, 'of', all.length, '· players', teams.reduce((a, t) => a + t.players.length, 0));
   await fetchLogos(teams);
+  await readAutoRosters(teams, 30);
   await readPlayers(teams);
   const pages = await findTournamentPages(teams.filter(t => !t.disbanded));
   // re-read active tournaments every day; queue pages never read
   const activeKeys = new Set(tournaments.filter(t => !t.edate || t.edate >= isoDay(new Date(Date.now() - 3 * 864e5))).flatMap(t => t.pages.map(p => `${t.wiki}:${p}`)));
   queue = [...new Set([...queue, ...pages.map(p => `${p.wiki}:${p.title}`).filter(k => !read.has(k) || activeKeys.has(k))])];
   log('tournament pages linked', pages.length, '· queued', queue.length);
+}
+// hourly runs: a few more auto-generated rosters (30 s each) and their players' details
+if (!FULL && teams.length) {
+  const empty = teams.filter(t => !t.players.length);
+  await readAutoRosters(teams, 5);
+  const filled = empty.filter(t => t.players.length);
+  if (filled.length) await readPlayers(filled);
 }
 // once: re-read recent battle royale events so their lobby results are filled in
 if (!prev.lobbiesV1) {
@@ -717,7 +805,7 @@ const logoMap = prev.logoMap || {};
 for (const t of teams) if (t.logo) for (const k of [norm(t.name), norm(t.page)]) logoMap[k] = { name: t.name, logo: t.logo };
 const logoItems = Object.entries(logoMap).filter(([, v]) => v && v.logo).map(([k, v]) => ({ k, name: v.name, logo: v.logo }));
 for (const it of logoItems) { const h = createHash('sha1').update(JSON.stringify(it)).digest('hex').slice(0, 12); nextHashes[`logos:${it.k}`] = h; if (hashes[`logos:${it.k}`] !== h) anyChange = true; changed.logos.push({ ...it, _k: `logos:${it.k}`, _h: h }); }
-writeFileSync(STATE, JSON.stringify({ generated, teams, tournaments, matches, lobbies, queue, read: [...read], hashes: nextHashes, logoMap, coverMap, photoMap, people, lobbiesV1: true }));
+writeFileSync(STATE, JSON.stringify({ generated, teams, tournaments, matches, lobbies, queue, read: [...read], hashes: nextHashes, logoMap, coverMap, photoMap, people, autoRoster, lobbiesV1: true }));
 const total = changed.logos.length + changed.teams.length + changed.tournaments.length + changed.matches.length;
 const prevMan = existsSync(`${PARTS}/manifest.json`) ? JSON.parse(readFileSync(`${PARTS}/manifest.json`, 'utf8')) : null;
 if (!anyChange && prevMan?.v === 2) { log('no changes to publish'); process.exit(0); }
