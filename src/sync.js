@@ -10,7 +10,7 @@ import * as lpsnapshot from './sources/lpsnapshot.js';
 import { SEED, SEED_VERSION } from './seed.js';
 
 // Loads the first-run data once (and again only if SEED_VERSION is raised)
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 const UPGRADES = [
   "ALTER TABLE users ADD COLUMN perms TEXT NOT NULL DEFAULT '{}'",
   "ALTER TABLE clubs ADD COLUMN status TEXT NOT NULL DEFAULT 'auto'",          // auto | active | inactive | unknown
@@ -18,6 +18,7 @@ const UPGRADES = [
   "ALTER TABLE matches ADD COLUMN b_flag TEXT NOT NULL DEFAULT ''",
   "ALTER TABLE matches ADD COLUMN saudi INTEGER NOT NULL DEFAULT 0",            // a Saudi player without a club is on one side
   "CREATE TABLE IF NOT EXISTS team_logos (k TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', logo TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS lp_hashes (k TEXT PRIMARY KEY, h TEXT NOT NULL)",
 ];
 async function ensureSchema(env) {
   const v = await setting(env.DB, 'schema_version', 1);

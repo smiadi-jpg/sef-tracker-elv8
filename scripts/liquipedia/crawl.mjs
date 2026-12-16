@@ -425,7 +425,8 @@ for (const t of tournaments) t.saudi = (t.saudi || []).filter(x => !isCountry(x.
 // ---- write: crawler state + only the records that changed, in small parts the Worker can digest per cron run
 const hashes = prev.hashes || {};
 const nextHashes = {};
-const changed = { logos: [], teams: [], tournaments: [], matches: [] };
+const changed = { logos: [], teams: [], tournaments: [], matches: [] }; // every record, tagged with a hash
+let anyChange = false;
 const slim = { teams: t => ({ ...t, image: undefined }), tournaments: t => ({ ...t, image: undefined, pages: undefined }), matches: m => m };
 for (const kind of ['teams', 'tournaments', 'matches']) {
   const list = { teams, tournaments, matches }[kind];
@@ -434,17 +435,19 @@ for (const kind of ['teams', 'tournaments', 'matches']) {
     const rec = slim[kind](item);
     const h = createHash('sha1').update(JSON.stringify(rec)).digest('hex').slice(0, 12);
     nextHashes[`${kind}:${key}`] = h;
-    if (hashes[`${kind}:${key}`] !== h) changed[kind].push(rec);
+    if (hashes[`${kind}:${key}`] !== h) anyChange = true;
+    changed[kind].push({ ...rec, _k: `${kind}:${key}`, _h: h });
   }
 }
 const generated = new Date().toISOString();
 const logoMap = prev.logoMap || {};
 for (const t of teams) if (t.logo) for (const k of [norm(t.name), norm(t.page)]) logoMap[k] = { name: t.name, logo: t.logo };
 const logoItems = Object.entries(logoMap).filter(([, v]) => v && v.logo).map(([k, v]) => ({ k, name: v.name, logo: v.logo }));
-for (const it of logoItems) { const h = createHash('sha1').update(JSON.stringify(it)).digest('hex').slice(0, 12); nextHashes[`logos:${it.k}`] = h; if (hashes[`logos:${it.k}`] !== h) changed.logos.push(it); }
+for (const it of logoItems) { const h = createHash('sha1').update(JSON.stringify(it)).digest('hex').slice(0, 12); nextHashes[`logos:${it.k}`] = h; if (hashes[`logos:${it.k}`] !== h) anyChange = true; changed.logos.push({ ...it, _k: `logos:${it.k}`, _h: h }); }
 writeFileSync(STATE, JSON.stringify({ generated, teams, tournaments, matches, queue, read: [...read], hashes: nextHashes, logoMap }));
 const total = changed.logos.length + changed.teams.length + changed.tournaments.length + changed.matches.length;
-if (!total) { log('no changes to publish'); process.exit(0); }
+const prevMan = existsSync(`${PARTS}/manifest.json`) ? JSON.parse(readFileSync(`${PARTS}/manifest.json`, 'utf8')) : null;
+if (!anyChange && prevMan?.v === 2) { log('no changes to publish'); process.exit(0); }
 // teams first (clubs), then tournaments, then matches; ~60 records per file
 const { rmSync } = await import('node:fs');
 rmSync(PARTS, { recursive: true, force: true }); mkdirSync(PARTS, { recursive: true });
@@ -461,5 +464,5 @@ for (const kind of ['logos', 'teams', 'tournaments', 'matches']) {
 const active = [...new Set([...tournaments.flatMap(t => (t.saudi || []).map(x => x.name)), ...matches.flatMap(m => m.opp.map(o => o.name))])];
 const logos = Object.fromEntries(Object.entries(logoMap).filter(([, v]) => v && v.logo).map(([k, v]) => [k, v.logo]));
 const names = Object.fromEntries(Object.entries(logoMap).filter(([, v]) => v && v.name).map(([k, v]) => [k, v.name]));
-writeFileSync(`${PARTS}/manifest.json`, JSON.stringify({ generated, parts, active, logos, names }));
-log(`published ${total} changed records in ${parts.length} parts · totals: ${teams.length} teams, ${tournaments.length} tournaments, ${matches.length} matches · ${calls} API calls · ${((Date.now() - started) / 60e3).toFixed(1)} min`);
+writeFileSync(`${PARTS}/manifest.json`, JSON.stringify({ v: 2, generated, parts, active, logos, names }));
+log(`published ${total} records in ${parts.length} parts · totals: ${teams.length} teams, ${tournaments.length} tournaments, ${matches.length} matches · ${calls} API calls · ${((Date.now() - started) / 60e3).toFixed(1)} min`);

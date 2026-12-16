@@ -521,3 +521,8 @@ h2.big { font-size: 32px; font-weight: 900; margin: 46px 0 18px; }
 .mrow .head .t { min-width: 0; }
 .top-in { flex-wrap: nowrap; }
 @media (max-width: 1800px) { .search { display: none; } }
+
+.brand, .icon-btn, .avatar { flex: none; }
+.brand .sef { flex: none; }
+.brand .elv { flex: none; }
+.nav.pills { min-width: 0; overflow-x: auto; scrollbar-width: none; }

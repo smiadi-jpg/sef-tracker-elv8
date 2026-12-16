@@ -23,16 +23,33 @@ export async function snapshot(env, ctx) {
   if (!part) { st.part++; st.i = 0; await setSetting(env.DB, 'lp_snap', st); return { ok: 0, message: 'missing part ' + man.parts[st.part - 1] }; }
   const active = new Set((man.active || []).map(norm));
   const fn = { logos: l => logo(env, l), teams: t => team(env, ctx, t, active), tournaments: t => tournament(env, ctx, t), matches: m => match(env, ctx, m, man) }[part.kind];
-  let changed = 0, n = 0;
+  // what we already ingested (same hash) is skipped without spending this run's budget
+  const keys = part.items.map(x => x._k).filter(Boolean);
+  const have = new Map();
+  for (let i = 0; i < keys.length; i += 90) {
+    const ks = keys.slice(i, i + 90);
+    const { results } = await env.DB.prepare(`SELECT k,h FROM lp_hashes WHERE k IN (${ks.map(() => '?').join(',')})`).bind(...ks).all();
+    for (const r of results) have.set(r.k, r.h);
+  }
+  let changed = 0, n = 0, skipped = 0;
+  const done = [];
   const max = part.kind === 'teams' ? 12 : part.kind === 'logos' ? 150 : 25; // keeps a run well inside the free plan's limits
+  const flush = async () => {
+    const stmts = done.splice(0).map(([k, h]) => env.DB.prepare('INSERT INTO lp_hashes(k,h) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET h=excluded.h').bind(k, h));
+    if (stmts.length) await env.DB.batch(stmts);
+    await setSetting(env.DB, 'lp_snap', st);
+  };
   while (st.i < part.items.length && n < max) {
-    changed += (await fn(part.items[st.i])) || 0;
+    const it = part.items[st.i];
+    if (it._k && have.get(it._k) === it._h) { st.i++; skipped++; continue; }
+    changed += (await fn(it)) || 0;
+    if (it._k) done.push([it._k, it._h]);
     st.i++; n++;
-    if (n % 5 === 0) await setSetting(env.DB, 'lp_snap', st);
+    if (n % 5 === 0) await flush();
   }
   if (st.i >= part.items.length) { st.part++; st.i = 0; }
-  await setSetting(env.DB, 'lp_snap', st);
-  return { changed, message: `${man.generated.slice(0, 16)} · part ${st.part + 1}/${man.parts.length} (${part.kind}) · ${st.i}` };
+  await flush();
+  return { changed, message: `${man.generated.slice(0, 16)} · part ${st.part + 1}/${man.parts.length} (${part.kind}) · ${st.i} · new ${n} · same ${skipped}` };
 }
 
 // team logo cache (any team, Saudi or not); fills matches that are still missing a logo
