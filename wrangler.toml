@@ -1,5 +1,6 @@
 # SEF Tracker × elv8 — Cloudflare Worker (static assets + API + cron)
 name = "sef-tracker-elv8"
+keep_vars = true   # keep variables added in the Cloudflare dashboard when Workers Builds deploys
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
