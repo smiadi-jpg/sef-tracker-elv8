@@ -20,6 +20,10 @@ ins.run('m_d4','t_demo','valorant',iso(now+26*3600e3),'upcoming','R8 Esports','c
 db.exec("INSERT OR IGNORE INTO tournament_clubs(tournament_id,club_id) VALUES('t_demo','c_tw'),('t_demo','c_fal'),('t_demo','c_qad'),('t_demo','c_gk'),('t_demo','c_vis'),('t_demo','c_ula'),('t_demo','c_org89'),('t_demo','c_org90')");
 db.prepare("INSERT INTO achievements(id,club_id,title,game,placement,prize,date,source,updated) VALUES('a_demo','c_fal','Esports World Cup 2026 — Club Championship','other','1','$7,000,000',?,'manual','x')").run(new Date().toISOString().slice(0,10));
 db.prepare("INSERT INTO settings(key,value) VALUES('admin_emails',?),('setup_code',?)").run('["demo@example.com"]', '"DEMO"');
+// REAL_LOGOS: use the crawler's downloaded logos so sizing can be checked
+for (const [id, f] of [['c_fal','73192a3667f3c02d'],['c_tw','0bc6295280758281'],['c_qad','015cb171bd90684e'],['c_vis','98f88ed814ba2db7'],['c_gk','5719a9581544e03d'],['c_org89','27e188a5e6c59f28'],['c_org90','96912c29839af255'],['c_org174','155a41fbb1715522'],['c_nassr','f0ed32125acf7103'],['c_org1','239b2298120f17b4']])
+  db.prepare('UPDATE clubs SET logo=? WHERE id=?').run(`/logos/${f}.png`, id);
+db.prepare("UPDATE matches SET a_logo='', b_logo=''").run();
 globalThis.caches = { default: { match: async () => null, put: async () => {} } };
 const realFetch = globalThis.fetch;
 globalThis.fetch = async () => new Response('', { status: 404 }); // no outbound network in preview

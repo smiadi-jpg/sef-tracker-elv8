@@ -9,7 +9,7 @@
 // Output: public/data/liquipedia.json (+ logos in public/logos/). The Worker ingests it on its next cron run.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { WIKIS } from '../../src/games.js';
+import { WIKIS, GAMES } from '../../src/games.js';
 import { parseTemplates, field, cleanText, parseLpDate, isoDay } from './wikitext.mjs';
 
 const FULL = process.argv.includes('--full');
@@ -153,6 +153,23 @@ async function fetchLogos(items) {
 function slugFile(name) {
   const ext = (name.match(/\.(png|jpe?g|svg|webp|gif)$/i)?.[1] || 'png').toLowerCase();
   return createHash('sha1').update(name).digest('hex').slice(0, 16) + '.' + (ext === 'svg' ? 'png' : ext); // svg files are fetched as png thumbnails
+}
+
+// ---- 3d. Game logos (from each wiki's Module:Info), saved once in public/games.json
+async function gameIcons() {
+  const out = existsSync('public/games.json') ? JSON.parse(readFileSync('public/games.json', 'utf8')) : {};
+  for (const g of GAMES.filter(g => g.liquipedia && !out[g.id])) {
+    if (timeUp()) break;
+    const r = await api(g.liquipedia, { action: 'query', prop: 'revisions', rvprop: 'content', rvslots: 'main', titles: 'Module:Info' });
+    const text = r.query?.pages?.[0]?.revisions?.[0]?.slots?.main?.content || '';
+    const file = text.match(/darkMode\s*=\s*['"]([^'"]+\.(?:png|svg|jpg))['"]/i)?.[1] || text.match(/logo\w*\s*=\s*['"]([^'"]+\.(?:png|svg))['"]/i)?.[1];
+    if (!file) { log('no game logo for', g.id); continue; }
+    const item = { image: file };
+    await fetchLogos([item]);
+    if (item.logo) for (const x of GAMES.filter(y => y.liquipedia === g.liquipedia)) out[x.id] = out[x.id] || item.logo;
+  }
+  writeFileSync('public/games.json', JSON.stringify(out));
+  log('game logos', Object.keys(out).length);
 }
 
 // ---- 3c. Logos of every team that meets a Saudi club, kept once and reused across games and sources
@@ -392,6 +409,7 @@ if (FULL || !teams.length) {
   log('read', fresh.readPages.length, 'pages · queue left', queue.length);
 }
 await fetchLogos(tournaments);
+await gameIcons();
 await opponentLogos();
 
 // keep the snapshot focused: tournaments with a Saudi club, from last year on

@@ -87,9 +87,11 @@ function crest(url, name, size = 140, ring = '') {
   return `<span class="crest" style="--s:${size}px${ring ? `;--ring:${ring}` : ''}">${logo(url, name, Math.round(size * .72))}</span>`;
 }
 const RAYS = `<svg class="rays" aria-hidden="true" viewBox="0 0 800 520" preserveAspectRatio="xMidYMid slice"><path d="M-50 520 L260 0 L330 0 L20 520 Z" fill="#6f00ff" opacity=".35"/><path d="M80 520 L390 0 L420 0 L110 520 Z" fill="#8b3dff" opacity=".25"/><path d="M600 520 L790 200 L820 200 L630 520 Z" fill="#18d2a0" opacity=".18"/></svg>`;
+function gameIcon(id, cls = 'gicon') { const u = S.gameIcons?.[id]; return u ? `<img class="${cls}" src="${esc(u)}" alt="${esc(S.games[id]?.name || '')}" title="${esc(S.games[id]?.name || '')}" loading="lazy">` : ''; }
 function game(id) {
   const g = S.games[id]; if (!g || id === 'other') return '';
-  return `<span class="game" style="--c:${g.color}"><i></i>${esc(S.lang === 'ar' ? g.ar || g.name : g.name)}</span>`;
+  const ic = gameIcon(id);
+  return `<span class="game" style="--c:${g.color}">${ic || '<i></i>'}${esc(S.lang === 'ar' ? g.ar || g.name : g.name)}</span>`;
 }
 const STATUS = { live: ['مباشر', 'Live'], done: ['انتهت', 'Final'], upcoming: ['قادمة', 'Upcoming'], postponed: ['مؤجلة', 'Postponed'], cancelled: ['ملغاة', 'Cancelled'] };
 const TSTATUS = { live: ['جارية', 'Ongoing'], done: ['منتهية', 'Finished'], upcoming: ['قادمة', 'Upcoming'] };
@@ -114,7 +116,7 @@ function matchRow(m, { showDay = false } = {}) {
     return t.club ? `<a class="side ${cls} saudi" href="#/club/${t.club}">${inner}</a>` : `<div class="side ${cls}">${inner}</div>`;
   };
   return `<div class="mrow">
-    <div class="head"><div class="row" style="min-width:0">${game(m.game)}${m.tournament ? `<a class="t" href="#/tournament/${m.tournament.id}">${esc(m.tournament.name)}</a>` : ''}${m.stage ? `<span class="t">· ${esc(m.stage)}</span>` : ''}</div>
+    <div class="head"><div class="row" style="min-width:0">${game(m.game)}${m.tournament ? `<a class="t row" style="gap:8px" href="#/tournament/${m.tournament.id}">${m.tournament.logo ? `<img class="tlg" src="${esc(proxied(m.tournament.logo))}" alt="" loading="lazy">` : ''}<span class="t">${esc(m.tournament.name)}</span></a>` : ''}${m.stage ? `<span class="t">· ${esc(m.stage)}</span>` : ''}</div>
       <div class="row">${showDay ? `<span class="num">${relDay(m.at)}</span>` : ''}${m.status !== 'upcoming' ? pill(m.status) : ''}</div></div>
     ${side(m.a, 'a')}<div class="mid">${scoreBlock(m)}${m.bestOf ? `<div class="src">Bo${m.bestOf}</div>` : ''}</div>${side(m.b, 'b')}
     ${liveMap(m)}
@@ -138,8 +140,8 @@ function hero(m) {
     ? `<div class="big" style="font-size:72px;letter-spacing:-1px">${hhmm(m.at)}</div><div class="stage">${relDay(m.at)}</div>`
     : `<div class="big"><b class="${sa < sb ? 'lose' : ''}">${sa}</b><i>:</i><b class="${sb < sa ? 'lose' : ''}">${sb}</b></div>`;
   return `<div class="hero">${RAYS}
-    <div class="meta"><div class="row">${upcoming ? `<span class="pill upcoming">${L('المباراة القادمة', 'Next up')}</span>` : pill(m.status)}<span style="color:#c9b8ff">${m.tournament ? esc(m.tournament.name) : ''}${m.stage ? ` · ${esc(m.stage)}` : ''}</span></div>
-      <span class="num" style="color:#a59cd6;font-size:14px">${esc(S.games[m.game]?.short || '')}${m.bestOf ? ` · BO${m.bestOf}` : ''}</span></div>
+    <div class="meta"><div class="row">${upcoming ? `<span class="pill upcoming">${L('المباراة القادمة', 'Next up')}</span>` : pill(m.status)}${m.tournament?.logo ? `<img class="tlg" style="height:30px;max-width:60px" src="${esc(proxied(m.tournament.logo))}" alt="">` : ''}<span style="color:#c9b8ff">${m.tournament ? esc(m.tournament.name) : ''}${m.stage ? ` · ${esc(m.stage)}` : ''}</span></div>
+      <span class="row num" style="color:#a59cd6;font-size:14px;gap:8px">${gameIcon(m.game, 'gicon') || esc(S.games[m.game]?.short || '')}${m.bestOf ? ` · BO${m.bestOf}` : ''}</span></div>
     <div class="vs">${t(m.a, m.a.club ? '#f05a28' : '#2f2470')}<div style="text-align:center">${mid}</div>${t(m.b, m.b.club ? '#18d2a0' : '#2f2470')}</div>
     ${mapsStrip(m)}${liveMap(m)}
     <div class="foot">${m.stream ? `<a class="watch primary" href="${esc(m.stream)}" target="_blank" rel="noopener">▶ ${L('شاهد البث', 'Watch')}</a>` : ''}${m.tournament ? `<a class="watch" href="#/tournament/${m.tournament.id}">${L('تفاصيل البطولة', 'Tournament')}</a>` : ''}${m.url ? `<a class="watch" href="${esc(m.url)}" target="_blank" rel="noopener">${esc(sourceName(m.source))} ↗</a>` : ''}</div>
@@ -160,15 +162,16 @@ const ICONS = {
 const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
 
 // ---------------------------------------------------------------- shell
+const NAV_OFFICE = ['office', 'home', ['شاشة المقر', 'Office screen']];
 const NAV = [
   ['', 'home', ['المباريات', 'Matches']], ['calendar', 'cal', ['التقويم', 'Calendar']], ['tournaments', 'cup', ['البطولات', 'Tournaments']],
   ['clubs', 'shield', ['الأندية', 'Clubs']], ['players', 'users', ['اللاعبون', 'Players']], ['achievements', 'medal', ['الإنجازات', 'Achievements']],
 ];
-const PAGE_OF = { '': 'matches', calendar: 'calendar', tournaments: 'tournaments', clubs: 'clubs', players: 'players', achievements: 'achievements' };
+const PAGE_OF = { office: 'office', '': 'matches', calendar: 'calendar', tournaments: 'tournaments', clubs: 'clubs', players: 'players', achievements: 'achievements' };
 const can = page => !S.me?.perms || S.me.perms.pages.includes(page);
 function shell(content) {
   const cur = S.route.split('/')[0];
-  const NAVV = NAV.filter(([r]) => can(PAGE_OF[r]));
+  const NAVV = [...NAV, NAV_OFFICE].filter(([r]) => can(PAGE_OF[r]));
   const isAdmin = S.me && (S.me.role === 'admin' || S.me.perms?.edit);
   const initials = S.me.name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
   return `<div class="ticker"><div class="ticker-in" id="ticker">${tickerHtml()}</div></div>
@@ -463,14 +466,15 @@ function officeSlides(d) {
   return slides;
 }
 function officeSide(x, size) {
-  if (x.solo && !x.logo && x.flag) return bigFlag(x.flag, size);
-  return x.logo ? `<img class="ologo" style="height:${size}px" src="${esc(proxied(x.logo))}" alt="">` : `<span class="ophl" style="--s:${size}px">${esc((x.name || '?').slice(0, 2).toUpperCase())}</span>`;
+  const vh = `${(size / 10.8).toFixed(2)}vh`; // designed for 1080p, scales with the screen
+  if (x.solo && !x.logo && x.flag) return `<img class="ologo" style="height:${vh};border-radius:1vh" src="/img?u=${encodeURIComponent(`https://flagcdn.com/w320/${x.flag}.png`)}" alt="">`;
+  return x.logo ? `<img class="ologo" style="height:${vh}" src="${esc(proxied(x.logo))}" alt="">` : `<span class="ophl" style="--s:${vh}">${esc((x.name || '?').slice(0, 2).toUpperCase())}</span>`;
 }
 function officeMain(d) {
   const m = d.live[0] || d.upcoming[0];
   const others = d.live.slice(1, 3);
   const mainCard = !m ? `<div class="ohero center"><div style="font-size:44px;font-weight:800">${L('لا توجد مباريات مباشرة الآن', 'No live matches right now')}</div></div>` : `<div class="ohero">${RAYS}
-    <div class="row between" style="position:relative"><span class="obadge ${m.status === 'live' ? 'live' : ''}">${m.status === 'live' ? '● ' + L('مباشر', 'LIVE') : L('المباراة القادمة', 'NEXT')}</span><span class="ometa">${esc([m.tournament?.name, m.stage, S.games[m.game]?.name].filter(Boolean).join(' · '))}</span></div>
+    <div class="row between" style="position:relative"><span class="obadge ${m.status === 'live' ? 'live' : ''}">${m.status === 'live' ? '● ' + L('مباشر', 'LIVE') : L('المباراة القادمة', 'NEXT')}</span><span class="ometa row" style="gap:1.2vh">${m.tournament?.logo ? `<img src="${esc(proxied(m.tournament.logo))}" alt="" style="height:4.5vh">` : ''}<span>${esc([m.tournament?.name, m.stage].filter(Boolean).join(' · '))}</span>${S.gameIcons?.[m.game] ? `<img src="${esc(S.gameIcons[m.game])}" alt="" style="height:3.5vh">` : `<span>${esc(S.games[m.game]?.name || '')}</span>`}</span></div>
     <div class="ovs"><div class="oteam">${officeSide(m.a, 220)}<b>${esc(teamName(m.a))}</b></div>
       <div class="oscore num">${m.status === 'upcoming' ? `<span style="font-size:140px">${hhmm(m.at)}</span>` : `<span class="${(m.a.score ?? 0) < (m.b.score ?? 0) ? 'lose' : ''}">${m.a.score ?? 0}</span><i>:</i><span class="${(m.b.score ?? 0) < (m.a.score ?? 0) ? 'lose' : ''}">${m.b.score ?? 0}</span>`}</div>
       <div class="oteam">${officeSide(m.b, 220)}<b>${esc(teamName(m.b))}</b></div></div>
@@ -487,7 +491,7 @@ function officeResults(d) {
 }
 function officeCongrats(a) {
   return `<div class="ocongrats">${RAYS}<div class="confetti">${Array.from({ length: 40 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 7) * .35}s;--c:${['#f5b83d', '#18d2a0', '#8b3dff', '#ffffff'][i % 4]}"></i>`).join('')}</div>
-    <div class="oc-in"><div class="oc-top">${a.t_logo ? `<img src="${esc(proxied(a.t_logo))}" alt="" style="height:110px">` : trophyIcon(1).replace('width="48" height="48"', 'width="110" height="110"')}${a.game && a.game !== 'other' ? `<span class="oc-game">${esc(S.games[a.game]?.name || '')}</span>` : ''}</div>
+    <div class="oc-in"><div class="oc-top">${a.t_logo ? `<img src="${esc(proxied(a.t_logo))}" alt="" style="height:110px">` : trophyIcon(1).replace('width="48" height="48"', 'width="110" height="110"')}${a.game && a.game !== 'other' ? (S.gameIcons?.[a.game] ? `<img src="${esc(S.gameIcons[a.game])}" alt="${esc(S.games[a.game]?.name || '')}" style="height:7vh">` : `<span class="oc-game">${esc(S.games[a.game]?.name || '')}</span>`) : ''}</div>
       <div class="oc-kicker">${L('مبروك!', 'Congratulations!')} · ${esc(L((MEDAL[parseInt(a.placement, 10)] || ['المركز ' + a.placement])[0], (MEDAL[parseInt(a.placement, 10)] || [, '#' + a.placement])[1]))}</div>
       <div class="oc-title">${esc(a.title)}</div>
       <div class="oc-team">${a.club_logo ? `<img src="${esc(proxied(a.club_logo))}" alt="" style="height:150px">` : ''}<b>${esc(S.lang === 'ar' && a.club_ar ? a.club_ar : a.club_name || '')}</b></div>
@@ -502,7 +506,7 @@ async function renderOffice() {
   const sl = slides[OFF.slide];
   const body = sl.k === 'main' ? officeMain(d) : sl.k === 'results' ? officeResults(d) : officeCongrats(sl.a);
   const latest = d.titles.slice(0, 4).map(a => `<span>${a.club_logo ? `<img src="${esc(proxied(a.club_logo))}" alt="" style="height:28px">` : ''}${esc(S.lang === 'ar' && a.club_ar ? a.club_ar : a.club_name || '')} · ${esc(L((MEDAL[parseInt(a.placement, 10)] || ['المركز ' + a.placement])[0], '#' + a.placement))} · ${esc(a.title)}</span>`).join('<span class="sep">|</span>');
-  app().innerHTML = `<div class="office slide-${sl.k}">
+  app().innerHTML = `<div class="office slide-${sl.k}"><a class="btn ghost small exit" href="#/">${L('رجوع للمنصة', 'Back')}</a>
     <header class="ohead"><div class="row" style="gap:20px"><img src="/img/sef-white.svg" alt="SEF" style="height:52px"><span class="vsep"></span><img src="/img/elv8-white.svg" alt="elv8" style="height:44px"></div>
       <div class="oclock num">${fmt(Date.now(), { hour: '2-digit', minute: '2-digit', hour12: false })} <small>${longDay(Date.now())} · ${L('الرياض', 'Riyadh')}</small></div></header>
     <main class="obody" key="${sl.k}">${body}</main>
@@ -648,7 +652,6 @@ function openProfile() {
     <div class="row" style="gap:14px;margin:18px 0"><span class="avatar" style="width:64px;height:64px;font-size:22px">${esc(S.me.name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase())}</span><div><b style="font-size:18px">${esc(S.me.name)}</b><div class="muted" dir="ltr">${esc(S.me.email)}</div><div class="src">${esc({ admin: L('مدير المنصة', 'Admin'), editor: L('محرر', 'Editor'), viewer: L('مشاهد', 'Viewer') }[S.me.role] || S.me.role)}</div></div></div>
     <form id="pf-name" class="card pad" style="margin-bottom:14px"><b>${L('البيانات', 'Details')}</b><label style="margin-top:10px">${L('الاسم', 'Name')}<input name="name" value="${esc(S.me.name)}" required></label><label>${L('الجهة', 'Organisation')}<input name="org" value="${esc(S.me.org || '')}"></label><div class="err" hidden></div><button class="btn" type="submit">${L('حفظ', 'Save')}</button></form>
     <form id="pf-pass" class="card pad" style="margin-bottom:14px"><b>${L('تغيير كلمة المرور', 'Change password')}</b><label style="margin-top:10px">${L('الحالية', 'Current')}<input name="current" type="password" dir="ltr" required autocomplete="current-password"></label><label>${L('الجديدة (8 أحرف على الأقل)', 'New (8+ characters)')}<input name="password" type="password" dir="ltr" minlength="8" required autocomplete="new-password"></label><div class="err" hidden></div><button class="btn" type="submit">${L('تغيير', 'Change')}</button></form>
-    ${can('office') ? `<a class="btn ghost block" style="margin-bottom:12px" href="#/office" target="_blank" rel="noopener">${L('فتح شاشة المقر', 'Open office screen')} ↗</a>` : ''}
     <div class="row wrap"><button class="btn ghost" data-act="lang">${S.lang === 'ar' ? 'English' : 'العربية'}</button><button class="btn danger" data-act="logout">${L('تسجيل الخروج', 'Sign out')}</button></div></div>`;
   document.body.append(d);
   d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.remove(); });
@@ -825,6 +828,7 @@ async function boot() {
     S.me = me.user && me.user.state === 'active' ? me.user : null;
     for (const x of g.games) S.games[x.id] = x;
     if (!S.me && me.needsSetup) authMode = 'signup';
+    try { S.gameIcons = await fetch('/games.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : {})); } catch { S.gameIcons = {}; }
   } catch { S.me = null; }
   if (S.me && !Object.keys(S.games).length) { const g = await api('/api/games'); for (const x of g.games) S.games[x.id] = x; }
   render();
