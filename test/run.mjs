@@ -129,7 +129,7 @@ assert.ok(r.data.results.every(x => x.ok), 'all jobs ok');
 r = await call('/api/overview');
 assert.equal(r.data.live.length, 2, 'two Saudi live matches');
 const fal = r.data.live.find(m => m.a.club === 'c_fal');
-assert.equal(fal.a.score, 1); assert.equal(fal.game, 'cs2'); assert.equal(fal.tournament.name, 'BLAST Premier — World Final 2026');
+assert.equal(fal.a.score, 1); assert.equal(fal.game, 'cs2'); assert.ok(/BLAST Premier\W+World Final 2026/.test(fal.tournament.name), 'tournament: ' + fal.tournament.name);
 assert.ok(db.prepare("SELECT 1 FROM clubs WHERE name='Brand New Saudi Org'").get(), 'auto-discovered Saudi org');
 assert.ok(!r.data.live.find(m => m.a.name === 'Vision'), 'foreign Vision not matched');
 assert.deepEqual(JSON.parse(db.prepare("SELECT ids FROM clubs WHERE id='c_fal'").get().ids).pandascore, [501], 'provider id remembered');

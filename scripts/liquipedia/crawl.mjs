@@ -178,10 +178,11 @@ async function gameIcons() {
 // a photo from an Esports World Cup event of the same game (public/covers.json, by game)
 const COVERS = 'public/covers';
 const coverMap = prev.coverMap || {}; // 'wiki:Page' -> photo file ('' = page has none); 'game:<id>' -> photo file
-const isPhoto = f => /\.(jpe?g)$/i.test(f) && !/(logo|icon|banner|sponsor|map_|_map|flag)/i.test(f);
+const isPhoto = f => /\.(jpe?g)$/i.test(f) && !/(logo|icon|banner|sponsor|map_|_map|flag|bracket|swiss|format|key.?art|splash|poster|wallpaper|artwork|render|promo|schedule|graphic)/i.test(f);
 async function covers() {
   if (!existsSync(COVERS)) mkdirSync(COVERS, { recursive: true });
   // 1) photos used on each tournament page (prop=images takes up to 20 pages per request)
+  for (const [k, v] of Object.entries(coverMap)) if (v && !isPhoto(v)) delete coverMap[k];
   const need = tournaments.filter(t => coverMap[t.key] === undefined);
   for (const [wiki, list] of Object.entries(Object.groupBy(need, t => t.wiki))) {
     for (const group of chunks(list, 20)) {
@@ -197,12 +198,14 @@ async function covers() {
     }
   }
   // 2) one photo per game from Esports World Cup events (Liquipedia hosts them with the organisers' permission)
-  for (const g of GAMES.filter(g => g.liquipedia && coverMap['game:' + g.id] === undefined)) {
+  for (const g of GAMES.filter(g => g.liquipedia && !coverMap['game:' + g.id])) {
     if (timeUp()) break;
-    let r = {}; try { r = await http('https://liquipedia.net/commons/api.php?' + new URLSearchParams({ format: 'json', formatversion: '2', action: 'query', list: 'search', srnamespace: '6', srlimit: '30', srsearch: `"Esports World Cup" ${g.name.replace(/:.*$/, '')}` })); } catch (e) { log('game cover', g.id, e.message.slice(0, 80)); continue; }
-    const words = g.name.toLowerCase().replace(/:.*$/, '').split(/\s+/).filter(w => w.length > 2);
+    let r = {}; try { r = await http('https://liquipedia.net/commons/api.php?' + new URLSearchParams({ format: 'json', formatversion: '2', action: 'query', list: 'search', srnamespace: '6', srlimit: '30', srsearch: `"Esports World Cup" ${g.name.replace(/:.*$/, '')} OR "Esports World Cup" ${g.short}` })); } catch (e) { log('game cover', g.id, e.message.slice(0, 80)); continue; }
+    const words = g.name.toLowerCase().replace(/:.*$/, '').split(/[\s-]+/).filter(w => w.length > 2);
+    const short = g.short.toLowerCase();
     const hits = (r.query?.search || []).map(x => x.title.replace(/^File:/, '')).filter(isPhoto);
-    coverMap['game:' + g.id] = hits.find(f => words.every(w => f.toLowerCase().includes(w))) || hits.find(f => words.some(w => f.toLowerCase().includes(w))) || '';
+    const lc = f => f.toLowerCase().replace(/_/g, ' ');
+    coverMap['game:' + g.id] = hits.find(f => words.every(w => lc(f).includes(w))) || hits.find(f => lc(f).includes(short)) || hits.find(f => words.some(w => lc(f).includes(w))) || '';
   }
   // 3) download each photo once, wide enough for a sharp banner
   const files = [...new Set(Object.values(coverMap).filter(Boolean))].filter(f => !existsSync(`${COVERS}/${slugFile(f)}`));
