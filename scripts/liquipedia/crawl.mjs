@@ -141,6 +141,45 @@ function slugFile(name) {
   return createHash('sha1').update(name).digest('hex').slice(0, 16) + '.' + (ext === 'svg' ? 'png' : ext); // svg files are fetched as png thumbnails
 }
 
+// ---- 3c. Logos of every team that meets a Saudi club, kept once and reused across games and sources
+async function opponentLogos() {
+  const map = prev.logoMap || {};
+  const ownKeys = new Set(teams.flatMap(t => [norm(t.name), norm(t.page)]));
+  const want = new Map(); // wiki -> Set(name)
+  for (const m of matches) for (const o of m.opp) {
+    if (o.solo || !o.name) continue;
+    const k = norm(o.name);
+    if (!k || ownKeys.has(k) || map[k] !== undefined) continue;
+    (want.get(m.wiki) || want.set(m.wiki, new Set()).get(m.wiki)).add(o.name);
+  }
+  const titleCase = n => n.replace(/\b\w/g, c => c.toUpperCase());
+  for (const [wiki, names] of want) {
+    for (const group of chunks([...names], 20)) {
+      if (timeUp()) break;
+      const variants = [...new Set(group.flatMap(n => [n, titleCase(n)]))];
+      for (const part of chunks(variants, 40)) {
+        const r = await api(wiki, { action: 'query', prop: 'revisions', rvprop: 'content', rvslots: 'main', titles: part.join('|'), redirects: '1' });
+        const back = {};
+        for (const x of r.query?.normalized || []) back[x.to] = x.from;
+        for (const x of r.query?.redirects || []) back[x.to] = back[x.from] || x.from;
+        for (const pg of r.query?.pages || []) {
+          const box = parseTemplates(pg.revisions?.[0]?.slots?.main?.content || '', /^Infobox team$/i)[0];
+          const asked = back[pg.title] || pg.title;
+          const k = norm(asked);
+          if (!box) { if (map[k] === undefined && !pg.missing) map[k] = null; continue; }
+          const item = { image: cleanText(field(box, 'imagedark') || field(box, 'image')), display: cleanText(field(box, 'name')) || pg.title };
+          await fetchLogos([item]);
+          map[k] = { name: item.display, logo: item.logo || '' };
+          map[norm(pg.title)] = map[k];
+        }
+      }
+      for (const n of group) if (map[norm(n)] === undefined) map[norm(n)] = null; // not found: don't ask again
+    }
+  }
+  prev.logoMap = map;
+  log('team logo cache', Object.values(map).filter(Boolean).length);
+}
+
 // ---- 3b. Player pages: photo, country, real name, social accounts
 async function readPlayers(teams) {
   const byWiki = {};
@@ -202,12 +241,14 @@ function readMatches(text, saudi) {
     const opp = [1, 2].map(i => {
       const o = field(m, `opponent${i}`) || '';
       const inner = parseTemplates(o, /Opponent$/i)[0];
-      const name = cleanText(inner ? (field(inner, '1') || field(inner, 'template') || field(inner, 'name')) : o);
+      const name = cleanText(inner ? (field(inner, '1') || field(inner, 'template') || field(inner, 'name') || field(inner, 'p1')) : o);
       const score = cleanText(inner ? field(inner, 'score') : '');
-      return { name, score: score === '' || isNaN(+score) ? null : +score };
+      const solo = !!inner && /^(Solo|Player|1)Opponent$/i.test(inner.name);
+      const flag = solo ? cleanText(field(inner, 'flag') || field(inner, 'p1flag')).toLowerCase() : '';
+      return { name, score: score === '' || isNaN(+score) ? null : +score, ...(solo ? { solo: true, flag } : {}) };
     });
     if (!opp[0].name || !opp[1].name || /^(tbd|bye)$/i.test(opp[0].name + opp[1].name)) continue;
-    if (!saudi(opp[0].name) && !saudi(opp[1].name)) continue;
+    if (!saudi(opp[0].name, opp[0]) && !saudi(opp[1].name, opp[1])) continue;
     const date = parseLpDate(field(m, 'date'), TZ);
     if (!date) continue;
     const maps = [];
@@ -288,7 +329,9 @@ async function readTournaments(pages, saudi) {
 // ---------------------------------------------------------------- main
 const isSaudiName = teams => {
   const set = new Set([...known.flatMap(c => [c.name, ...c.aliases]), ...teams.filter(t => t.saudi).flatMap(t => [t.name, t.page])].map(norm).filter(Boolean));
-  return n => set.has(norm(n));
+  const players = new Set(teams.flatMap(t => t.players.map(p => norm(p.id))));
+  // a solo opponent counts when he plays for a Saudi club or carries the Saudi flag
+  return (n, o) => (o?.solo ? o.flag === 'sa' || players.has(norm(n)) : set.has(norm(n)));
 };
 
 let teams = prev.teams || [], tournaments = prev.tournaments || [], matches = prev.matches || [];
@@ -332,6 +375,7 @@ if (FULL || !teams.length) {
   log('read', fresh.readPages.length, 'pages · queue left', queue.length);
 }
 await fetchLogos(tournaments);
+await opponentLogos();
 
 // keep the snapshot focused: tournaments with a Saudi club, from last year on
 const keep = new Set(matches.filter(m => !m.opp.some(o => isCountry(o.name))).map(m => m.tournament));
@@ -346,7 +390,7 @@ for (const t of tournaments) t.saudi = (t.saudi || []).filter(x => !isCountry(x.
 // ---- write: crawler state + only the records that changed, in small parts the Worker can digest per cron run
 const hashes = prev.hashes || {};
 const nextHashes = {};
-const changed = { teams: [], tournaments: [], matches: [] };
+const changed = { logos: [], teams: [], tournaments: [], matches: [] };
 const slim = { teams: t => ({ ...t, image: undefined }), tournaments: t => ({ ...t, image: undefined, pages: undefined }), matches: m => m };
 for (const kind of ['teams', 'tournaments', 'matches']) {
   const list = { teams, tournaments, matches }[kind];
@@ -359,23 +403,28 @@ for (const kind of ['teams', 'tournaments', 'matches']) {
   }
 }
 const generated = new Date().toISOString();
-writeFileSync(STATE, JSON.stringify({ generated, teams, tournaments, matches, queue, read: [...read], hashes: nextHashes }));
-const total = changed.teams.length + changed.tournaments.length + changed.matches.length;
+const logoMap = prev.logoMap || {};
+for (const t of teams) if (t.logo) for (const k of [norm(t.name), norm(t.page)]) logoMap[k] = { name: t.name, logo: t.logo };
+const logoItems = Object.entries(logoMap).filter(([, v]) => v && v.logo).map(([k, v]) => ({ k, name: v.name, logo: v.logo }));
+for (const it of logoItems) { const h = createHash('sha1').update(JSON.stringify(it)).digest('hex').slice(0, 12); nextHashes[`logos:${it.k}`] = h; if (hashes[`logos:${it.k}`] !== h) changed.logos.push(it); }
+writeFileSync(STATE, JSON.stringify({ generated, teams, tournaments, matches, queue, read: [...read], hashes: nextHashes, logoMap }));
+const total = changed.logos.length + changed.teams.length + changed.tournaments.length + changed.matches.length;
 if (!total) { log('no changes to publish'); process.exit(0); }
 // teams first (clubs), then tournaments, then matches; ~60 records per file
 const { rmSync } = await import('node:fs');
 rmSync(PARTS, { recursive: true, force: true }); mkdirSync(PARTS, { recursive: true });
 if (existsSync(OUT)) rmSync(OUT);
 const parts = [];
-for (const kind of ['teams', 'tournaments', 'matches']) {
+for (const kind of ['logos', 'teams', 'tournaments', 'matches']) {
   // all team names stay available to the Worker for logos and new-club checks
-  for (const [i, items] of chunks(changed[kind], 60).entries()) {
+  for (const [i, items] of chunks(changed[kind], kind === 'logos' ? 150 : 60).entries()) {
     const name = `${kind}-${i}.json`;
     writeFileSync(`${PARTS}/${name}`, JSON.stringify({ kind, items }));
     parts.push(name);
   }
 }
 const active = [...new Set([...tournaments.flatMap(t => (t.saudi || []).map(x => x.name)), ...matches.flatMap(m => m.opp.map(o => o.name))])];
-const logos = Object.fromEntries(teams.filter(t => t.logo).flatMap(t => [[norm(t.name), t.logo], [norm(t.page), t.logo]]));
-writeFileSync(`${PARTS}/manifest.json`, JSON.stringify({ generated, parts, active, logos }));
+const logos = Object.fromEntries(Object.entries(logoMap).filter(([, v]) => v && v.logo).map(([k, v]) => [k, v.logo]));
+const names = Object.fromEntries(Object.entries(logoMap).filter(([, v]) => v && v.name).map(([k, v]) => [k, v.name]));
+writeFileSync(`${PARTS}/manifest.json`, JSON.stringify({ generated, parts, active, logos, names }));
 log(`published ${total} changed records in ${parts.length} parts · totals: ${teams.length} teams, ${tournaments.length} tournaments, ${matches.length} matches · ${calls} API calls · ${((Date.now() - started) / 60e3).toFixed(1)} min`);

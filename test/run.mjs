@@ -112,7 +112,7 @@ assert.equal((await call('/api/overview', { origin: 'https://evil.test', method:
 r = await call('/api/overview');
 assert.equal(r.status, 200); console.log('overview counts', r.data.counts, 'recent', r.data.recent.length);
 r = await call('/api/clubs'); assert.ok(r.data.clubs.length >= 38);
-assert.equal(r.data.clubs[0].tier, 1);
+assert.ok(['active', 'unknown', 'inactive'].includes(r.data.clubs[0].state));
 r = await call('/api/clubs/c_fal'); assert.equal(r.data.club.name, 'Team Falcons'); console.log('falcons players', r.data.players.length, 'achievements', r.data.achievements.length);
 r = await call('/api/tournaments'); console.log('tournaments', r.data.tournaments.map(t => `${t.name} [${t.status}] clubs=${t.clubs.length}`));
 r = await call('/api/tournaments/t_pgc'); assert.ok(r.data.clubs.find(c => c.id === 'c_tw' && c.placement === '1'));
@@ -191,6 +191,18 @@ assert.equal((await call('/api/admin/tracked', { method: 'POST', body: { id: 'st
   assert.equal((await call('/api/admin/clubs')).status, 200, 'edit rights granted');
   assert.equal((await call('/api/admin/users')).status, 403, 'members stay admin-only');
   cookie = admin;
+}
+// 8c) sub-team merge + office endpoint + solo Saudi player
+{
+  db.prepare("INSERT INTO clubs(id,name,aliases,links,ids,tier,active,source,updated) VALUES('c_sub','Team Falcons PH','[]','[]','{}',3,1,'test','x')").run();
+  db.prepare("INSERT INTO matches(id,game,at,status,a_name,a_club,b_name,source,updated) VALUES('m_sub','mlbb','2026-12-10T10:00:00Z','done','Team Falcons PH','c_sub','RRQ','manual','x')").run();
+  await call('/api/admin/sync', { method: 'POST', body: { only: 'housekeeping' } });
+  assert.ok(!db.prepare("SELECT 1 FROM clubs WHERE id='c_sub'").get(), 'sub-team merged');
+  assert.equal(db.prepare("SELECT a_club FROM matches WHERE id='m_sub'").get().a_club, 'c_fal');
+  assert.ok(JSON.parse(db.prepare("SELECT aliases FROM clubs WHERE id='c_fal'").get().aliases).includes('Team Falcons PH'));
+  const o = await call('/api/office'); assert.equal(o.status, 200); assert.ok(Array.isArray(o.data.titles));
+  db.prepare("INSERT INTO matches(id,game,at,status,a_name,b_name,a_flag,saudi,source,updated) VALUES('m_solo','fighting',?,'upcoming','SoloSaudi','Opponent','sa',1,'manual','x')").run(future);
+  const ov = await call('/api/overview'); assert.ok(ov.data.upcoming.some(m => m.a.name === 'SoloSaudi' && m.a.flag === 'sa'), 'solo Saudi player listed');
 }
 // 9) image proxy needs a session and only returns images
 cookie = '';

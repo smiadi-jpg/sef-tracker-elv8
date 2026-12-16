@@ -69,12 +69,15 @@ function logo(url, name, size = 40) {
 document.addEventListener('error', e => {
   const im = e.target;
   if (im.tagName === 'IMG' && im.classList.contains('flagimg')) { im.remove(); return; }
+  if (im.tagName === 'IMG' && (im.closest('.pcard .ph') || im.closest('.star'))) { const box = im.closest('.ph') || im.closest('.star'); im.remove(); box.classList.add('nophoto'); return; }
+  if (im.tagName === 'IMG' && im.classList.contains('ologo')) { const s = document.createElement('span'); s.className = 'ophl'; s.style.setProperty('--s', im.style.height); s.textContent = '•'; im.replaceWith(s); return; }
   if (im.tagName === 'IMG' && im.classList.contains('pphoto')) { const s = document.createElement('span'); s.className = 'pphoto ph'; s.style.cssText = im.style.cssText; s.textContent = im.dataset.init || '?'; im.replaceWith(s); return; }
   if (im.tagName === 'IMG' && im.classList.contains('logo')) {
     const s = document.createElement('span'); s.className = 'logo ph'; s.style.cssText = im.style.cssText; s.textContent = im.dataset.init || '?'; im.replaceWith(s);
   } else if (im.tagName === 'IMG' && im.classList.contains('bg')) im.remove();
 }, true);
 
+const bigFlag = (cc, s = 40) => `<img class="flagimg" style="width:${s}px;height:${Math.round(s * .68)}px;border-radius:6px" src="/img?u=${encodeURIComponent(`https://flagcdn.com/w160/${String(cc).toLowerCase()}.png`)}" alt="${esc(String(cc).toUpperCase())}">`;
 const flag = cc => (cc && /^[a-z]{2}$/i.test(cc) ? `<img class="flagimg" src="/img?u=${encodeURIComponent(`https://flagcdn.com/w40/${cc.toLowerCase()}.png`)}" alt="${esc(cc.toUpperCase())}" title="${esc(cc.toUpperCase())}" loading="lazy">` : '');
 function avatar(p, size = 44) {
   const init = String(p.handle || '?').slice(0, 2).toUpperCase();
@@ -107,7 +110,7 @@ function liveMap(m) {
 }
 function matchRow(m, { showDay = false } = {}) {
   const side = (t, cls) => {
-    const inner = `${crest(t.logo, t.name, 40)}<span>${esc(teamName(t))}</span>`;
+    const inner = `${t.solo && !t.logo && t.flag ? `<span class="crest" style="--s:40px">${bigFlag(t.flag, 40)}</span>` : crest(t.logo, t.name, 40)}<span>${t.solo ? flag(t.flag) + ' ' : ''}${esc(teamName(t))}</span>`;
     return t.club ? `<a class="side ${cls} saudi" href="#/club/${t.club}">${inner}</a>` : `<div class="side ${cls}">${inner}</div>`;
   };
   return `<div class="mrow">
@@ -129,7 +132,7 @@ function mapsStrip(m) {
 }
 function hero(m) {
   const upcoming = m.status === 'upcoming';
-  const t = (x, ring) => `<div class="team">${crest(x.logo, x.name, 140, ring)}<span>${esc(teamName(x))}${S.lang === 'ar' && x.ar ? `<small>${esc(x.name)}</small>` : ''}</span></div>`;
+  const t = (x, ring) => `<div class="team">${x.solo && !x.logo && x.flag ? `<span class="crest" style="--s:140px">${bigFlag(x.flag, 130)}</span>` : crest(x.logo, x.name, 140, ring)}<span>${esc(teamName(x))}${S.lang === 'ar' && x.ar ? `<small>${esc(x.name)}</small>` : ''}</span></div>`;
   const sa = m.a.score ?? 0, sb = m.b.score ?? 0;
   const mid = upcoming
     ? `<div class="big" style="font-size:72px;letter-spacing:-1px">${hhmm(m.at)}</div><div class="stage">${relDay(m.at)}</div>`
@@ -315,41 +318,68 @@ PAGES.tournament = async id => {
 };
 PAGES.tournament.live = true;
 
+const CSTATE = { active: ['شغال', 'Active'], unknown: ['غير معروف', 'Unknown'], inactive: ['متوقف', 'Inactive'] };
 PAGES.clubs = async () => {
   const { clubs } = await api('/api/clubs');
-  const q = (S.cq || '').toLowerCase();
-  const list = clubs.filter(c => !q || c.name.toLowerCase().includes(q) || (c.ar || '').includes(q));
-  const card = clubCard;
-  const tiers = [[1, 'أندية النخبة', 'Flagship clubs'], [2, 'أندية محترفة', 'Pro clubs'], [3, 'أندية أخرى', 'Other clubs']];
+  S.clubsCache = { clubs };
+  const q = (S.cq || '').toLowerCase(), st = S.cst || 'all';
+  const list = clubs.filter(c => (!q || c.name.toLowerCase().includes(q) || (c.ar || '').includes(q)) && (st === 'all' || (st === 'live' ? c.live : c.state === st)));
+  const n = k => clubs.filter(c => (k === 'live' ? c.live : c.state === k)).length;
   return `<div class="page-head"><div><h1>${L('الأندية السعودية', 'Saudi clubs')}</h1><div class="sub">${clubs.length} ${L('نادٍ', 'clubs')}</div></div>
       <input style="max-width:280px" id="cq" type="search" value="${esc(S.cq || '')}" placeholder="${L('ابحث عن نادٍ', 'Find a club')}"></div>
-    ${tiers.map(([n, a, e]) => { const l = list.filter(c => c.tier === n); return l.length ? `<h2>${L(a, e)}</h2><div class="rail">${l.map(card).join('')}</div>` : ''; }).join('')}${footNote()}`;
+    <div class="tabs">${[['all', 'الكل', 'All', clubs.length], ['live', 'يلعب الآن', 'Playing now', n('live')], ['active', 'شغال', 'Active', n('active')], ['unknown', 'غير معروف', 'Unknown', n('unknown')], ['inactive', 'متوقف', 'Inactive', n('inactive')]]
+      .map(([k, a, e, c]) => `<button class="tab ${st === k ? 'on' : ''}" data-act="cst" data-v="${k}">${L(a, e)} <span class="num" style="opacity:.6">${c}</span></button>`).join('')}</div>
+    ${list.length ? `<div class="rail">${list.map(clubCard).join('')}</div>` : empty(L('لا توجد أندية هنا', 'No clubs here'))}${footNote()}`;
 };
+function clubCard(c) {
+  const stt = c.live ? pill('live') : `<span class="cstate ${c.state}">${esc(L(...(CSTATE[c.state] || CSTATE.unknown)))}</span>`;
+  return `<a class="card ccard" href="#/club/${c.id}">${crest(c.logo, c.name, 84)}<h3>${esc(S.lang === 'ar' && c.ar ? c.ar : c.name)}</h3>${stt}</a>`;
+}
 
 PAGES.club = async id => {
   const { club: c, players, matches, tournaments, achievements } = await api('/api/clubs/' + id);
-  const tab = S.ctab || 'matches';
+  const tab = S.ctab || 'players';
   const live = matches.filter(m => m.status === 'live'), up = matches.filter(m => m.status === 'upcoming').reverse(), done = matches.filter(m => m.status === 'done');
-  const byGame = players.reduce((a, p) => ((a[p.game || 'other'] ||= []).push(p), a), {});
+  const titles = achievements.filter(a => /^1/.test(a.placement));
+  const games = [...new Set(players.map(p => p.game).filter(Boolean))];
+  const pg = S.cpg || '', pn = S.cpn || 'all';
+  const plist = players.filter(p => (!pg || p.game === pg) && (pn === 'all' || (pn === 'sa' ? p.nationality === 'SA' : p.nationality !== 'SA')));
+  const socials = l => parseLinks(l).map(u => `<a class="soc" href="${esc(u)}" target="_blank" rel="noopener" aria-label="${esc(host(u))}">${socIcon(u)}</a>`).join('');
+  const pcard = p => `<a class="pcard" href="#/player/${p.id}"><div class="ph">${p.photo ? `<img src="${esc(proxied(p.photo))}" alt="" loading="lazy">` : `<span class="noph">${crest(c.logo, c.name, 64)}</span>`}</div>
+    <div class="pb"><div class="row" style="gap:8px">${flag(p.nationality)}<b>${esc(p.handle)}</b></div><small>${esc([p.name, S.games[p.game]?.short].filter(Boolean).join(' · '))}</small><div class="socs">${socials(p.links)}</div></div></a>`;
+  const tsec = (title, list) => list.length ? `<h2>${title}</h2><div class="card">${list.map(t => `<a class="prow" href="#/tournament/${t.id}">${logo(t.logo, t.name, 44)}<div class="who"><b>${esc(t.name)}</b><span class="muted num" style="font-size:13px">${range(t.start_date, t.end_date)}${t.prize ? ` · ${esc(t.prize)}` : ''}</span></div>${game(t.game)}${t.placement ? `<span class="pill ${parseInt(t.placement) <= 3 ? 'gold' : 'upcoming'} num">#${esc(t.placement)}</span>` : ''}</a>`).join('')}</div>` : '';
   const body = {
+    players: `<div class="filters"><select id="cpn"><option value="all">${L('كل اللاعبين', 'All players')}</option><option value="sa" ${pn === 'sa' ? 'selected' : ''}>${L('السعوديون', 'Saudi')}</option><option value="int" ${pn === 'int' ? 'selected' : ''}>${L('غير السعوديين', 'Non-Saudi')}</option></select>
+      <select id="cpg"><option value="">${L('كل الألعاب', 'All games')}</option>${games.map(g => `<option value="${g}" ${g === pg ? 'selected' : ''}>${esc(S.games[g]?.[S.lang === 'ar' ? 'ar' : 'name'] || g)}</option>`).join('')}</select></div>
+      ${plist.length ? `<div class="pgrid">${plist.map(pcard).join('')}</div>` : empty(L('لا يوجد لاعبون', 'No players'))}`,
     matches: [live.length && `<h2>${L('مباشر الآن', 'Live now')}</h2><div class="heroes">${live.map(hero).join('')}</div>`,
       `<h2>${L('القادمة', 'Upcoming')}</h2>` + (up.length ? `<div class="card mlist">${up.map(m => matchRow(m, { showDay: true })).join('')}</div>` : empty(L('لا توجد مباريات قادمة', 'No upcoming matches'))),
-      `<h2>${L('آخر النتائج', 'Recent results')}</h2>` + (done.length ? `<div class="card mlist">${done.slice(0, 30).map(m => matchRow(m, { showDay: true })).join('')}</div>` : empty(L('لا توجد نتائج حديثة', 'No recent results')))].filter(Boolean).join(''),
-    players: players.length ? Object.entries(byGame).map(([g, ps]) => `<h2>${game(g) || L('أخرى', 'Other')}</h2><div class="card">${ps.map(playerRow).join('')}</div>`).join('') : empty(L('لم تتم إضافة لاعبين بعد', 'No players added yet')),
-    tournaments: tournaments.length ? `<div class="card">${tournaments.map(t => `<a class="prow" href="#/tournament/${t.id}">${logo(t.logo, t.name, 40)}<div class="who"><b>${esc(t.name)}</b><span class="muted num" style="font-size:13px">${range(t.start_date, t.end_date)}</span></div>${game(t.game)}${t.placement ? `<span class="pill gold num">#${esc(t.placement)}</span>` : pill(t.status, TSTATUS)}</a>`).join('')}</div>` : empty(L('لا توجد بطولات مسجلة', 'No tournaments recorded')),
-    achievements: achievements.length ? `<div class="card">${achievements.map(achRow).join('')}</div>` : empty(L('لا توجد إنجازات مسجلة بعد', 'No achievements recorded yet')),
+      `<h2>${L('المنتهية', 'Results')}</h2>` + (done.length ? `<div class="card mlist">${done.slice(0, 40).map(m => matchRow(m, { showDay: true })).join('')}</div>` : empty(L('لا توجد نتائج', 'No results')))].filter(Boolean).join(''),
+    tournaments: (tsec(L('الجارية', 'Ongoing'), tournaments.filter(t => t.status === 'live')) + tsec(L('القادمة', 'Upcoming'), tournaments.filter(t => t.status === 'upcoming')) + tsec(L('المنتهية', 'Finished'), tournaments.filter(t => t.status === 'done'))) || empty(L('لا توجد بطولات مسجلة', 'No tournaments recorded')),
+    cabinet: achievements.length ? `<div class="cabinet">${(S.callT ? achievements : achievements.slice(0, 8)).map(a => { const n = parseInt(a.placement, 10);
+        return `<a class="trophy p${n <= 3 ? n : 'x'}" href="${a.tournament_id ? `#/tournament/${a.tournament_id}` : '#/achievements'}">${a.t_logo ? logo(a.t_logo, a.title, 54) : trophyIcon(n)}<b>${esc(L(['', 'المركز الأول', 'المركز الثاني', 'المركز الثالث', 'المركز الرابع'][n] || a.placement, '#' + a.placement))}</b><span>${esc(a.title)}</span><small class="num">${shortDate(a.date)}${a.prize ? ` · ${esc(a.prize)}` : ''}</small></a>`; }).join('')}</div>
+      ${achievements.length > 8 && !S.callT ? `<div style="text-align:center;margin-top:16px"><button class="btn ghost" data-act="callT">${L('عرض كل الألقاب', 'Show all')} (${achievements.length})</button></div>` : ''}` : empty(L('لا توجد ألقاب مسجلة بعد', 'No titles recorded yet')),
   };
-  return `<div class="chead">${crest(c.logo, c.name, 112)}<div style="flex:1;min-width:220px"><h1>${esc(S.lang === 'ar' && c.ar ? c.ar : c.name)}</h1>
-      ${c.ar && S.lang === 'ar' ? `<div class="muted">${esc(c.name)}</div>` : ''}<div class="links" style="margin-top:10px">${c.links.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(new URL(u).hostname.replace('www.', ''))}</a>`).join('')}</div></div>
-      <div class="row">${canEdit() ? `<button class="btn ghost small" data-act="edit" data-kind="clubs" data-id="${c.id}">✎ ${L('تعديل', 'Edit')}</button>` : ''}</div></div>
-    <div class="kpis"><div class="card kpi"><b>${achievements.filter(a => /^1/.test(a.placement)).length}</b><span>${L('ألقاب', 'Titles')}</span></div>
-      <div class="card kpi"><b>${achievements.length}</b><span>${L('إنجازات (أفضل 4)', 'Top-4 finishes')}</span></div>
-      <div class="card kpi"><b>${players.length}</b><span>${L('لاعب', 'Players')}</span></div><div class="card kpi"><b>${Object.keys(byGame).length}</b><span>${L('ألعاب', 'Games')}</span></div></div>
-    <div class="tabs">${[['matches', 'المباريات', 'Matches'], ['players', 'اللاعبون', 'Players'], ['tournaments', 'البطولات', 'Tournaments'], ['achievements', 'الإنجازات', 'Achievements']]
+  const stt = live.length ? pill('live') : `<span class="cstate ${c.status && c.status !== 'auto' ? c.status : up.length || done.length ? 'active' : 'unknown'}">${esc(L(...(CSTATE[c.status && c.status !== 'auto' ? c.status : up.length || done.length ? 'active' : 'unknown'])))}</span>`;
+  return `<section class="cover">${RAYS}<div class="cover-in">${crest(c.logo, c.name, 140)}<div style="flex:1;min-width:240px"><h1>${esc(S.lang === 'ar' && c.ar ? c.ar : c.name)}</h1><div class="row wrap" style="gap:10px;margin-top:6px">${S.lang === 'ar' && c.ar ? `<span class="muted">${esc(c.name)}</span>` : ''}${stt}</div></div>
+      <div class="row wrap" style="gap:8px">${c.links.slice(0, 6).map(u => `<a class="soc big" href="${esc(u)}" target="_blank" rel="noopener" aria-label="${esc(host(u))}">${socIcon(u)}</a>`).join('')}${canEdit() ? `<button class="btn ghost small" data-act="edit" data-kind="clubs" data-id="${c.id}">✎ ${L('تعديل', 'Edit')}</button>` : ''}</div></div></section>
+    <div class="kpis"><div class="card kpi"><b>${titles.length}</b><span>${L('ألقاب', 'Titles')}</span></div><div class="card kpi"><b>${live.length + up.length}</b><span>${L('مباريات قادمة ومباشرة', 'Live & upcoming')}</span></div>
+      <div class="card kpi"><b>${tournaments.filter(t => t.status !== 'done').length}</b><span>${L('بطولات جارية وقادمة', 'Ongoing & upcoming events')}</span></div><div class="card kpi"><b>${players.length}</b><span>${L('لاعب', 'Players')}</span></div></div>
+    <div class="tabs">${[['players', 'اللاعبون', 'Players'], ['matches', 'المباريات', 'Matches'], ['tournaments', 'البطولات', 'Tournaments'], ['cabinet', 'خزانة الألقاب', 'Trophy cabinet']]
       .map(([k, a, e]) => `<button class="tab ${tab === k ? 'on' : ''}" data-act="ctab" data-v="${k}">${L(a, e)}</button>`).join('')}</div>
     ${body[tab]}${footNote()}`;
 };
 PAGES.club.live = true;
+const parseLinks = l => { try { return Array.isArray(l) ? l : JSON.parse(l || '[]'); } catch { return []; } };
+const host = u => { try { return new URL(u).hostname.replace('www.', ''); } catch { return ''; } };
+function socIcon(u) {
+  const h = host(u);
+  const P = { 'x.com': 'M4 4l16 16M20 4L4 20', 'twitter.com': 'M4 4l16 16M20 4L4 20', 'instagram.com': 'M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zm5 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm5.5-1.5h.01',
+    'twitch.tv': 'M4 3h16v11l-5 5h-4l-3 3H6v-3H4zm6 4v5m5-5v5', 'youtube.com': 'M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zm7 1v6l5-3z', 'tiktok.com': 'M14 3v11a4 4 0 1 1-4-4m4-7c0 3 2 5 5 5', 'liquipedia.net': 'M5 4h4v12h8v4H5z', 'kick.com': 'M5 4h4v5l4-5h5l-5 7 5 9h-5l-4-6v6H5z' };
+  const d = Object.entries(P).find(([k]) => h.endsWith(k))?.[1] || 'M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1m2 5a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1';
+  return `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+}
+const trophyIcon = n => `<svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="${['', '#f5b83d', '#c9cde0', '#e09a5c'][n] || '#8f85c9'}" stroke-width="1.6" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg>`;
 
 function playerRow(p) {
   return `<a class="prow" href="#/player/${p.id}">${avatar(p, 48)}<div class="who"><b>${flag(p.nationality)} ${esc(p.handle)}</b><span class="muted" style="font-size:13px">${esc([S.lang === 'ar' && p.ar ? p.ar : p.name, p.role].filter(Boolean).join(' · '))}</span></div>
@@ -365,14 +395,23 @@ function achRow(a) {
 
 PAGES.players = async () => {
   const { players } = await api('/api/players');
-  const q = (S.pq || '').toLowerCase(), g = S.pg || '', onlySa = S.psa !== '0';
-  const list = players.filter(p => (!q || `${p.handle} ${p.name} ${p.ar} ${p.club_name}`.toLowerCase().includes(q)) && (!g || p.game === g) && (!onlySa || p.nationality === 'SA'));
-  const games = [...new Set(players.map(p => p.game).filter(Boolean))];
-  return `<div class="page-head"><div><h1>${L('اللاعبون', 'Players')}</h1><div class="sub">${list.length} ${L('لاعب', 'players')}</div></div>
-    <div class="row wrap"><input id="pq" type="search" style="width:220px" value="${esc(S.pq || '')}" placeholder="${L('ابحث عن لاعب', 'Find a player')}">
-    <select id="pg" style="width:180px"><option value="">${L('كل الألعاب', 'All games')}</option>${games.map(x => `<option value="${x}" ${x === g ? 'selected' : ''}>${esc(S.games[x]?.[S.lang === 'ar' ? 'ar' : 'name'] || x)}</option>`).join('')}</select>
-    <select id="psa" style="width:170px"><option value="1">${L('السعوديون فقط', 'Saudi players')}</option><option value="0" ${onlySa ? '' : 'selected'}>${L('كل لاعبي الأندية', 'All club players')}</option></select></div></div>
-    ${list.length ? `<div class="card">${list.slice(0, 400).map(playerRow).join('')}</div>` : empty(L('لا يوجد لاعبون مطابقون', 'No matching players'))}${footNote()}`;
+  const q = (S.pq || '').toLowerCase(), g = S.pg || '', nat = S.pnat || 'sa', club = S.pclub || '';
+  const inClub = players.filter(p => !club || p.club_id === club);
+  const list = inClub.filter(p => (!q || `${p.handle} ${p.name} ${p.ar} ${p.club_name}`.toLowerCase().includes(q)) && (!g || p.game === g) && (nat === 'all' || (nat === 'sa' ? p.nationality === 'SA' : p.nationality !== 'SA')));
+  const clubs = [...new Map(players.filter(p => p.club_id).map(p => [p.club_id, { id: p.club_id, name: S.lang === 'ar' && p.club_ar ? p.club_ar : p.club_name }])).values()].sort((a, b) => a.name.localeCompare(b.name));
+  const games = [...new Set(inClub.map(p => p.game).filter(Boolean))];
+  const stars = list.filter(p => p.photo).slice(0, 3);
+  const row = p => `<a class="plrow" href="#/player/${p.id}">${avatar(p, 56)}<div class="who"><div class="row" style="gap:8px">${flag(p.nationality)}<b>${esc(p.handle)}</b></div><small>${esc(p.name || '')}</small></div>
+    <span class="clubcell">${p.club_id ? `${logo(p.club_logo, p.club_name, 30)}<span>${esc(S.lang === 'ar' && p.club_ar ? p.club_ar : p.club_name)}</span>` : ''}</span>
+    <span class="gamecell">${esc(S.games[p.game]?.short || '')}</span><span class="socs">${parseLinks(p.links).filter(u => !host(u).includes('liquipedia')).slice(0, 3).map(u => `<span class="soc">${socIcon(u)}</span>`).join('')}</span></a>`;
+  return `<div class="page-head"><div><h1>${L('اللاعبون', 'Players')}</h1><div class="sub">${list.length} ${L('لاعب', 'players')}</div></div><input id="pq" type="search" style="max-width:280px" value="${esc(S.pq || '')}" placeholder="${L('ابحث عن لاعب', 'Find a player')}"></div>
+    ${stars.length ? `<div class="stars">${stars.map(p => `<a class="star" href="#/player/${p.id}"><img src="${esc(proxied(p.photo))}" alt="" loading="lazy"><div class="cap"><div class="row" style="gap:10px">${flag(p.nationality)}<b>${esc(p.handle)}</b><span style="margin-inline-start:auto">${logo(p.club_logo, p.club_name, 32)}</span></div><small>${esc(S.games[p.game]?.[S.lang === 'ar' ? 'ar' : 'name'] || '')}</small></div></a>`).join('')}</div>` : ''}
+    <div class="filters">
+      <select id="pnat"><option value="sa" ${nat === 'sa' ? 'selected' : ''}>${L('اللاعبون السعوديون', 'Saudi players')}</option><option value="int" ${nat === 'int' ? 'selected' : ''}>${L('اللاعبون غير السعوديين', 'Non-Saudi players')}</option><option value="all" ${nat === 'all' ? 'selected' : ''}>${L('كل لاعبي الأندية', 'All club players')}</option></select>
+      <select id="pclub"><option value="">${L('كل الأندية', 'All clubs')}</option>${clubs.map(c => `<option value="${c.id}" ${c.id === club ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+      <select id="pg"><option value="">${L('كل الألعاب', 'All games')}</option>${games.map(x => `<option value="${x}" ${x === g ? 'selected' : ''}>${esc(S.games[x]?.[S.lang === 'ar' ? 'ar' : 'name'] || x)}</option>`).join('')}</select>
+    </div>
+    ${list.length ? `<div class="card plist">${list.slice(0, 400).map(row).join('')}</div>` : empty(L('لا يوجد لاعبون مطابقون', 'No matching players'))}${footNote()}`;
 };
 
 PAGES.player = async id => {
@@ -385,18 +424,91 @@ PAGES.player = async id => {
     <h2>${L('مباريات الفريق', 'Team matches')}</h2>${matches.length ? `<div class="card mlist">${matches.map(m => matchRow(m, { showDay: true })).join('')}</div>` : empty(L('لا توجد مباريات حديثة', 'No recent matches'))}${footNote()}`;
 };
 
+const MEDAL = { 1: ['المركز الأول', '1st', '#f5b83d'], 2: ['المركز الثاني', '2nd', '#c9cde0'], 3: ['المركز الثالث', '3rd', '#e09a5c'], 4: ['المركز الرابع', '4th', '#8f85c9'] };
+function rosterDots(a, size = 36) {
+  return `<div class="dots-row">${(a.roster || []).slice(0, 5).map(r => r.photo ? `<img class="pphoto" style="--s:${size}px" src="${esc(proxied(r.photo))}" alt="${esc(r.handle)}" title="${esc(r.handle)}" loading="lazy" data-init="${esc(r.handle.slice(0, 2))}">` : `<span class="pphoto ph" style="--s:${size}px" title="${esc(r.handle)}">${esc(r.handle.slice(0, 2).toUpperCase())}</span>`).join('')}</div>`;
+}
+function achCard(a, i) {
+  const n = parseInt(a.placement, 10), md = MEDAL[n] || ['#' + a.placement, '#' + a.placement, '#8f85c9'];
+  return `<a class="acard" style="--mc:${md[2]};animation-delay:${Math.min(i, 12) * 40}ms" href="${a.tournament_id ? `#/tournament/${a.tournament_id}` : '#/achievements'}">
+    <span class="bgnum num">${esc(String(n || ''))}</span>
+    <div class="row between"><span class="tlogo">${a.t_logo ? logo(a.t_logo, a.title, 56) : trophyIcon(n)}</span><span class="medal-pill">${trophyIcon(n).replace('width="48" height="48"', 'width="16" height="16"')} ${esc(L(md[0], md[1]))}</span></div>
+    <h3>${esc(a.title)}</h3><small>${game(a.game)} <span class="num">${shortDate(a.date)}</span>${a.prize ? ` · <span class="num">${esc(a.prize)}</span>` : ''}</small>
+    <div class="afoot">${a.club_id ? `<span class="row" style="gap:10px">${logo(a.club_logo, a.club_name, 40)}<b>${esc(S.lang === 'ar' && a.club_ar ? a.club_ar : a.club_name)}</b></span>` : `<b>${esc(a.player_handle || '')}</b>`}${rosterDots(a)}</div></a>`;
+}
 PAGES.achievements = async () => {
-  const year = S.ay || String(new Date().getFullYear());
+  const year = S.ay || String(new Date().getFullYear()), view = S.aview || 'cards';
   const { achievements } = await api('/api/achievements?year=' + year);
-  const titles = achievements.filter(a => /^1/.test(a.placement));
   const years = Array.from({ length: 4 }, (_, i) => String(new Date().getFullYear() - i));
-  return `<div class="page-head"><div><h1>${L('سجل الإنجازات', 'Achievements')}</h1><div class="sub">${L('مراكز أولى حتى رابعة للأندية واللاعبين السعوديين', 'Top-4 finishes by Saudi clubs and players')}</div></div></div>
-    <div class="tabs">${years.map(y => `<button class="tab ${y === year ? 'on' : ''}" data-act="ay" data-v="${y}"><span class="num">${y}</span></button>`).join('')}
-      ${canEdit() ? `<button class="tab" data-act="edit" data-kind="achievements">＋ ${L('إضافة إنجاز', 'Add achievement')}</button>` : ''}</div>
-    <div class="kpis"><div class="card kpi"><b>${titles.length}</b><span>${L('لقب', 'Titles')}</span></div><div class="card kpi"><b>${achievements.filter(a => /^2/.test(a.placement)).length}</b><span>${L('وصافة', 'Runner-up')}</span></div>
-      <div class="card kpi"><b>${achievements.filter(a => /^3/.test(a.placement)).length}</b><span>${L('مركز ثالث', 'Third place')}</span></div><div class="card kpi"><b>${new Set(achievements.map(a => a.club_id).filter(Boolean)).size}</b><span>${L('نادٍ حقق إنجازًا', 'Clubs on the podium')}</span></div></div>
-    ${achievements.length ? `<div class="card">${achievements.map(achRow).join('')}</div>` : empty(L('لا توجد إنجازات مسجلة لهذا العام', 'No achievements recorded for this year'))}${footNote()}`;
+  const cnt = p => achievements.filter(a => parseInt(a.placement, 10) === p).length;
+  const timeline = `<div class="tline">${achievements.map((a, i) => { const n = parseInt(a.placement, 10), md = MEDAL[n] || ['', '', '#8f85c9'];
+    return `<div class="tl-row" style="--mc:${md[2]}"><div class="tl-date num">${shortDate(a.date)}</div><div class="tl-dot"><i></i></div>
+      <a class="tl-card" href="${a.tournament_id ? `#/tournament/${a.tournament_id}` : '#/achievements'}">${logo(a.club_logo, a.club_name, 52)}<div style="flex:1;min-width:0"><small style="color:var(--mc);font-weight:700">${esc(L(md[0] || '#' + a.placement, md[1] || '#' + a.placement))} · ${esc(S.games[a.game]?.short || '')}</small><b>${esc(a.title)}</b></div>${rosterDots(a, 38)}${a.t_logo ? logo(a.t_logo, a.title, 48) : ''}</a></div>`; }).join('')}</div>`;
+  return `<div class="page-head"><div><h1>${L('سجل الإنجازات', 'Achievements')}</h1><div class="sub">${L('كل لقب ومنصة تتويج لنادٍ أو لاعب سعودي', 'Every title and podium by Saudi clubs and players')}</div></div>
+      <div class="row wrap"><div class="seg">${years.map(y => `<button class="${y === year ? 'on' : ''}" data-act="ay" data-v="${y}"><span class="num">${y}</span></button>`).join('')}</div>
+      <div class="seg">${[['cards', 'بطاقات', 'Cards'], ['timeline', 'خط زمني', 'Timeline']].map(([k, a, e]) => `<button class="${view === k ? 'on' : ''}" data-act="aview" data-v="${k}">${L(a, e)}</button>`).join('')}</div>
+      ${canEdit() ? `<button class="btn ghost small" data-act="edit" data-kind="achievements">＋ ${L('إضافة', 'Add')}</button>` : ''}</div></div>
+    <div class="kpis"><div class="card kpi" style="--c:#f5b83d"><b style="color:#f5b83d">${cnt(1)}</b><span>${L('ألقاب', 'Titles')}</span></div><div class="card kpi"><b style="color:#c9cde0">${cnt(2)}</b><span>${L('وصافة', 'Runner-up')}</span></div>
+      <div class="card kpi"><b style="color:#e09a5c">${cnt(3)}</b><span>${L('مركز ثالث', 'Third')}</span></div><div class="card kpi"><b style="color:var(--mint)">${new Set(achievements.map(a => a.club_id).filter(Boolean)).size}</b><span>${L('نادٍ على المنصة', 'Clubs on the podium')}</span></div></div>
+    ${!achievements.length ? empty(L('لا توجد إنجازات مسجلة لهذا العام', 'No achievements recorded for this year')) : view === 'timeline' ? timeline : `<div class="agrid">${achievements.map(achCard).join('')}</div>`}${footNote()}`;
 };
+
+// ---------------------------------------------------------------- office screen (TV at the HQ)
+const OFF = { data: null, slide: 0, t0: 0 };
+function officeSlides(d) {
+  const fresh = d.titles.filter(a => Date.now() - Date.parse(a.date + 'T23:59:00+03:00') < 3 * 864e5);
+  const slides = [{ k: 'main', ms: 25000 }];
+  if (d.recent.length) slides.push({ k: 'results', ms: 15000 });
+  for (const a of fresh.slice(0, 2)) slides.push({ k: 'congrats', a, ms: 12000 });
+  return slides;
+}
+function officeSide(x, size) {
+  if (x.solo && !x.logo && x.flag) return bigFlag(x.flag, size);
+  return x.logo ? `<img class="ologo" style="height:${size}px" src="${esc(proxied(x.logo))}" alt="">` : `<span class="ophl" style="--s:${size}px">${esc((x.name || '?').slice(0, 2).toUpperCase())}</span>`;
+}
+function officeMain(d) {
+  const m = d.live[0] || d.upcoming[0];
+  const others = d.live.slice(1, 3);
+  const mainCard = !m ? `<div class="ohero center"><div style="font-size:44px;font-weight:800">${L('لا توجد مباريات مباشرة الآن', 'No live matches right now')}</div></div>` : `<div class="ohero">${RAYS}
+    <div class="row between" style="position:relative"><span class="obadge ${m.status === 'live' ? 'live' : ''}">${m.status === 'live' ? '● ' + L('مباشر', 'LIVE') : L('المباراة القادمة', 'NEXT')}</span><span class="ometa">${esc([m.tournament?.name, m.stage, S.games[m.game]?.name].filter(Boolean).join(' · '))}</span></div>
+    <div class="ovs"><div class="oteam">${officeSide(m.a, 220)}<b>${esc(teamName(m.a))}</b></div>
+      <div class="oscore num">${m.status === 'upcoming' ? `<span style="font-size:140px">${hhmm(m.at)}</span>` : `<span class="${(m.a.score ?? 0) < (m.b.score ?? 0) ? 'lose' : ''}">${m.a.score ?? 0}</span><i>:</i><span class="${(m.b.score ?? 0) < (m.a.score ?? 0) ? 'lose' : ''}">${m.b.score ?? 0}</span>`}</div>
+      <div class="oteam">${officeSide(m.b, 220)}<b>${esc(teamName(m.b))}</b></div></div>
+    ${(m.maps || []).filter(x => x.map).length ? `<div class="omaps">${m.maps.filter(x => x.map).slice(0, 5).map((x, i, arr) => `<div class="${m.status === 'live' && !x.winner && i === arr.length - 1 ? 'now' : ''}"><small>${esc(x.map)}</small><b class="num">${x.a ?? '–'} – ${x.b ?? '–'}</b></div>`).join('')}</div>` : ''}</div>`;
+  const ups = d.upcoming.filter(x => x !== m).slice(0, 5);
+  return `<div class="ogrid">${mainCard}<div class="ocol">
+    ${others.length ? `<div class="obox"><h3>${L('مباشر أيضًا', 'Also live')}</h3>${others.map(x => `<div class="olive"><span>${officeSide(x.a, 56)}</span><b class="num">${x.a.score ?? 0} : ${x.b.score ?? 0}</b><span>${officeSide(x.b, 56)}</span></div><small>${esc(teamName(x.a))} × ${esc(teamName(x.b))}</small>`).join('')}</div>` : ''}
+    <div class="obox grow"><h3>${L('القادمة', 'Coming up')}</h3>${ups.map(x => `<div class="oup"><b class="num">${dayKey(x.at) === dayKey(Date.now()) ? hhmm(x.at) : relDay(x.at)}</b><span class="ol">${officeSide(x.a.club ? x.a : x.b, 40)}</span><div><b>${esc(teamName(x.a))} × ${esc(teamName(x.b))}</b><small>${esc([S.games[x.game]?.short, x.tournament?.name].filter(Boolean).join(' · '))}</small></div></div>`).join('') || `<div class="muted">${L('لا توجد مباريات مجدولة', 'Nothing scheduled')}</div>`}</div></div></div>`;
+}
+function officeResults(d) {
+  return `<div class="oresults"><h2>${L('آخر النتائج', 'Latest results')}</h2><div class="orgrid">${d.recent.slice(0, 8).map(m => { const win = (m.a.score ?? 0) > (m.b.score ?? 0) ? 'a' : (m.b.score ?? 0) > (m.a.score ?? 0) ? 'b' : '';
+    return `<div class="orcard"><div class="row between"><span class="tl">${m.tournament?.logo ? `<img src="${esc(proxied(m.tournament.logo))}" alt="" style="height:34px">` : ''}${esc(m.tournament?.name || '')}</span><small>${esc(S.games[m.game]?.short || '')} · ${relDay(m.at)}</small></div>
+      <div class="orvs"><div class="${win === 'b' ? 'dim' : ''}">${officeSide(m.a, 84)}<b>${esc(teamName(m.a))}</b></div><span class="num"><span class="${win === 'b' ? 'dim' : ''}">${m.a.score ?? '–'}</span> : <span class="${win === 'a' ? 'dim' : ''}">${m.b.score ?? '–'}</span></span><div class="${win === 'a' ? 'dim' : ''}">${officeSide(m.b, 84)}<b>${esc(teamName(m.b))}</b></div></div></div>`; }).join('')}</div></div>`;
+}
+function officeCongrats(a) {
+  return `<div class="ocongrats">${RAYS}<div class="confetti">${Array.from({ length: 40 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 7) * .35}s;--c:${['#f5b83d', '#18d2a0', '#8b3dff', '#ffffff'][i % 4]}"></i>`).join('')}</div>
+    <div class="oc-in"><div class="oc-top">${a.t_logo ? `<img src="${esc(proxied(a.t_logo))}" alt="" style="height:110px">` : trophyIcon(1).replace('width="48" height="48"', 'width="110" height="110"')}${a.game && a.game !== 'other' ? `<span class="oc-game">${esc(S.games[a.game]?.name || '')}</span>` : ''}</div>
+      <div class="oc-kicker">${L('مبروك!', 'Congratulations!')} · ${esc(L((MEDAL[parseInt(a.placement, 10)] || ['المركز ' + a.placement])[0], (MEDAL[parseInt(a.placement, 10)] || [, '#' + a.placement])[1]))}</div>
+      <div class="oc-title">${esc(a.title)}</div>
+      <div class="oc-team">${a.club_logo ? `<img src="${esc(proxied(a.club_logo))}" alt="" style="height:150px">` : ''}<b>${esc(S.lang === 'ar' && a.club_ar ? a.club_ar : a.club_name || '')}</b></div>
+      ${(a.roster || []).length ? `<div class="oc-roster">${a.roster.slice(0, 6).map(r => `<div>${r.photo ? `<img src="${esc(proxied(r.photo))}" alt="">` : `<span>${esc(r.handle.slice(0, 2).toUpperCase())}</span>`}<small>${flag(r.nationality)} ${esc(r.handle)}</small></div>`).join('')}</div>` : ''}
+      ${a.prize ? `<div class="oc-prize num">${esc(a.prize)}</div>` : ''}</div></div>`;
+}
+async function renderOffice() {
+  clearTimeout(S.timer);
+  if (!OFF.data || Date.now() - OFF.t0 > 30000) { try { OFF.data = await api('/api/office'); OFF.t0 = Date.now(); } catch { } }
+  const d = OFF.data; if (!d) return;
+  const slides = officeSlides(d); OFF.slide %= slides.length;
+  const sl = slides[OFF.slide];
+  const body = sl.k === 'main' ? officeMain(d) : sl.k === 'results' ? officeResults(d) : officeCongrats(sl.a);
+  const latest = d.titles.slice(0, 4).map(a => `<span>${a.club_logo ? `<img src="${esc(proxied(a.club_logo))}" alt="" style="height:28px">` : ''}${esc(S.lang === 'ar' && a.club_ar ? a.club_ar : a.club_name || '')} · ${esc(L((MEDAL[parseInt(a.placement, 10)] || ['المركز ' + a.placement])[0], '#' + a.placement))} · ${esc(a.title)}</span>`).join('<span class="sep">|</span>');
+  app().innerHTML = `<div class="office slide-${sl.k}">
+    <header class="ohead"><div class="row" style="gap:20px"><img src="/img/sef-white.svg" alt="SEF" style="height:52px"><span class="vsep"></span><img src="/img/elv8-white.svg" alt="elv8" style="height:44px"></div>
+      <div class="oclock num">${fmt(Date.now(), { hour: '2-digit', minute: '2-digit', hour12: false })} <small>${longDay(Date.now())} · ${L('الرياض', 'Riyadh')}</small></div></header>
+    <main class="obody" key="${sl.k}">${body}</main>
+    <footer class="ofoot"><b>${L('آخر الإنجازات', 'Latest titles')}</b>${latest || ''}<span class="dots">${slides.map((_, i) => `<i class="${i === OFF.slide ? 'on' : ''}"></i>`).join('')}</span></footer></div>`;
+  S.timer = setTimeout(() => { OFF.slide++; if (location.hash.startsWith('#/office')) renderOffice(); }, sl.ms);
+}
 
 // ---------------------------------------------------------------- admin
 const PERM_PAGES = [['matches', 'المباريات', 'Matches'], ['calendar', 'التقويم', 'Calendar'], ['tournaments', 'البطولات', 'Tournaments'], ['clubs', 'الأندية', 'Clubs'], ['players', 'اللاعبون', 'Players'], ['achievements', 'الإنجازات', 'Achievements'], ['office', 'شاشة المقر', 'Office screen']];
@@ -448,7 +560,8 @@ const F = (k, ar, en, type = 'text', extra = {}) => ({ k, ar, en, type, ...extra
 const gameOpts = () => Object.values(S.games).map(g => [g.id, S.lang === 'ar' ? g.ar : g.name]);
 const FORMS = {
   clubs: () => [F('name', 'الاسم (إنجليزي)', 'Name', 'text', { req: 1 }), F('ar', 'الاسم بالعربي', 'Arabic name'), F('logo', 'رابط الشعار', 'Logo URL', 'url', { full: 1 }),
-    F('tier', 'الفئة', 'Tier', 'select', { opts: [[1, L('نخبة', 'Flagship')], [2, L('محترف', 'Pro')], [3, L('أخرى', 'Other')]] }), F('active', 'ظاهر في المنصة', 'Visible', 'select', { opts: [[1, L('نعم', 'Yes')], [0, L('لا', 'No')]] }),
+    F('status', 'حالة النادي', 'Club status', 'select', { opts: [['auto', L('تلقائي (حسب النشاط)', 'Automatic (by activity)')], ['active', L('شغال', 'Active')], ['inactive', L('متوقف', 'Inactive')], ['unknown', L('غير معروف', 'Unknown')]] }), F('active', 'ظاهر في المنصة', 'Visible', 'select', { opts: [[1, L('نعم', 'Yes')], [0, L('لا', 'No')]] }),
+    F('merge_into', 'دمج هذا النادي داخل نادٍ آخر (اختياري)', 'Merge this club into another (optional)', 'club', { full: 1 }),
     F('aliases', 'أسماء بديلة (سطر لكل اسم) — تُستخدم لمطابقة الفرق من المصادر', 'Other names (one per line) — used to match teams from sources', 'list', { full: 1 }),
     F('links', 'روابط (سطر لكل رابط)', 'Links (one per line)', 'list', { full: 1 }),
     F('ids', 'معرّفات المصادر (JSON)', 'Provider ids (JSON)', 'json', { full: 1 })],
@@ -518,6 +631,11 @@ async function openEditor(kind, id) {
     }
     if (fd.get('unlock')) out.locked = false;
     try {
+      if (kind === 'clubs' && out.merge_into && id) {
+        if (!confirm(L('سيتم نقل كل لاعبي ومباريات هذا النادي إلى النادي المختار وحذفه. متأكد؟', 'All players and matches move to the chosen club and this one is removed. Continue?'))) return;
+        await api(`/api/admin/clubs/${id}/merge`, { body: { into: out.merge_into } }); lookups = null; d.remove(); toast(L('تم الدمج', 'Merged')); location.hash = '#/club/' + out.merge_into; return;
+      }
+      delete out.merge_into;
       await api(`/api/admin/${kind}${id ? '/' + id : ''}`, { body: out });
       lookups = null; d.remove(); toast(L('تم الحفظ', 'Saved')); render();
     } catch (err) { const er = d.querySelector('.err'); er.hidden = false; er.textContent = errText(err); }
@@ -530,6 +648,7 @@ function openProfile() {
     <div class="row" style="gap:14px;margin:18px 0"><span class="avatar" style="width:64px;height:64px;font-size:22px">${esc(S.me.name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase())}</span><div><b style="font-size:18px">${esc(S.me.name)}</b><div class="muted" dir="ltr">${esc(S.me.email)}</div><div class="src">${esc({ admin: L('مدير المنصة', 'Admin'), editor: L('محرر', 'Editor'), viewer: L('مشاهد', 'Viewer') }[S.me.role] || S.me.role)}</div></div></div>
     <form id="pf-name" class="card pad" style="margin-bottom:14px"><b>${L('البيانات', 'Details')}</b><label style="margin-top:10px">${L('الاسم', 'Name')}<input name="name" value="${esc(S.me.name)}" required></label><label>${L('الجهة', 'Organisation')}<input name="org" value="${esc(S.me.org || '')}"></label><div class="err" hidden></div><button class="btn" type="submit">${L('حفظ', 'Save')}</button></form>
     <form id="pf-pass" class="card pad" style="margin-bottom:14px"><b>${L('تغيير كلمة المرور', 'Change password')}</b><label style="margin-top:10px">${L('الحالية', 'Current')}<input name="current" type="password" dir="ltr" required autocomplete="current-password"></label><label>${L('الجديدة (8 أحرف على الأقل)', 'New (8+ characters)')}<input name="password" type="password" dir="ltr" minlength="8" required autocomplete="new-password"></label><div class="err" hidden></div><button class="btn" type="submit">${L('تغيير', 'Change')}</button></form>
+    ${can('office') ? `<a class="btn ghost block" style="margin-bottom:12px" href="#/office" target="_blank" rel="noopener">${L('فتح شاشة المقر', 'Open office screen')} ↗</a>` : ''}
     <div class="row wrap"><button class="btn ghost" data-act="lang">${S.lang === 'ar' ? 'English' : 'العربية'}</button><button class="btn danger" data-act="logout">${L('تسجيل الخروج', 'Sign out')}</button></div></div>`;
   document.body.append(d);
   d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.remove(); });
@@ -609,6 +728,9 @@ document.addEventListener('click', async e => {
     case 'ttab': S.ttab = v; rerender(); break;
     case 'ctab': S.ctab = v; rerender(); break;
     case 'ay': S.ay = v; rerender(); break;
+    case 'aview': S.aview = v; rerender(); break;
+    case 'cst': S.cst = v; rerender(); break;
+    case 'callT': S.callT = true; rerender(); break;
     case 'day': S.calDay = v; rerender(); break;
     case 'mon': {
       if (v === '0') { S.calMonth = null; S.calDay = null; rerender(); break; }
@@ -641,7 +763,10 @@ document.addEventListener('change', async e => {
   const t = e.target;
   if (t.dataset.act === 'role') { await api(`/api/admin/users/${t.dataset.id}`, { body: { role: t.value } }); toast(L('تم تحديث الصلاحية', 'Role updated')); }
   if (t.id === 'pg') { S.pg = t.value; render(true); }
-  if (t.id === 'psa') { S.psa = t.value; render(true); }
+  if (t.id === 'pnat') { S.pnat = t.value; render(true); }
+  if (t.id === 'pclub') { S.pclub = t.value; S.pg = ''; render(true); }
+  if (t.id === 'cpg') { S.cpg = t.value; render(true); }
+  if (t.id === 'cpn') { S.cpn = t.value; render(true); }
 });
 let typing;
 document.addEventListener('input', e => {
@@ -674,6 +799,7 @@ async function render(keepScroll = false) {
   if (!S.me) { app().innerHTML = authPage(authMode); return; }
   const seq = ++renderSeq;
   const [name, ...args] = location.hash.replace(/^#\/?/, '').split('/');
+  if (name === 'office') { S.route = 'office'; if (/^\d+$/.test(args[0] || '')) OFF.slide = +args[0]; return renderOffice(); }
   const page = PAGES[name] || PAGES[''];
   if (S.route !== location.hash) { keepScroll = false; S.route = location.hash.replace(/^#\/?/, ''); }
   const y = window.scrollY;
@@ -689,7 +815,7 @@ async function render(keepScroll = false) {
   // live pages refresh every 20 s while visible
   if (page.live) S.timer = setTimeout(function tick() { if (document.hidden || document.querySelector('.drawer')) S.timer = setTimeout(tick, 5000); else render(true); }, 20000);
 }
-window.addEventListener('hashchange', () => { S.ttab = S.ctab = null; S.aq = ''; render(); });
+window.addEventListener('hashchange', () => { S.ttab = S.ctab = null; S.aq = ''; S.cpg = ''; S.cpn = 'all'; S.callT = false; render(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.me && PAGES[S.route.split('/')[0]]?.live) render(true); });
 
 async function boot() {

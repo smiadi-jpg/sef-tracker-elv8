@@ -10,11 +10,19 @@ import * as lpsnapshot from './sources/lpsnapshot.js';
 import { SEED, SEED_VERSION } from './seed.js';
 
 // Loads the first-run data once (and again only if SEED_VERSION is raised)
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
+const UPGRADES = [
+  "ALTER TABLE users ADD COLUMN perms TEXT NOT NULL DEFAULT '{}'",
+  "ALTER TABLE clubs ADD COLUMN status TEXT NOT NULL DEFAULT 'auto'",          // auto | active | inactive | unknown
+  "ALTER TABLE matches ADD COLUMN a_flag TEXT NOT NULL DEFAULT ''",
+  "ALTER TABLE matches ADD COLUMN b_flag TEXT NOT NULL DEFAULT ''",
+  "ALTER TABLE matches ADD COLUMN saudi INTEGER NOT NULL DEFAULT 0",            // a Saudi player without a club is on one side
+  "CREATE TABLE IF NOT EXISTS team_logos (k TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', logo TEXT NOT NULL)",
+];
 async function ensureSchema(env) {
   const v = await setting(env.DB, 'schema_version', 1);
   if (v >= SCHEMA_VERSION) return;
-  try { await env.DB.prepare("ALTER TABLE users ADD COLUMN perms TEXT NOT NULL DEFAULT '{}'").run(); } catch (e) { if (!/duplicate column/i.test(e.message)) throw e; }
+  for (const sql of UPGRADES) { try { await env.DB.prepare(sql).run(); } catch (e) { if (!/duplicate column|already exists/i.test(e.message)) throw e; } }
   await setSetting(env.DB, 'schema_version', SCHEMA_VERSION);
 }
 export async function ensureSeed(env) {
@@ -140,19 +148,26 @@ export async function linkClub(env, tournamentId, clubId, extra = {}) {
 }
 
 // m: {ext, tournamentId, game, at, status, a:{name,club,logo}, b:{...}, sa, sb, bestOf, stage, stream, source, url, maps}
+async function cachedLogo(env, name) {
+  const r = await env.DB.prepare('SELECT logo FROM team_logos WHERE k=?').bind(norm(name)).first();
+  return r?.logo || '';
+}
 export async function upsertMatch(env, m) {
-  const r = await env.DB.prepare(`INSERT INTO matches(id,ext,tournament_id,game,at,status,a_name,a_club,a_logo,b_name,b_club,b_logo,sa,sb,best_of,stage,stream,maps,source,source_url,updated)
-    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+  if (!m.a.logo) m.a.logo = await cachedLogo(env, m.a.name);
+  if (!m.b.logo) m.b.logo = await cachedLogo(env, m.b.name);
+  const saudi = m.a.club || m.b.club || m.a.saudi || m.b.saudi ? 1 : 0;
+  const r = await env.DB.prepare(`INSERT INTO matches(id,ext,tournament_id,game,at,status,a_name,a_club,a_logo,b_name,b_club,b_logo,sa,sb,best_of,stage,stream,maps,source,source_url,updated,a_flag,b_flag,saudi)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
     ON CONFLICT(ext) DO UPDATE SET tournament_id=COALESCE(excluded.tournament_id,tournament_id),at=excluded.at,status=excluded.status,
       a_name=excluded.a_name,a_club=COALESCE(excluded.a_club,a_club),a_logo=COALESCE(NULLIF(excluded.a_logo,''),a_logo),
       b_name=excluded.b_name,b_club=COALESCE(excluded.b_club,b_club),b_logo=COALESCE(NULLIF(excluded.b_logo,''),b_logo),
       sa=excluded.sa,sb=excluded.sb,best_of=COALESCE(excluded.best_of,best_of),stage=COALESCE(NULLIF(excluded.stage,''),stage),
       stream=COALESCE(NULLIF(excluded.stream,''),stream),maps=CASE WHEN excluded.maps='[]' THEN maps ELSE excluded.maps END,
-      source_url=excluded.source_url,updated=excluded.updated
-    WHERE locked=0 AND (status IS NOT excluded.status OR sa IS NOT excluded.sa OR sb IS NOT excluded.sb OR at IS NOT excluded.at OR tournament_id IS NOT excluded.tournament_id)`)
+      source_url=excluded.source_url,updated=excluded.updated,a_flag=excluded.a_flag,b_flag=excluded.b_flag,saudi=excluded.saudi
+    WHERE locked=0 AND (status IS NOT excluded.status OR sa IS NOT excluded.sa OR sb IS NOT excluded.sb OR at IS NOT excluded.at OR tournament_id IS NOT excluded.tournament_id OR a_logo IS NOT excluded.a_logo OR b_logo IS NOT excluded.b_logo)`)
     .bind(uid('m_'), m.ext, m.tournamentId || null, m.game || '', m.at, m.status, m.a.name, m.a.club || null, m.a.logo || '',
       m.b.name, m.b.club || null, m.b.logo || '', m.sa ?? null, m.sb ?? null, m.bestOf || null, m.stage || '', m.stream || '',
-      JSON.stringify(m.maps || []), m.source, m.url || '', nowIso()).run();
+      JSON.stringify(m.maps || []), m.source, m.url || '', nowIso(), m.a.flag || '', m.b.flag || '', saudi).run();
   if (m.tournamentId) { await linkClub(env, m.tournamentId, m.a.club); await linkClub(env, m.tournamentId, m.b.club); }
   return r.meta?.changes || 0;
 }
@@ -233,8 +248,42 @@ export async function dedupe(env) {
   return merged;
 }
 
+// Sub-teams (Falcons PH, Falcons Vega, Twisted Minds Orchid, Stallions Lyra...) belong to their parent club
+const SUB = /^(ph|mena|vega|force|lyra|orchid|fe|female|women|ladies|academy|acad|blue|black|white|green|red|gold|jr|junior|youth|x|ac|b|2|ii|mobile|pc|sea|na|eu|br|latam|apac|kr|jp|cn|id|my|th|vn|tr|ar|global|int|international)+$/;
+export async function mergeClub(env, dropId, keepId) {
+  if (!dropId || !keepId || dropId === keepId) return false;
+  const [drop, keep] = await Promise.all([dropId, keepId].map(id => env.DB.prepare('SELECT * FROM clubs WHERE id=?').bind(id).first()));
+  if (!drop || !keep) return false;
+  const aliases = [...new Set([...parseJson(keep.aliases, []), drop.name, ...parseJson(drop.aliases, [])])].filter(a => a !== keep.name).slice(0, 60);
+  const ids = parseJson(keep.ids, {});
+  for (const [k, v] of Object.entries(parseJson(drop.ids, {}))) ids[k] = [...new Set([...[].concat(ids[k] || []), ...[].concat(v)])];
+  const links = [...new Set([...parseJson(keep.links, []), ...parseJson(drop.links, [])])].slice(0, 12);
+  await env.DB.batch([
+    env.DB.prepare("UPDATE clubs SET aliases=?, ids=?, links=?, logo=CASE WHEN logo='' THEN ? ELSE logo END, updated=? WHERE id=?").bind(JSON.stringify(aliases), JSON.stringify(ids), JSON.stringify(links), drop.logo || '', nowIso(), keep.id),
+    env.DB.prepare('UPDATE players SET club_id=? WHERE club_id=?').bind(keep.id, drop.id),
+    env.DB.prepare('UPDATE matches SET a_club=? WHERE a_club=?').bind(keep.id, drop.id),
+    env.DB.prepare('UPDATE matches SET b_club=? WHERE b_club=?').bind(keep.id, drop.id),
+    env.DB.prepare('UPDATE achievements SET club_id=? WHERE club_id=?').bind(keep.id, drop.id),
+    env.DB.prepare(`INSERT INTO tournament_clubs(tournament_id,club_id,placement,prize,roster) SELECT tournament_id,?,placement,prize,roster FROM tournament_clubs WHERE club_id=?
+      ON CONFLICT DO UPDATE SET placement=CASE WHEN placement='' THEN excluded.placement ELSE placement END`).bind(keep.id, drop.id),
+    env.DB.prepare('DELETE FROM clubs WHERE id=?').bind(drop.id),
+  ]);
+  return true;
+}
+async function mergeSubTeams(env) {
+  const { results } = await env.DB.prepare('SELECT id,name,aliases,tier,source FROM clubs').all();
+  const keyed = results.map(c => ({ ...c, k: norm(c.name) })).filter(c => c.k.length >= 2).sort((a, b) => a.k.length - b.k.length || a.tier - b.tier);
+  let merged = 0; const gone = new Set();
+  for (const sub of keyed) {
+    if (gone.has(sub.id)) continue;
+    const parent = keyed.find(p => p.id !== sub.id && !gone.has(p.id) && p.k.length >= 3 && (sub.k === p.k ? (p.tier < sub.tier || (p.tier === sub.tier && p.id < sub.id)) : sub.k.startsWith(p.k) && SUB.test(sub.k.slice(p.k.length))));
+    if (parent && await mergeClub(env, sub.id, parent.id)) { gone.add(sub.id); merged++; }
+  }
+  return merged;
+}
+
 async function housekeeping(env) {
-  const merged = await dedupe(env);
+  const merged = (await dedupe(env)) + (await mergeSubTeams(env));
   // tournaments: refresh status from dates (manual ones too, unless locked)
   const { results } = await env.DB.prepare("SELECT id,start_date,end_date,status FROM tournaments WHERE locked=0 AND status!='done'").all();
   let changed = 0;

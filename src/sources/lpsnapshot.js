@@ -22,9 +22,9 @@ export async function snapshot(env, ctx) {
   const part = await asset(env, man.parts[st.part]);
   if (!part) { st.part++; st.i = 0; await setSetting(env.DB, 'lp_snap', st); return { ok: 0, message: 'missing part ' + man.parts[st.part - 1] }; }
   const active = new Set((man.active || []).map(norm));
-  const fn = { teams: t => team(env, ctx, t, active), tournaments: t => tournament(env, ctx, t), matches: m => match(env, ctx, m, man.logos || {}) }[part.kind];
+  const fn = { logos: l => logo(env, l), teams: t => team(env, ctx, t, active), tournaments: t => tournament(env, ctx, t), matches: m => match(env, ctx, m, man) }[part.kind];
   let changed = 0, n = 0;
-  const max = part.kind === 'teams' ? 12 : 25; // keeps a run well inside the free plan's limits
+  const max = part.kind === 'teams' ? 12 : part.kind === 'logos' ? 150 : 25; // keeps a run well inside the free plan's limits
   while (st.i < part.items.length && n < max) {
     changed += (await fn(part.items[st.i])) || 0;
     st.i++; n++;
@@ -33,6 +33,12 @@ export async function snapshot(env, ctx) {
   if (st.i >= part.items.length) { st.part++; st.i = 0; }
   await setSetting(env.DB, 'lp_snap', st);
   return { changed, message: `${man.generated.slice(0, 16)} · part ${st.part + 1}/${man.parts.length} (${part.kind}) · ${st.i}` };
+}
+
+// team logo cache (any team, Saudi or not); fills matches that are still missing a logo
+async function logo(env, l) {
+  await env.DB.prepare('INSERT INTO team_logos(k,name,logo) VALUES(?,?,?) ON CONFLICT(k) DO UPDATE SET name=excluded.name, logo=excluded.logo').bind(l.k, l.name || '', l.logo).run();
+  return 0;
 }
 
 // clubs: find by name/aliases, else create; take Liquipedia's logo and links; sync the active roster
@@ -113,18 +119,25 @@ async function tournament(env, ctx, t) {
   return changed;
 }
 
-async function match(env, ctx, m, logos) {
-  const [a, b] = m.opp;
-  const ca = ctx.match(a.name, { provider: 'liquipedia', id: a.name }), cb = ctx.match(b.name, { provider: 'liquipedia', id: b.name });
-  if (!ca && !cb) return 0;
+async function match(env, ctx, m, man) {
+  const logos = man.logos || {}, names = man.names || {};
+  const side = async o => {
+    if (o.solo) { // individual games: player photo, else his club's logo, else his flag
+      const p = await env.DB.prepare('SELECT p.photo, p.club_id, p.nationality, c.logo FROM players p LEFT JOIN clubs c ON c.id=p.club_id WHERE lower(p.handle)=lower(?) LIMIT 1').bind(o.name).first();
+      const flag = (o.flag || p?.nationality || '').toLowerCase();
+      return { name: o.name, club: p?.club_id || null, logo: p?.photo || p?.logo || '', flag, saudi: flag === 'sa' };
+    }
+    const club = ctx.match(o.name, { provider: 'liquipedia', id: o.name });
+    return { name: club ? club.name : names[norm(o.name)] || o.name, club: club?.id || null, logo: logos[norm(o.name)] || club?.logo || '' };
+  };
+  const [a, b] = [await side(m.opp[0]), await side(m.opp[1])];
+  if (!a.club && !b.club && !a.saudi && !b.saudi) return 0;
   const t = await env.DB.prepare('SELECT id FROM tournaments WHERE ext=?').bind(`liquipedia:${m.tournament}`).first();
   const started = Date.parse(m.date) <= Date.now();
   const status = m.finished ? 'done' : started && Date.now() - Date.parse(m.date) < 8 * 3600e3 ? 'live' : started ? 'done' : 'upcoming';
-  const teamLogo = name => logos[norm(name)] || '';
   return upsertMatch(env, {
-    ext: `liquipedia:${m.id}`, tournamentId: t?.id || null, game: byWiki(m.wiki), at: m.date, status,
-    a: { name: a.name, club: ca?.id, logo: teamLogo(a.name) }, b: { name: b.name, club: cb?.id, logo: teamLogo(b.name) },
-    sa: status === 'upcoming' ? null : a.score, sb: status === 'upcoming' ? null : b.score, bestOf: m.bestof,
+    ext: `liquipedia:${m.id}`, tournamentId: t?.id || null, game: byWiki(m.wiki), at: m.date, status, a, b,
+    sa: status === 'upcoming' ? null : m.opp[0].score, sb: status === 'upcoming' ? null : m.opp[1].score, bestOf: m.bestof,
     stage: (m.page.split('/').pop() || '').replace(/_/g, ' '), stream: m.stream || '',
     maps: (m.maps || []).map(x => ({ map: x.map, a: x.s1, b: x.s2, winner: x.winner === '1' ? 'a' : x.winner === '2' ? 'b' : '' })),
     source: 'liquipedia', url: lpUrl(m.wiki, m.page),

@@ -1,6 +1,6 @@
 // Admin & editor API. Editors manage tracking data; only admins manage members.
 import { body, fail, json, nowIso, str, url, uid, parseJson, setting, setSetting } from './util.js';
-import { runSync, sourceStatus } from './sync.js';
+import { runSync, sourceStatus, mergeClub } from './sync.js';
 import { permsOf, PAGES } from './auth.js';
 
 const audit = (env, user, action, ref = '') =>
@@ -17,6 +17,7 @@ const ENTITIES = {
     table: 'clubs', prefix: 'c_',
     fields: {
       name: v => str(v, 100, true), ar: v => str(v, 100), logo: url, tier: v => one(+v, [1, 2, 3], 3),
+      status: v => one(v, ['auto', 'active', 'inactive', 'unknown'], 'auto'),
       active: v => (v === false || v === 0 || v === '0' ? 0 : 1),
       aliases: v => JSON.stringify(list(v, 40)), links: v => JSON.stringify(list(v, 12).map(url)),
       ids: v => JSON.stringify(typeof v === 'object' && v ? v : parseJson(v, {})),
@@ -167,6 +168,12 @@ export async function handleAdmin(req, env, path, user, ctx) {
     }
   }
 
+  if ((m = path.match(/^\/api\/admin\/clubs\/([\w-]+)\/merge$/)) && req.method === 'POST') {
+    const b = await body(req, 500);
+    if (!(await mergeClub(env, m[1], str(b.into, 40, true)))) fail(404, 'not_found');
+    await audit(env, user, 'merge:club', `${m[1]}>${b.into}`);
+    return json({ ok: true });
+  }
   if ((m = path.match(/^\/api\/admin\/tournaments\/([\w-]+)\/clubs$/)) && req.method === 'POST') {
     const b = await body(req, 4000);
     const club = str(b.club_id, 40, true);

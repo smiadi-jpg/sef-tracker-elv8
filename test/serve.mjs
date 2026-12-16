@@ -18,6 +18,7 @@ ins.run('m_d2','t_demo','valorant',iso(now-1800e3),'live','Al Qadsiah','c_qad','
 ins.run('m_d3','t_demo','valorant',iso(now+2*3600e3),'upcoming','Team Vision','c_vis','AlUla Club','c_ula',null,null,3,'Lower bracket');
 ins.run('m_d4','t_demo','valorant',iso(now+26*3600e3),'upcoming','R8 Esports','c_org89','Rafha Esports','c_org90',null,null,3,'Lower bracket');
 db.exec("INSERT OR IGNORE INTO tournament_clubs(tournament_id,club_id) VALUES('t_demo','c_tw'),('t_demo','c_fal'),('t_demo','c_qad'),('t_demo','c_gk'),('t_demo','c_vis'),('t_demo','c_ula'),('t_demo','c_org89'),('t_demo','c_org90')");
+db.prepare("INSERT INTO achievements(id,club_id,title,game,placement,prize,date,source,updated) VALUES('a_demo','c_fal','Esports World Cup 2026 — Club Championship','other','1','$7,000,000',?,'manual','x')").run(new Date().toISOString().slice(0,10));
 db.prepare("INSERT INTO settings(key,value) VALUES('admin_emails',?),('setup_code',?)").run('["demo@example.com"]', '"DEMO"');
 globalThis.caches = { default: { match: async () => null, put: async () => {} } };
 const realFetch = globalThis.fetch;

@@ -55,7 +55,7 @@ async function route(req, env, ctx) {
     if (user.state !== 'active') return json({ error: 'pending_approval' }, 403);
     const perms = permsOf(user);
     const need = [['/api/overview', ['matches', 'calendar', 'office']], ['/api/matches', ['matches', 'calendar', 'office']], ['/api/tournaments', ['tournaments']],
-      ['/api/clubs', ['clubs', 'office']], ['/api/players', ['players', 'clubs']], ['/api/achievements', ['achievements', 'office']]].find(([pre]) => path.startsWith(pre));
+      ['/api/clubs', ['clubs', 'office']], ['/api/players', ['players', 'clubs']], ['/api/achievements', ['achievements', 'office']], ['/api/office', ['office']]].find(([pre]) => path.startsWith(pre));
     if (need && !need[1].some(p => perms.pages.includes(p))) return json({ error: 'forbidden' }, 403);
     if (path.startsWith('/api/admin/')) {
       const r = await handleAdmin(req, env, path, user, ctx);
