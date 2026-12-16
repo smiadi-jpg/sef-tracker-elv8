@@ -218,7 +218,15 @@ PAGES[''] = async () => {
   const today = d.upcoming.filter(m => dayKey(m.at) === dayKey(Date.now()) && m !== lead).slice(0, 5);
   const next = today.length ? today : d.upcoming.filter(m => m !== lead).slice(0, 5);
   const list = f === 'live' ? d.live : f === 'upcoming' ? d.upcoming : f === 'done' ? d.recent : [...d.live, ...d.upcoming.slice(0, 15), ...d.recent.slice(0, 15)];
-  const mini = m => `<div class="uprow"><div class="tm">${m.status === 'live' ? `<span style="color:var(--live)">${m.a.score ?? 0}:${m.b.score ?? 0}</span>` : hhmm(m.at)}</div><div class="who"><b>${esc(teamName(m.a))} × ${esc(teamName(m.b))}</b><small>${esc(S.games[m.game]?.short || '')}${m.stage ? ` · ${esc(m.stage)}` : ''}${m.status === 'upcoming' && dayKey(m.at) !== dayKey(Date.now()) ? ` · ${relDay(m.at)}` : ''}</small></div></div>`;
+  // upcoming / also-live card: tournament + game on top, both teams with logos, time in the middle
+  const mini = m => {
+    const side = t => `<div class="up-team">${t.flag && !t.logo ? `<span class="crest" style="--s:44px">${bigFlag(t.flag, 44)}</span>` : logo(t.logo, teamName(t), 44)}<b>${esc(teamName(t))}</b></div>`;
+    const mid = m.status === 'live' ? `<span class="up-score num">${m.a.score ?? 0}<i>:</i>${m.b.score ?? 0}</span><span class="pill live">${L('مباشر', 'LIVE')}</span>`
+      : `<span class="up-time num">${hhmm(m.at)}</span><small>${dayKey(m.at) === dayKey(Date.now()) ? L('اليوم', 'Today') : relDay(m.at)}</small>`;
+    return `<a class="upcard" href="${m.tournament?.id ? `#/tournament/${m.tournament.id}` : '#/matches'}">
+      <div class="up-top">${m.tournament?.logo ? `<img class="up-tlogo" src="${esc(proxied(m.tournament.logo))}" alt="">` : ''}<span class="up-tname">${esc([m.tournament?.name, m.stage].filter(Boolean).join(' · '))}</span>${gameIcon(m.game, "up-gicon") || `<span class="up-gshort">${esc(S.games[m.game]?.short || "")}</span>`}</div>
+      <div class="up-mid">${side(m.a)}<div class="up-c">${mid}</div>${side(m.b)}</div></a>`;
+  };
   return `<section class="arena">
       ${lead ? hero(lead) : `<div class="hero-empty"><b>${L('لا توجد مباريات مباشرة الآن', 'No live matches right now')}</b><span class="muted">${L('تتحدث المنصة تلقائيًا كل دقيقة من المصادر.', 'The platform refreshes from sources every minute.')}</span></div>`}
       <aside>
