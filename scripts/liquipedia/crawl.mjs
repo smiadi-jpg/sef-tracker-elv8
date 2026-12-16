@@ -430,6 +430,8 @@ const TZ = { UTC: 0, GMT: 0, CET: 1, CEST: 2, EET: 2, EEST: 3, AST: 3, MSK: 3, G
 function readMatches(text, saudi) {
   const out = [];
   for (const m of parseTemplates(text, /^Match$/i)) {
+    // battle royale lobbies (opponent3…opponent12+) are not head-to-head matches: never pair two of their teams
+    if (field(m, 'opponent3')) continue;
     const opp = [1, 2].map(i => {
       const o = field(m, `opponent${i}`) || '';
       const inner = parseTemplates(o, /Opponent$/i)[0];
@@ -449,13 +451,21 @@ function readMatches(text, saudi) {
       const t = parseTemplates(mp, /^Map$/i)[0]; if (!t) continue;
       const s1 = cleanText(field(t, 'score1')), s2 = cleanText(field(t, 'score2'));
       const name = cleanText(field(t, 'map'));
-      if (name || s1 || s2) maps.push({ map: name, s1: s1 === '' ? null : +s1, s2: s2 === '' ? null : +s2, winner: cleanText(field(t, 'winner')) });
+      const fin = cleanText(field(t, 'finished')).toLowerCase();
+      if (fin === 'skip') continue;
+      // some games (Free Fire, Valorant-style map scores) only give the map score: the higher score took the map
+      let winner = cleanText(field(t, 'winner'));
+      if (!winner && /^(true|1|yes)$/.test(fin) && s1 !== '' && s2 !== '' && +s1 !== +s2) winner = +s1 > +s2 ? '1' : '2';
+      if (name || s1 || s2) maps.push({ map: name, s1: s1 === '' ? null : +s1, s2: s2 === '' ? null : +s2, winner, done: /^(true|1|yes)$/.test(fin) });
     }
     // Liquipedia match2 sums map wins when score isn't given
     for (const k of [0, 1]) if (opp[k].score == null && maps.length) opp[k].score = maps.filter(x => x.winner === String(k + 1)).length || (maps.some(x => x.winner) ? 0 : null);
-    const finished = /^(true|1|yes)$/i.test(cleanText(field(m, 'finished'))) || !!cleanText(field(m, 'winner'));
+    const bo = +cleanText(field(m, 'bestof')) || 0;
+    const wins = [0, 1].map(k => maps.filter(x => x.winner === String(k + 1)).length);
+    const finished = /^(true|1|yes)$/i.test(cleanText(field(m, 'finished'))) || !!cleanText(field(m, 'winner'))
+      || (maps.length > 0 && maps.every(x => x.done) && (!bo || Math.max(...wins) > bo / 2 || maps.length >= bo));
     const twitch = cleanText(field(m, 'twitch') || field(m, 'stream'));
-    out.push({ date, finished, bestof: +cleanText(field(m, 'bestof')) || null, opp, maps: maps.slice(0, 9), stream: twitch && !/^https?:/.test(twitch) ? `https://twitch.tv/${twitch}` : twitch });
+    out.push({ date, finished, bestof: +cleanText(field(m, 'bestof')) || null, opp, maps: maps.slice(0, 9).map(({ done, ...x }) => x), stream: twitch && !/^https?:/.test(twitch) ? `https://twitch.tv/${twitch}` : twitch });
   }
   return out;
 }
@@ -508,6 +518,19 @@ async function readTournaments(pages, saudi) {
           const cands = [...p._text.matchAll(/\{\{\s*(?:Team)?(?:Opponent|Card)\s*\|\s*(?:team=)?([^|}\n]+)/gi), ...p._text.matchAll(/\|\s*team\d*\s*=\s*([^|}\n]+)/gi)].map(x => x[1].trim());
           for (const n of new Set(cands)) if (saudi(n) && !parent.saudi.some(x => norm(x.name) === norm(n))) parent.saudi.push({ name: n, place: '', prize: '' });
           // the lineup each Saudi club actually fielded: {{TeamCard|team=Geekay Esports|p1=...|p1flag=fr|...}}
+          // newer format: {{TeamParticipants|{{Opponent|Team Falcons|players={{Persons|{{Person|ONFIRE|flag=th}}...}}}}}}
+          for (const tp of parseTemplates(p._text, /^TeamParticipants$/i)) {
+            for (const o of parseTemplates(tp.raw.replace(/^\{\{\s*TeamParticipants/i, ''), /^Opponent$/i)) {
+              const tn = cleanText(field(o, '1')); if (!tn || !saudi(tn)) continue;
+              const roster = parseTemplates(field(o, 'players') || '', /^Person$/i)
+                .map(x => ({ h: cleanText(field(x, '1')), f: cleanText(field(x, 'flag')).toLowerCase().slice(0, 2), l: cleanText(field(x, 'link')) || cleanText(field(x, '1')) }))
+                .filter(x => x.h && !/^(c|coach)$/i.test(cleanText(field(x, 'role') || '')));
+              if (!roster.length) continue;
+              let e = parent.saudi.find(x => norm(x.name) === norm(tn));
+              if (!e) parent.saudi.push(e = { name: tn, place: '', prize: '' });
+              e.roster = roster;
+            }
+          }
           for (const card of parseTemplates(p._text, /^TeamCard$/i)) {
             const tn = cleanText(field(card, 'team')); if (!tn || !saudi(tn)) continue;
             const roster = [];
