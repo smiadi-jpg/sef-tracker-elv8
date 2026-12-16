@@ -98,6 +98,39 @@ function rosterFromHtml(html, wiki) {
   }
   return out;
 }
+// placements from the rendered prize pool (pages whose prize pool is filled from the bracket: import=true)
+function placementsFromHtml(html) {
+  const out = [];
+  for (const tb of html.split(/<table[^>]*prizepooltable-placement/).slice(1)) {
+    const table = tb.slice(0, tb.indexOf('</table>'));
+    let place = '', groupPrize = '';
+    for (const row of table.split('<tr').slice(1)) {
+      const pc = row.match(/prizepooltable-place[^>]*>([\s\S]*?)<\/td>/);
+      if (pc) { place = unhtml(pc[1]).replace(/\s+/g, '').replace(/(st|nd|rd|th)/g, ''); groupPrize = ''; }
+      const names = [...row.matchAll(/class="name"[^>]*>\s*<a [^>]*title="([^"]+)"/g)].map(x => x[1]);
+      const own = (row.match(/>\s*\$\s?([\d,]+)\s*</) || [])[1];
+      if (own) groupPrize = own;
+      const prize = own || groupPrize;
+      for (const n of names) if (place) out.push({ name: n, place, prize: prize ? `$${prize}` : '' });
+    }
+  }
+  return out;
+}
+const ppDone = prev.ppDone || {}; // pages whose rendered prize pool was read after the event ended
+async function renderedPlacements(max) {
+  const since = isoDay(new Date(Date.now() - 30 * 864e5)), today = isoDay(new Date());
+  const todo = tournaments.filter(t => t.saudi.some(x => !x.place) && t.edate && t.edate >= since && t.edate <= today && !ppDone[t.key]).slice(0, max);
+  let n = 0;
+  for (const t of todo) {
+    if (timeUp()) break;
+    const html = await parsePage(t.wiki, t.page);
+    if (!html) continue;
+    const pl = placementsFromHtml(html);
+    for (const x of t.saudi) { const hit = pl.find(p => norm(p.name) === norm(x.name)); if (hit) { x.place = hit.place; x.prize = x.prize || hit.prize; n++; } }
+    if (pl.length) ppDone[t.key] = new Date().toISOString();
+  }
+  log('rendered placements', todo.length, 'events ·', n, 'Saudi placements');
+}
 const autoRoster = prev.autoRoster || {}; // 'wiki:page' -> { at, players }
 async function readAutoRosters(teams, max) {
   const fresh = t => autoRoster[`${t.wiki}:${t.page}`] && Date.now() - Date.parse(autoRoster[`${t.wiki}:${t.page}`].at) < 3 * 864e5;
@@ -251,7 +284,7 @@ async function gameIcons() {
 // a photo from an Esports World Cup event of the same game (public/covers.json, by game)
 const COVERS = 'public/covers';
 const coverMap = prev.coverMap || {}; // 'wiki:Page' -> photo file ('' = page has none); 'game:<id>' -> photo file
-const isPhoto = f => /\.(jpe?g)$/i.test(f) && !/(logo|icon|banner|sponsor|map_|_map|flag|bracket|swiss|format|key.?art|splash|poster|wallpaper|artwork|render|promo|schedule|graphic)/i.test(f);
+const isPhoto = f => /\.(jpe?g)$/i.test(f) && !/(logo|icon|banner|sponsor|map_|_map|flag|bracket|swiss|format|key.?art|splash|poster|wallpaper|artwork|render|promo|schedule|graphic|chart|teamcardimage|\bart\b|summoner|harvesting|map)/i.test(f);
 async function covers() {
   if (!existsSync(COVERS)) mkdirSync(COVERS, { recursive: true });
   // 1) photos used on each tournament page (prop=images takes up to 20 pages per request)
@@ -756,6 +789,7 @@ if (!prev.lobbiesV1) {
   queue = queue.filter(k => !done.has(k));
   log('read', fresh.readPages.length, 'pages · queue left', queue.length);
 }
+await renderedPlacements(FULL ? 12 : 4);
 // then, with what's left of the run: a few more auto-generated rosters (30 s each) and their players' details
 if (teams.length && !timeUp()) {
   const empty = teams.filter(t => !t.players.length);
@@ -807,7 +841,7 @@ const logoMap = prev.logoMap || {};
 for (const t of teams) if (t.logo) for (const k of [norm(t.name), norm(t.page)]) logoMap[k] = { name: t.name, logo: t.logo };
 const logoItems = Object.entries(logoMap).filter(([, v]) => v && v.logo).map(([k, v]) => ({ k, name: v.name, logo: v.logo }));
 for (const it of logoItems) { const h = createHash('sha1').update(JSON.stringify(it)).digest('hex').slice(0, 12); nextHashes[`logos:${it.k}`] = h; if (hashes[`logos:${it.k}`] !== h) anyChange = true; changed.logos.push({ ...it, _k: `logos:${it.k}`, _h: h }); }
-writeFileSync(STATE, JSON.stringify({ generated, teams, tournaments, matches, lobbies, queue, read: [...read], hashes: nextHashes, logoMap, coverMap, photoMap, people, autoRoster, lobbiesV1: true }));
+writeFileSync(STATE, JSON.stringify({ generated, teams, tournaments, matches, lobbies, queue, read: [...read], hashes: nextHashes, logoMap, coverMap, photoMap, people, autoRoster, ppDone, lobbiesV1: true }));
 const total = changed.logos.length + changed.teams.length + changed.tournaments.length + changed.matches.length;
 const prevMan = existsSync(`${PARTS}/manifest.json`) ? JSON.parse(readFileSync(`${PARTS}/manifest.json`, 'utf8')) : null;
 if (!anyChange && prevMan?.v === 2) { log('no changes to publish'); process.exit(0); }
