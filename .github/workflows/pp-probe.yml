@@ -1,0 +1,16 @@
+name: pp-probe
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          mkdir out && cd out
+          UA="SEF-Tracker/1.0 (club tracker; https://sef-tracker-elv8.s-miadi.workers.dev; runs on GitHub Actions)"
+          curl -sS --compressed -A "$UA" "https://liquipedia.net/rocketleague/api.php?action=parse&page=Rocket_League_Championship_Series/Club_Championship/2027/Kick-Off&prop=text&format=json&formatversion=2&disablelimitreport=1" | jq -r '.parse.text // .error.info' > rl.html; wc -c rl.html
+      - run: |
+          cd out && git init -q && git checkout -q -b probe-pp && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm probe
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" probe-pp
