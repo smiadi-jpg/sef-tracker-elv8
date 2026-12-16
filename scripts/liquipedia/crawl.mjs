@@ -657,8 +657,9 @@ async function readTournaments(pages, saudi) {
             for (const o of parseTemplates(tp.raw.replace(/^\{\{\s*TeamParticipants/i, ''), /^Opponent$/i)) {
               const tn = cleanText(field(o, '1')); if (!tn || !saudi(tn)) continue;
               const roster = parseTemplates(field(o, 'players') || '', /^Person$/i)
+                .filter(x => !/coach|manager|analyst/i.test(cleanText(field(x, 'role') || '')))
                 .map(x => ({ h: cleanText(field(x, '1')), f: cleanText(field(x, 'flag')).toLowerCase().slice(0, 2), l: cleanText(field(x, 'link')) || cleanText(field(x, '1')) }))
-                .filter(x => x.h && !/^(c|coach)$/i.test(cleanText(field(x, 'role') || '')));
+                .filter(x => x.h);
               if (!roster.length) continue;
               let e = parent.saudi.find(x => norm(x.name) === norm(tn));
               if (!e) parent.saudi.push(e = { name: tn, place: '', prize: '' });
