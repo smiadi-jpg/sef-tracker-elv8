@@ -119,7 +119,8 @@ function placementsFromHtml(html) {
 const ppDone = prev.ppDone || {}; // pages whose rendered prize pool was read after the event ended
 async function renderedPlacements(max) {
   const since = isoDay(new Date(Date.now() - 30 * 864e5)), today = isoDay(new Date());
-  const todo = tournaments.filter(t => t.saudi.some(x => !x.place) && t.edate && t.edate >= since && t.edate <= today && !ppDone[t.key]).slice(0, max);
+  const todo = tournaments.filter(t => t.saudi.some(x => !x.place) && t.edate && t.edate >= since && t.edate <= today && !ppDone[t.key])
+    .sort((a, b) => b.edate.localeCompare(a.edate)).slice(0, max); // most recent first
   let n = 0;
   for (const t of todo) {
     if (timeUp()) break;
@@ -738,6 +739,17 @@ let teams = prev.teams || [], tournaments = prev.tournaments || [], matches = pr
 let queue = prev.queue || [], read = new Set(prev.read || []);
 const known1 = t => known.some(k => norm(k.name) === norm(t.name) || norm(k.name) === norm(t.page) || k.aliases.some(a => norm(a) === norm(t.name)));
 const merge = fresh => {
+  // a re-read keeps what earlier reads found (placements from the rendered prize pool, event lineups)
+  const old = new Map(tournaments.map(t => [t.key, t]));
+  for (const t of fresh.tournaments) {
+    const o = old.get(t.key); if (!o) continue;
+    for (const x of o.saudi || []) {
+      const y = t.saudi.find(z => norm(z.name) === norm(x.name));
+      if (!y) { t.saudi.push(x); continue; }
+      if (!y.place && x.place) { y.place = x.place; y.prize = y.prize || x.prize; }
+      if (!y.roster && x.roster) y.roster = x.roster;
+    }
+  }
   const keys = new Set(fresh.tournaments.map(t => t.key));
   tournaments = [...tournaments.filter(t => !keys.has(t.key)), ...fresh.tournaments];
   const pages = new Set(fresh.readPages);
@@ -789,7 +801,7 @@ if (!prev.lobbiesV1) {
   queue = queue.filter(k => !done.has(k));
   log('read', fresh.readPages.length, 'pages · queue left', queue.length);
 }
-await renderedPlacements(FULL ? 12 : 4);
+await renderedPlacements(FULL ? 12 : 6);
 // then, with what's left of the run: a few more auto-generated rosters (30 s each) and their players' details
 if (teams.length && !timeUp()) {
   const empty = teams.filter(t => !t.players.length);
