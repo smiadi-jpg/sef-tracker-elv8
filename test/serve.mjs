@@ -13,7 +13,7 @@ const DB = { prepare: s => new Stmt(s), batch: l => Promise.all(l.map(s => s.run
 const now = Date.now(), iso = t => new Date(t).toISOString().replace(/\.\d+Z/, 'Z');
 db.exec(`INSERT INTO tournaments(id,name,game,start_date,end_date,status,venue,prize,logo,source,updated) VALUES('t_demo','Saudi eLeague 2026 — Championship','valorant','2026-12-14','2026-12-18','live','Riyadh · SEF Arena','SAR 1,000,000','','manual','x')`);
 const ins = db.prepare(`INSERT INTO matches(id,tournament_id,game,at,status,a_name,a_club,b_name,b_club,sa,sb,best_of,stage,source,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?, 'manual','x')`);
-ins.run('m_d1','t_demo','valorant',iso(now-3600e3),'live','Twisted Minds','c_tw','Team Falcons','c_fal',1,1,3,'Grand Final');
+ins.run('m_d1','t_demo','valorant',iso(now-3600e3),'live','Twisted Minds','c_tw','Team Falcons','c_fal',2,1,5,'Grand Final'); db.prepare("UPDATE matches SET maps=? WHERE id='m_d1'").run(JSON.stringify([{map:'Ascent',a:13,b:9,winner:'a'},{map:'Lotus',a:10,b:13,winner:'b'},{map:'Haven',a:13,b:11,winner:'a'},{map:'Sunset',a:9,b:7,winner:''}]));
 ins.run('m_d2','t_demo','valorant',iso(now-1800e3),'live','Al Qadsiah','c_qad','Geekay Esports','c_gk',0,1,3,'Semi-final');
 ins.run('m_d3','t_demo','valorant',iso(now+2*3600e3),'upcoming','Team Vision','c_vis','AlUla Club','c_ula',null,null,3,'Lower bracket');
 ins.run('m_d4','t_demo','valorant',iso(now+26*3600e3),'upcoming','R8 Esports','c_org89','Rafha Esports','c_org90',null,null,3,'Lower bracket');

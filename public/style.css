@@ -1,13 +1,13 @@
 /* SEF Tracker × elv8 — brand: SEF violet #6F00FF, elv8 navy #292563 */
 :root {
-  --violet: #6f00ff; --violet-2: #8b3dff; --navy: #292563; --mint: #18d2a0; --live: #ff3b5c; --gold: #f5b83d;
+  --violet: #6f00ff; --violet-2: #8b3dff; --navy: #292563; --mint: #18d2a0; --live: #ff4d6d; --gold: #f5b83d;
   --radius: 16px; --radius-s: 10px;
-  --font: 'IBM Plex Sans Arabic', 'Inter', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
-  --num: 'Inter', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --font: 'Alexandria', 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+  --num: 'Space Grotesk', 'Alexandria', system-ui, sans-serif;
 }
 [data-theme="dark"] {
-  --bg: #100d26; --bg-2: #17133a; --card: #1c1845; --card-2: #241f55; --line: #2f2a66; --text: #f3f1ff; --muted: #a39fcb; --soft: #6f6aa6;
-  --chip: #2b2663; --head: #16123a; --sef: url(/img/sef-white.svg); --elv: url(/img/elv8-white.svg); --shadow: 0 10px 30px rgba(0,0,0,.35);
+  --bg: #07051a; --bg-2: #140f36; --card: #110c2e; --card-2: #1b1350; --line: #241c55; --text: #f4f1ff; --muted: #a59cd6; --soft: #6f66a8;
+  --chip: #1b1350; --head: #07051a; --sef: url(/img/sef-white.svg); --elv: url(/img/elv8-white.svg); --shadow: 0 10px 30px rgba(0,0,0,.35);
 }
 [data-theme="light"] {
   --bg: #f4f2fb; --bg-2: #ece9f8; --card: #ffffff; --card-2: #f7f5ff; --line: #e3def5; --text: #1b1745; --muted: #6b678f; --soft: #a19dc0;
@@ -248,3 +248,103 @@ textarea { min-height: 90px; resize: vertical; }
   .drawer .panel { padding: 16px; }
   .g4 { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ================= Design A · Arena Night ================= */
+.ticker { background: #110c2e; border-bottom: 1px solid #241c55; color: #f4f1ff; font-size: 13px; overflow: hidden; white-space: nowrap; }
+.ticker-in { max-width: 1320px; margin: 0 auto; display: flex; gap: 26px; align-items: center; padding: 9px 24px; overflow-x: auto; scrollbar-width: none; }
+.ticker .lv { display: inline-flex; align-items: center; gap: 7px; color: var(--live); font-weight: 700; }
+.ticker .lv::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--live); animation: pulse 1.2s infinite; }
+.ticker a { color: #f4f1ff; } .ticker a b { font-family: var(--num); }
+.ticker .sep { color: #3a3170; } .ticker .up { color: #a59cd6; }
+.top { background: var(--head); border-bottom: 1px solid #1a1440; }
+.top-in { max-width: 1320px; padding: 18px 24px; gap: 22px; flex-wrap: wrap; }
+.brand .sef { width: 158px; height: 40px; }
+.brand .sep { background: #2d2466; height: 32px; }
+.nav.pills { display: flex; gap: 4px; padding: 0; margin: 0; max-width: none; flex: 1; overflow: visible; flex-wrap: wrap; }
+.nav.pills a { padding: 9px 14px; border-radius: 999px; border: 0; color: #c9c2ee; font-weight: 500; font-size: 15px; }
+.nav.pills a.on { background: #ffffff; color: #07051a; font-weight: 700; }
+.nav.pills a:hover:not(.on) { background: #140f36; color: #fff; }
+.search input { width: 210px; height: 44px; border-radius: 999px; background: #140f36; border: 1px solid #2a215e; padding: 0 18px; }
+.avatar { width: 44px; height: 44px; background: var(--violet); color: #fff; font-size: 15px; }
+.icon-btn { border-radius: 999px; width: 44px; height: 44px; background: #140f36; border: 1px solid #2a215e; }
+main { max-width: 1320px; padding: 24px 24px 120px; }
+h1 { font-weight: 800; letter-spacing: -.3px; }
+h2.big { font-size: 32px; font-weight: 900; margin: 46px 0 18px; }
+.sec-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.sec-head a { color: #c9b8ff; font-size: 15px; }
+.card { border-radius: 26px; box-shadow: none; }
+.tab { border-radius: 999px; background: var(--card); padding: 9px 20px; }
+.tab.on { background: #ffffff; border-color: #ffffff; color: #07051a; }
+[data-theme="light"] .tab.on { background: var(--violet); border-color: var(--violet); color: #fff; }
+
+/* hero */
+.arena { display: flex; gap: 22px; flex-wrap: wrap; align-items: stretch; }
+.arena > .hero, .arena > .hero-empty { flex: 999 1 680px; min-width: 0; }
+.arena > aside { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.hero { border-radius: 34px; padding: 30px 36px; background: #120b3a; border: 1px solid #2f2470; }
+.hero::after { display: none; }
+.hero .rays { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .55; pointer-events: none; }
+.hero > *:not(.rays) { position: relative; }
+.hero .meta .pill.live { background: var(--live); color: #fff; padding: 7px 14px; font-weight: 800; }
+.hero .meta .pill.live::before { background: #fff; }
+.hero .vs { margin: 30px 0 22px; gap: 20px; }
+.crest { width: var(--s, 140px); height: var(--s, 140px); border-radius: 30%; background: #1c1450; border: 2px solid var(--ring, #6f00ff); display: grid; place-items: center; overflow: hidden; flex: none; }
+.crest .logo { width: 72%; height: 72%; border-radius: 0; background: transparent; }
+.crest .logo.ph { color: #fff; font-size: calc(var(--s, 100px) * .42); }
+.hero .team { font-size: 26px; font-weight: 800; gap: 14px; }
+.hero .team small { display: block; font-size: 13px; font-weight: 400; color: #a59cd6; }
+.hero .big { font: 700 120px/1 var(--num); letter-spacing: -4px; gap: .18em; }
+.hero .big i { color: #4a3d99; font-size: .7em; opacity: 1; }
+.hero .big b.lose { color: #8f85c9; }
+.maps { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-top: 6px; }
+.maps div { background: #1b1350; border-radius: 16px; padding: 11px 14px; }
+.maps div small { display: block; font-size: 12px; color: #a59cd6; }
+.maps div b { font: 700 20px var(--num); }
+.maps div.now { background: #2a1c78; border: 1px solid var(--violet); }
+.maps div.lost b { color: #8f85c9; }
+.hero .foot { justify-content: flex-start; margin-top: 22px; opacity: 1; gap: 10px; flex-wrap: wrap; }
+.hero a.watch { background: #1b1350; border: 1px solid #2f2470; padding: 13px 22px; border-radius: 999px; font-weight: 600; }
+.hero a.watch.primary { background: #fff; color: #07051a; border-color: #fff; font-weight: 800; }
+.hero-empty { border-radius: 34px; padding: 40px; background: #120b3a; border: 1px solid #2f2470; display: flex; flex-direction: column; justify-content: center; gap: 10px; min-height: 280px; }
+.hero-empty b { font-size: 28px; }
+.side-card { background: var(--card); border: 1px solid var(--line); border-radius: 26px; padding: 20px 22px; }
+.side-card h3 { margin: 0 0 10px; font-size: 19px; display: flex; justify-content: space-between; align-items: center; }
+.uprow { display: flex; align-items: center; gap: 14px; padding: 11px 0; border-bottom: 1px solid #1f1850; }
+.uprow:last-child { border-bottom: 0; }
+.uprow .tm { font: 700 21px var(--num); width: 64px; flex: none; }
+.uprow .who { flex: 1; min-width: 0; }
+.uprow .who b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.uprow .who small { color: #8f85c9; font-size: 13px; }
+
+/* clubs rail + cards */
+.rail { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px; }
+.ccard { border-radius: 24px; padding: 22px 10px; }
+.ccard .crest { --s: 72px; }
+.ccard h3 { font-size: 15px; }
+.tcard { border-radius: 28px; }
+.tcard .banner { height: 160px; background: #1c1450; }
+.tcard .banner svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .5; }
+.tcard .body { padding: 34px 20px 20px; }
+.tcard .st { font-size: 12px; font-weight: 700; color: #c9b8ff; }
+.tcard .st.live { color: var(--mint); }
+.tcard h3 { font-size: 19px; font-weight: 800; }
+.mrow .side .crest { --s: 40px; border-width: 1.5px; border-radius: 13px; }
+.mrow .side.saudi .crest { --ring: var(--mint); }
+.mrow .side:not(.saudi) .crest { --ring: #2f2470; }
+@media (max-width: 760px) {
+  .top-in { padding: 12px 14px; }
+  .nav.pills { display: none; }
+  .hero { padding: 22px 18px; border-radius: 28px; }
+  .hero .big { font-size: 72px; letter-spacing: -2px; }
+  .hero .team { font-size: 16px; }
+  .hero .crest { width: 84px !important; height: 84px !important; }
+  .hero .crest .logo.ph { font-size: 30px; }
+  .hero .vs { gap: 8px; }
+  .top-in { flex-wrap: nowrap; }
+  .icon-btn[data-act=theme] { display: none; }
+  .brand .sef { width: 104px; }
+  .ticker-in { padding: 8px 14px; }
+  h2.big { font-size: 24px; margin-top: 34px; }
+}
+
+@media (max-width: 1280px) { .search { display: none; } }
