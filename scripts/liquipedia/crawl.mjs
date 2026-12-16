@@ -470,6 +470,60 @@ function readMatches(text, saudi) {
   return out;
 }
 
+// battle royale lobbies (Free Fire, PUBG Mobile, Apex, Fortnite…):
+// {{Match|p_kill=1|p1=12|p2=9…|map1={{Map|date=…|map=Bermuda|finished=true}}|opponent1={{TeamOpponent|team falcons|startingpoints=29|m1={{MS|4|8}}…}}…}}
+// MS = placement | kills. Points = starting points + placement points + kills × p_kill.
+function readLobbies(text, saudi) {
+  const out = [];
+  const headers = new Map(); // raw match text -> "Day 1: A vs B"
+  for (const ml of parseTemplates(text, /^Matchlist$/i))
+    for (let i = 1; i <= 60; i++) { const mt = field(ml, `M${i}`); if (mt) headers.set(mt.trim(), cleanText(field(ml, `M${i}header`)) || `#${i}`); }
+  let n = 0;
+  for (const m of parseTemplates(text, /^Match$/i)) {
+    if (!field(m, 'opponent3')) continue;
+    n++;
+    const pkill = +cleanText(field(m, 'p_kill')) || 0;
+    const pts = place => +cleanText(field(m, `p${place}`)) || 0;
+    const maps = [];
+    for (let i = 1; i <= 24; i++) {
+      const mp = field(m, `map${i}`); if (!mp) continue;
+      const t = parseTemplates(mp, /^Map$/i)[0]; if (!t) continue;
+      maps.push({ i, map: cleanText(field(t, 'map')), date: parseLpDate(field(t, 'date'), TZ), done: /^(true|1)$/i.test(cleanText(field(t, 'finished'))) });
+    }
+    const teams = [];
+    for (let k = 1; k <= 30; k++) {
+      const o = field(m, `opponent${k}`); if (!o) continue;
+      const inner = parseTemplates(o, /Opponent$/i)[0]; if (!inner) continue;
+      const name = cleanText(field(inner, '1') || field(inner, 'template')); if (!name || /^tbd$/i.test(name)) continue;
+      const start = +cleanText(field(inner, 'startingpoints')) || 0;
+      const games = [];
+      let points = start, kills = 0;
+      for (const mp of maps) {
+        const ms = parseTemplates(field(inner, `m${mp.i}`) || '', /^MS$/i)[0];
+        const place = ms ? cleanText(field(ms, '1')) : '', k = ms ? cleanText(field(ms, '2')) : '';
+        if (!place || place === '-' || isNaN(+place)) { games.push(null); continue; }
+        points += pts(+place) + (+k || 0) * pkill; kills += +k || 0;
+        games.push({ p: +place, k: +k || 0 });
+      }
+      teams.push({ name, start, points, kills, games, played: games.filter(Boolean).length });
+    }
+    if (teams.length < 3 || !teams.some(t => saudi(t.name))) continue;
+    teams.sort((a, b) => b.points - a.points || b.kills - a.kills);
+    teams.forEach((t, i) => { t.rank = i + 1; });
+    const dates = maps.map(x => x.date).filter(Boolean).sort();
+    const date = dates[0] || parseLpDate(field(m, 'date'), TZ);
+    if (!date) continue;
+    out.push({
+      title: headers.get(m.raw.trim()) || headers.get(`{{${m.raw.trim().replace(/^\{\{/, '')}`) || `#${n}`, date, end: dates.at(-1) || date,
+      finished: /^(true|1)$/i.test(cleanText(field(m, 'finished'))) || (maps.length > 0 && maps.every(x => x.done)),
+      games: maps.length, played: maps.filter(x => x.done).length, teamCount: teams.length, maps: maps.map(x => x.map),
+      saudi: teams.filter(t => saudi(t.name)).map(t => ({ name: t.name, rank: t.rank, points: t.points, kills: t.kills, games: t.games })),
+      top: teams.slice(0, 3).map(t => ({ name: t.name, points: t.points })),
+    });
+  }
+  return out;
+}
+
 function readPlacements(text, saudi) {
   const out = [];
   // modern prize pool: {{Slot|place=1|usdprize=...|{{Opponent|Team Falcons}}}} ; older: {{prize pool slot|place=1|usdprize=...|team=...}}
@@ -485,7 +539,7 @@ function readPlacements(text, saudi) {
 
 async function readTournaments(pages, saudi) {
   const byWiki = Object.groupBy(pages, p => p.wiki);
-  const tours = new Map(), matches = [], readPages = [];
+  const tours = new Map(), matches = [], lobbies = [], readPages = [];
   for (const [wiki, list] of Object.entries(byWiki)) {
     for (const group of chunks(list.sort((a, b) => a.title.localeCompare(b.title)), 8)) { // tournament pages are large: small batches
       if (timeUp()) break;
@@ -544,6 +598,10 @@ async function readTournaments(pages, saudi) {
             e.roster = roster;
           }
         }
+        for (const lb of readLobbies(p._text, saudi)) {
+          const id = createHash('sha1').update(`${wiki}|${p.title}|${lb.title}|${lb.date}`).digest('hex').slice(0, 16);
+          lobbies.push({ id: `${wiki}:${id}`, wiki, tournament: key, page: p.title, ...lb });
+        }
         for (const m of readMatches(p._text, saudi)) {
           const id = createHash('sha1').update(`${wiki}|${p.title}|${m.date}|${m.opp[0].name}|${m.opp[1].name}`).digest('hex').slice(0, 16);
           matches.push({ id: `${wiki}:${id}`, wiki, tournament: key, page: p.title, ...m });
@@ -551,7 +609,7 @@ async function readTournaments(pages, saudi) {
       }
     }
   }
-  return { tournaments: [...tours.values()], matches, readPages };
+  return { tournaments: [...tours.values()], matches, lobbies, readPages };
 }
 
 // ---------------------------------------------------------------- main
@@ -562,7 +620,7 @@ const isSaudiName = teams => {
   return (n, o) => (o?.solo ? o.flag === 'sa' || players.has(norm(n)) : set.has(norm(n)));
 };
 
-let teams = prev.teams || [], tournaments = prev.tournaments || [], matches = prev.matches || [];
+let teams = prev.teams || [], tournaments = prev.tournaments || [], matches = prev.matches || [], lobbies = prev.lobbies || [];
 let queue = prev.queue || [], read = new Set(prev.read || []);
 const known1 = t => known.some(k => norm(k.name) === norm(t.name) || norm(k.name) === norm(t.page) || k.aliases.some(a => norm(a) === norm(t.name)));
 const merge = fresh => {
@@ -570,6 +628,7 @@ const merge = fresh => {
   tournaments = [...tournaments.filter(t => !keys.has(t.key)), ...fresh.tournaments];
   const pages = new Set(fresh.readPages);
   matches = [...matches.filter(m => !pages.has(`${m.wiki}:${m.page}`)), ...fresh.matches];
+  lobbies = [...lobbies.filter(m => !pages.has(`${m.wiki}:${m.page}`)), ...(fresh.lobbies || [])];
   for (const p of fresh.readPages) read.add(p);
 };
 
@@ -590,6 +649,13 @@ if (FULL || !teams.length) {
   const activeKeys = new Set(tournaments.filter(t => !t.edate || t.edate >= isoDay(new Date(Date.now() - 3 * 864e5))).flatMap(t => t.pages.map(p => `${t.wiki}:${p}`)));
   queue = [...new Set([...queue, ...pages.map(p => `${p.wiki}:${p.title}`).filter(k => !read.has(k) || activeKeys.has(k))])];
   log('tournament pages linked', pages.length, '· queued', queue.length);
+}
+// once: re-read recent battle royale events so their lobby results are filled in
+if (!prev.lobbiesV1) {
+  const since = isoDay(new Date(Date.now() - 90 * 864e5));
+  const br = tournaments.filter(t => /^(freefire|pubgmobile|pubg|apexlegends|fortnite|warzone|callofduty)$/.test(t.wiki) && (t.edate || t.sdate || '') >= since);
+  queue = [...new Set([...br.flatMap(t => t.pages.map(p => `${t.wiki}:${p}`)), ...queue])];
+  log('battle royale backfill', br.length, 'events');
 }
 // every run: refresh running / upcoming tournaments first, then work through the queue
 {
@@ -616,7 +682,7 @@ const extraItems = await extraPhotos();
 const peopleItems = await saudiPlayers();
 
 // keep the snapshot focused: tournaments with a Saudi club, from last year on
-const keep = new Set(matches.filter(m => !m.opp.some(o => isCountry(o.name))).map(m => m.tournament));
+const keep = new Set([...matches.filter(m => !m.opp.some(o => isCountry(o.name))).map(m => m.tournament), ...lobbies.map(l => l.tournament)]);
 const nationsKey = new Set(tournaments.filter(t => {
   if (NATIONS_EVENT.test(t.name) || NATIONS_EVENT.test(t.page)) return true;
   if (NOT_EVENT.test(t.name) || NOT_EVENT.test(t.page)) return true;
@@ -629,15 +695,16 @@ for (const t of tournaments) t.saudi = (t.saudi || []).filter(x => !isCountry(x.
 // ---- write: crawler state + only the records that changed, in small parts the Worker can digest per cron run
 const hashes = prev.hashes || {};
 const nextHashes = {};
-const changed = { logos: [], photos: [], people: [], teams: [], tournaments: [], matches: [] }; // every record, tagged with a hash
+const changed = { logos: [], photos: [], people: [], teams: [], tournaments: [], matches: [], lobbies: [] }; // every record, tagged with a hash
 let anyChange = false;
-const slim = { teams: t => ({ ...t, image: undefined }), tournaments: t => ({ ...t, image: undefined, pages: undefined }), matches: m => m };
+const slim = { teams: t => ({ ...t, image: undefined }), tournaments: t => ({ ...t, image: undefined, pages: undefined }), matches: m => m, lobbies: l => l };
 for (const it of peopleItems) { const k = `people:${it.wiki}:${it.link}`; const h = createHash('sha1').update(JSON.stringify(it)).digest('hex').slice(0, 12); nextHashes[k] = h; if (hashes[k] !== h) anyChange = true; changed.people.push({ ...it, _k: k, _h: h }); }
 for (const it of extraItems) { const k = `photos:${it.game}:${it.handle}`; const h = createHash('sha1').update(JSON.stringify(it)).digest('hex').slice(0, 12); nextHashes[k] = h; if (hashes[k] !== h) anyChange = true; changed.photos.push({ ...it, _k: k, _h: h }); }
-for (const kind of ['teams', 'tournaments', 'matches']) {
-  const list = { teams, tournaments, matches }[kind];
+{ const tk = new Set(tournaments.map(t => t.key)); lobbies = lobbies.filter(l => tk.has(l.tournament)); }
+for (const kind of ['teams', 'tournaments', 'matches', 'lobbies']) {
+  const list = { teams, tournaments, matches, lobbies }[kind];
   for (const item of list) {
-    const key = kind === 'teams' ? `${item.wiki}:${item.page}` : kind === 'tournaments' ? item.key : item.id;
+    const key = kind === 'teams' ? `${item.wiki}:${item.page}` : kind === 'tournaments' ? item.key : item.id; // matches & lobbies: id
     const rec = slim[kind](item);
     const h = createHash('sha1').update(JSON.stringify(rec)).digest('hex').slice(0, 12);
     nextHashes[`${kind}:${key}`] = h;
@@ -650,7 +717,7 @@ const logoMap = prev.logoMap || {};
 for (const t of teams) if (t.logo) for (const k of [norm(t.name), norm(t.page)]) logoMap[k] = { name: t.name, logo: t.logo };
 const logoItems = Object.entries(logoMap).filter(([, v]) => v && v.logo).map(([k, v]) => ({ k, name: v.name, logo: v.logo }));
 for (const it of logoItems) { const h = createHash('sha1').update(JSON.stringify(it)).digest('hex').slice(0, 12); nextHashes[`logos:${it.k}`] = h; if (hashes[`logos:${it.k}`] !== h) anyChange = true; changed.logos.push({ ...it, _k: `logos:${it.k}`, _h: h }); }
-writeFileSync(STATE, JSON.stringify({ generated, teams, tournaments, matches, queue, read: [...read], hashes: nextHashes, logoMap, coverMap, photoMap, people }));
+writeFileSync(STATE, JSON.stringify({ generated, teams, tournaments, matches, lobbies, queue, read: [...read], hashes: nextHashes, logoMap, coverMap, photoMap, people, lobbiesV1: true }));
 const total = changed.logos.length + changed.teams.length + changed.tournaments.length + changed.matches.length;
 const prevMan = existsSync(`${PARTS}/manifest.json`) ? JSON.parse(readFileSync(`${PARTS}/manifest.json`, 'utf8')) : null;
 if (!anyChange && prevMan?.v === 2) { log('no changes to publish'); process.exit(0); }
@@ -659,7 +726,7 @@ const { rmSync } = await import('node:fs');
 rmSync(PARTS, { recursive: true, force: true }); mkdirSync(PARTS, { recursive: true });
 if (existsSync(OUT)) rmSync(OUT);
 const parts = [];
-for (const kind of ['logos', 'teams', 'people', 'photos', 'tournaments', 'matches']) {
+for (const kind of ['logos', 'teams', 'people', 'photos', 'tournaments', 'matches', 'lobbies']) {
   // all team names stay available to the Worker for logos and new-club checks
   for (const [i, items] of chunks(changed[kind], kind === 'logos' ? 150 : 60).entries()) {
     const name = `${kind}-${i}.json`;

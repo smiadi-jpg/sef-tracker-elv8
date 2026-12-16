@@ -30,6 +30,14 @@ export async function handleApi(req, env, path, user) {
 
   if (path === '/api/games') return json({ games: GAMES });
 
+  // battle royale lobbies with tournament + game, newest first unless asked otherwise
+  const lobbyList = async (where, binds, order = 'l.at DESC', limit = 40) => {
+    const { results } = await db.prepare(`SELECT l.*, t.name AS t_name, t.logo AS t_logo, t.id AS t_id FROM lobbies l LEFT JOIN tournaments t ON t.id=l.tournament_id
+      WHERE ${where} ORDER BY ${order} LIMIT ${limit}`).bind(...binds).all();
+    return results.map(l => ({ id: l.id, title: l.title, at: l.at, end: l.end_at, status: l.status, game: l.game, games: l.games, played: l.played, teams: l.teams,
+      tournament: l.t_id ? { id: l.t_id, name: l.t_name, logo: l.t_logo } : null, ...parseJson(l.data, {}) }));
+  };
+
   if (path === '/api/overview') {
     const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - 3 * 3600e3); // Riyadh midnight
     const [live, upcoming, recent, tours, counts] = await Promise.all([
@@ -43,7 +51,8 @@ export async function handleApi(req, env, path, user) {
         (SELECT COUNT(*) FROM tournaments WHERE status='live') live_tournaments, (SELECT COUNT(*) FROM achievements WHERE date >= ?) achievements_year`)
         .bind(`${now.getUTCFullYear()}-01-01`).first(),
     ]);
-    return json({ live, upcoming, recent, tournaments: tours.results.map(shapeTour), counts, dayStart: dayStart.toISOString() });
+    const lobbies = await lobbyList("(l.status IN ('live','upcoming') AND l.at <= ?) OR (l.status='done' AND l.end_at >= ?)", [new Date(+now + 7 * 864e5).toISOString(), new Date(now - 7 * 864e5).toISOString()], "CASE l.status WHEN 'live' THEN 0 WHEN 'upcoming' THEN 1 ELSE 2 END, CASE l.status WHEN 'done' THEN -julianday(l.at) ELSE julianday(l.at) END", 12);
+    return json({ live, upcoming, recent, lobbies, tournaments: tours.results.map(shapeTour), counts, dayStart: dayStart.toISOString() });
   }
 
   if (path === '/api/matches') {
@@ -52,7 +61,11 @@ export async function handleApi(req, env, path, user) {
     if (q.get('game')) { conds.push('m.game=?'); binds.push(q.get('game')); }
     if (q.get('club')) { conds.push('(m.a_club=? OR m.b_club=?)'); binds.push(q.get('club'), q.get('club')); }
     if (q.get('status')) { conds.push('m.status=?'); binds.push(q.get('status')); }
-    return json({ matches: await matches(db, conds.join(' AND '), binds, 'm.at ASC', 500) });
+    const lc = ['l.at >= ?', 'l.at < ?'], lb = [from, to];
+    if (q.get('game')) { lc.push('l.game=?'); lb.push(q.get('game')); }
+    if (q.get('club')) { lc.push("(',' || l.clubs || ',') LIKE ?"); lb.push(`%,${q.get('club')},%`); }
+    if (q.get('status')) { lc.push('l.status=?'); lb.push(q.get('status')); }
+    return json({ matches: await matches(db, conds.join(' AND '), binds, 'm.at ASC', 500), lobbies: await lobbyList(lc.join(' AND '), lb, 'l.at ASC', 200) });
   }
 
   if (path === '/api/tournaments') {
@@ -95,7 +108,7 @@ export async function handleApi(req, env, path, user) {
       }).sort((a, b) => (b.nationality === 'SA') - (a.nationality === 'SA'));
       return pl.filter(p => p.club_id === c.id).map(p => ({ ...p, links: parseJson(p.links, []) }));
     };
-    return json({ tournament: shapeTour(t), clubs: clubs.map(c => ({ ...c, lineup: parseJson(c.roster, []).length > 0, roster: players(c) })), matches: ms.map(shapeMatch) });
+    return json({ tournament: shapeTour(t), clubs: clubs.map(c => ({ ...c, lineup: parseJson(c.roster, []).length > 0, roster: players(c) })), matches: ms.map(shapeMatch), lobbies: await lobbyList('l.tournament_id=?', [t.id], 'l.at ASC', 100) });
   }
 
   if (path === '/api/clubs') {
@@ -123,7 +136,7 @@ export async function handleApi(req, env, path, user) {
         WHERE tc.club_id=? ORDER BY t.start_date DESC LIMIT 300`).bind(c.id).all(),
       db.prepare('SELECT a.*, t.logo AS t_logo FROM achievements a LEFT JOIN tournaments t ON t.id=a.tournament_id WHERE a.club_id=? ORDER BY a.date DESC LIMIT 300').bind(c.id).all(),
     ]);
-    return json({ club: shapeClub(c), players: players.results, matches: ms, tournaments: tours.results, achievements: ach.results });
+    return json({ club: shapeClub(c), players: players.results, matches: ms, tournaments: tours.results, achievements: ach.results, lobbies: await lobbyList("(',' || l.clubs || ',') LIKE ?", [`%,${c.id},%`], 'l.at DESC', 60) });
   }
 
   if (path === '/api/players') {

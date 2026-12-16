@@ -28,7 +28,7 @@ export async function snapshot(env, ctx) {
     kind = part.kind;
     const max = part.kind === 'teams' ? 12 : part.kind === 'logos' || part.kind === 'photos' ? 150 : part.kind === 'people' ? 15 : 25; // keeps a run well inside the free plan's limits
     if (n >= max) break;
-    const fn = { logos: l => logo(env, l), photos: x => photo(env, x), people: x => person(env, ctx, x), teams: t => team(env, ctx, t, active), tournaments: t => tournament(env, ctx, t), matches: m => match(env, ctx, m, man) }[part.kind];
+    const fn = { logos: l => logo(env, l), photos: x => photo(env, x), people: x => person(env, ctx, x), teams: t => team(env, ctx, t, active), tournaments: t => tournament(env, ctx, t), matches: m => match(env, ctx, m, man), lobbies: l => lobby(env, ctx, l, man) }[part.kind];
     const keys = part.items.map(x => x._k).filter(Boolean);
     const have = new Map();
     for (let i = 0; i < keys.length; i += 90) {
@@ -165,6 +165,24 @@ async function tournament(env, ctx, t) {
     }
   }
   return changed;
+}
+
+// battle royale lobby: Saudi teams' rank / points / kills, the top 3, and per-game placements
+async function lobby(env, ctx, l, man) {
+  const logos = man.logos || {}, names = man.names || {};
+  const sides = l.saudi.map(x => { const c = ctx.match(x.name, { provider: 'liquipedia', id: x.name }); return { ...x, name: c ? c.name : names[norm(x.name)] || x.name, club: c?.id || null, logo: c?.logo || logos[norm(x.name)] || '' }; });
+  if (!sides.some(x => x.club)) return 0;
+  const t = await env.DB.prepare('SELECT id, game FROM tournaments WHERE ext=?').bind(`liquipedia:${l.tournament}`).first();
+  const status = l.finished ? 'done' : Date.parse(l.date) <= Date.now() ? 'live' : 'upcoming';
+  const top = l.top.map(x => { const c = ctx.match(x.name); return { name: c ? c.name : names[norm(x.name)] || x.name, logo: c?.logo || logos[norm(x.name)] || '', club: c?.id || null, points: x.points }; });
+  const data = JSON.stringify({ saudi: sides, top, maps: l.maps, url: lpUrl(l.wiki, l.page) });
+  const clubs = sides.map(x => x.club).filter(Boolean).join(',');
+  await env.DB.prepare(`INSERT INTO lobbies(id,tournament_id,game,title,at,end_at,status,games,played,teams,clubs,data,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
+    ON CONFLICT(id) DO UPDATE SET tournament_id=excluded.tournament_id, game=excluded.game, title=excluded.title, at=excluded.at, end_at=excluded.end_at, status=excluded.status,
+      games=excluded.games, played=excluded.played, teams=excluded.teams, clubs=excluded.clubs, data=excluded.data, updated=excluded.updated`)
+    .bind(`liquipedia:${l.id}`, t?.id || null, t?.game || byWiki(l.wiki), l.title, l.date, l.end || l.date, status, l.games, l.played, l.teamCount, clubs, data, nowIso()).run();
+  for (const c of sides.filter(x => x.club)) if (t?.id) await linkClub(env, t.id, c.club, {});
+  return 1;
 }
 
 async function match(env, ctx, m, man) {

@@ -10,7 +10,7 @@ import * as lpsnapshot from './sources/lpsnapshot.js';
 import { SEED, SEED_VERSION } from './seed.js';
 
 // Loads the first-run data once (and again only if SEED_VERSION is raised)
-const SCHEMA_VERSION = 5;
+const SCHEMA_VERSION = 6;
 const UPGRADES = [
   "ALTER TABLE users ADD COLUMN perms TEXT NOT NULL DEFAULT '{}'",
   "ALTER TABLE clubs ADD COLUMN status TEXT NOT NULL DEFAULT 'auto'",          // auto | active | inactive | unknown
@@ -21,6 +21,9 @@ const UPGRADES = [
   "CREATE TABLE IF NOT EXISTS lp_hashes (k TEXT PRIMARY KEY, h TEXT NOT NULL)",
   "ALTER TABLE players ADD COLUMN team TEXT NOT NULL DEFAULT ''",               // current team name when it is not a tracked Saudi club
   "CREATE TABLE IF NOT EXISTS player_feed (player_id TEXT PRIMARY KEY, data TEXT NOT NULL DEFAULT '{}', updated TEXT NOT NULL DEFAULT '')",
+  // battle royale lobbies: one row per lobby/day with Saudi teams' rank, points and kills
+  "CREATE TABLE IF NOT EXISTS lobbies (id TEXT PRIMARY KEY, tournament_id TEXT, game TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', at TEXT NOT NULL, end_at TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'upcoming', games INTEGER NOT NULL DEFAULT 0, played INTEGER NOT NULL DEFAULT 0, teams INTEGER NOT NULL DEFAULT 0, clubs TEXT NOT NULL DEFAULT '', data TEXT NOT NULL DEFAULT '{}', updated TEXT NOT NULL DEFAULT '')",
+  "CREATE INDEX IF NOT EXISTS lobbies_at ON lobbies(at)",
 ];
 async function ensureSchema(env) {
   const v = await setting(env.DB, 'schema_version', 1);
