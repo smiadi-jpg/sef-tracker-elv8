@@ -1,0 +1,68 @@
+{{Liquipedia links/Falcons Esports}}
+{{Tabs static|This=1
+|name1={{Team|Team Falcons}}
+|name2={{Team|Falcons Force}}
+|name3={{Team|Falcons White}}
+}}
+{{Team Tabs}}
+<!--{{disbanded}}-->
+{{Infobox team
+|name=Team Falcons
+|image=Team Falcons 2022 full lightmode.png |imagedark=Team Falcons 2022 full darkmode.png
+|location=Europe
+|location2=Saudi Arabia
+|region=Europe
+|manager=
+|coaches=
+|captain=
+|website=http://www.falcons.sa
+|instagram=teamfalconsgg |instagram2=falconsesportsgg
+|twitter=TeamFalconsGG |twitter2=FalconsEsport
+|twitch=TeamFalconsGG
+|youtube=@TeamFalconsGG
+|facebook=teamfalcongg
+|tiktok=falcons.esports
+|created={{Org}}: 2017-12-28<br>{{PUBGMobile}}: 2021-03-08
+|disbanded=<!--2025-01-12-->
+|achievements=<!--
+-->{{LeagueIconSmall/saudi eleagues|date=2022-05-14|link=Saudi_eLeagues/2022/Season_1|name=Saudi eLeagues 2022 S1}}&nbsp;<!--
+-->{{LeagueIconSmall/pubg mobile pro league africa|PUBG_Mobile_Pro_League/Arabia/2022/Fall|name=PMPL AF Fall 2022}}&nbsp;<!--
+-->{{LeagueIconSmall/pubg mobile star challenge|PUBG_Mobile_Star_Challenge/2022/Arabia|name=PMSC 2022: AR}}&nbsp;<!--
+-->{{LeagueIconSmall/pubg mobile super league|PUBG_Mobile_Super_League/Europe/2025/Spring|name=2025 PMSL EU Spring}}
+}}
+
+'''Team Falcons''' (formerly known as '''Falcons Esports''') is a [[:category:Saudi Arabia|Saudi Arabian]] professional esports organization.
+
+==History==
+===Timeline===
+{{TimelineSquadAuto}}
+
+==Player Roster==
+===Active===
+{{ActiveSquadAuto}}
+<!--
+===Inactive===
+{{InactiveSquadAuto}}
+-->
+
+===Former===
+{{FormerSquadAuto}}
+
+==Organization==
+===Active===
+{{ActiveOrganizationAuto
+|{{SquadAutoRow|flag=sa|id=Msdossary|link=fifa:Msdossary|name=Musaed Al-Dossary|role=Owner|joindate=2018-??-??}}
+P
+|{{SquadAutoRow|flag=Jor|id=K0de|name=Tariq Ziad Khatatneh|role=Head of Mobile Esports|joindate=2023-01-10}}
+|{{SquadAutoRow|flag=tr|id=JAPON|name=|role=Manager|joindate=2025-05-10}}
+}}
+
+===Former===
+{{FormerOrganizationAuto}}
+
+{{TeamFooter|refColumn=2|gallery=
+===Logos===
+	{{Gallery|height=200
+	|{{Json|Falcons Esports allmode full.png|caption='''Original logo'''<br><small>(2017 - Aug 2, 2022)</small>}}
+	}}
+}}

@@ -1,0 +1,52 @@
+{{Liquipedia links/Falcons Esports}}
+{{Team Tabs}}
+{{Infobox team
+|name=Team Falcons
+|image=Team Falcons 2022 full lightmode.png
+|imagedark=Team Falcons 2022 full darkmode.png
+|location=Saudi Arabia
+|league=Saudi eLeagues
+|region=Middle East
+|website=http://www.falcons.sa
+|instagram=teamfalconsgg
+|instagram2=falconsesportsgg
+|twitter=TeamFalconsGG
+|twitter2=FalconsEsport
+|twitch=TeamFalconsGG
+|youtube=@TeamFalconsGG
+|facebook=teamfalcongg
+|tiktok=falcons.esports
+|created={{Org}} 2017-12-28<br>{{League of Legends}}: 2023-11-12
+|disbanded=2023-11-22
+}}
+'''Team Falcons''' is a [[:Category:Saudi Arabia|Saudi Arabian]] esports organization.
+
+==Timeline==
+{{TimelineSquadAuto|team=Team Falcons}}
+
+==Player Roster==
+===Former===
+{{FormerSquadAuto|team=Team Falcons}}
+
+==Organization==
+===Active===
+{{ActiveOrganizationAuto|team=Team Falcons
+|{{SquadAutoRow|flag=sa|person=Msdossary|link=fifa:Msdossary|name=Musaed Al-Dossary|position=Chairman/Owner}}
+|{{SquadAutoRow|flag=gb|person=GrantR|name=Grant Rousseau|position=Director of Esports and Operations|joindate=2022-08-10<ref>{{cite web|url=https://twitter.com/GrantRous/status/1557387274266050561|title=Extremely excited to announce I have joined @FalconsEsport as their new Global director of esports and European director of operations|author=Grant Rousseau|date=2022-08-10}}</ref>}}
+|{{SquadAutoRow|flag=jo|person=CHAOS|name=Aws Bani Baker|position=MENA Esports General Manager|joindate=2022-08-10<ref>{{cite web|url=https://twitter.com/FalconsEsport/status/1557385029159903235|title=Introducing|author=Team Falcons|date=2022-08-10}}</ref>}}
+}}
+
+===Former===
+{{FormerOrganizationAuto}}
+
+==Results==
+{{Tabs dynamic|hide-showall=true
+|name1=Achievements|content1={{Team achievements table}}
+|name2=Recent Matches|content2={{Team recent matches table}}
+}}
+
+==Additional Content==
+
+==References==
+{{Reflist}}
+{{Team roster}}

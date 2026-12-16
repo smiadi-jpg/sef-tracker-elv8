@@ -1,0 +1,49 @@
+{{Liquipedia links/Team Falcons}}
+{{Team Tabs}}
+{{Infobox team
+|name=Team Falcons
+|image=Team Falcons 2022 allmode.png
+|motto=
+|ceo=
+|manager=A9dk7
+|location=Saudi Arabia
+|region=
+|captain=
+|sponsor=
+|created=2016
+|disbanded=
+|footnotes=
+|website=http://www.falcons.sa
+|instagram=teamfalconsgg
+|instagram2=falconsesportsgg
+|twitter=TeamFalconsGG
+|twitter2=FalconsEsport
+|twitch=TeamFalconsGG
+|youtube=@TeamFalconsGG
+|facebook=teamfalcongg
+|tiktok=falcons.esports
+}}
+'''Team Falcons''' is a [[:Category:Saudi Arabia|Saudi Arabian]] esports organization.
+
+==History==
+===Timeline===
+{{TimelineSquadAuto}}
+
+==Player Roster==
+===Active===
+{{ActiveSquadAuto}}
+
+===Former===
+{{FormerSquadAuto}}
+
+==Achievements==
+{{Tabs dynamic|hide-showall=true
+|name1=Team Achievements|content1={{Team achievements table|team={{BASEPAGENAME}}}}
+|name2=Individual Achievements|content2={{Team individual achievements table|team={{BASEPAGENAME}}}}
+|name3=Recent Matches|content3={{Team recent matches table|team={{BASEPAGENAME}}}}
+}}
+
+==References==
+{{Reflist}}
+<br/>
+{{Team roster}}

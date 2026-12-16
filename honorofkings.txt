@@ -1,0 +1,54 @@
+{{Liquipedia links/Falcons Esports}}
+{{Team Tabs}}
+{{Infobox team
+|name=Team Falcons
+|image=Team Falcons 2022 full lightmode.png
+|imagedark=Team Falcons 2022 full darkmode.png
+|location=Saudi Arabia
+|region=Middle East
+|website=http://www.falcons.sa
+|instagram=teamfalconsgg
+|instagram2=falconsesportsgg
+|twitter=TeamFalconsGG
+|twitter2=FalconsEsport
+|twitch=TeamFalconsGG
+|youtube=@TeamFalconsGG
+|facebook=teamfalcongg
+|tiktok=falcons.esports
+|created=org: 2017-12-28
+|created2=hok: 2024-06-07
+|disbanded=2025-01-06
+}}
+'''Team Falcons''' is a [[:Category:Saudi Arabia|Saudi Arabian]] esports organization.
+
+==Timeline==
+{{TimelineSquadAuto}}
+
+==Player Roster==
+===Former===
+{{FormerSquadAuto}}
+
+==Organization==
+===Active===
+{{ActiveOrganizationAuto
+|{{SquadAutoRow|flag=sa|id=Msdossary|link=easportsfc:Msdossary|name=Musaed Al-Dossary|role=Chairman/Owner}}
+|{{SquadAutoRow|flag=gb|id=GrantR|name=Grant Rousseau|role=Director of Esports and Operations|joindate=2022-08-10<ref>{{cite web|url=https://twitter.com/GrantRous/status/1557387274266050561|title=Extremely excited to announce I have joined @FalconsEsport as their new Global director of esports and European director of operations|author=Grant Rousseau|date=2022-08-10}}</ref>}}
+|{{SquadAutoRow|flag=jo|id=CHAOS|name=Aws Bani Baker|role=MENA Esports General Manager|joindate=2022-08-10<ref>{{cite web|url=https://twitter.com/FalconsEsport/status/1557385029159903235|title=Introducing|author=Team Falcons|date=2022-08-10}}</ref>}}
+|{{SquadAutoRow|flag=sa|id=Muhammed|name=Muhammed Motlaq Almutairi|role=General Director|joindate=2018-??-??}}
+|{{SquadAutoRow|flag=Jor|id=K0de|link=pubgmobile:K0de|name=Tariq Ziad Khatatneh|role=Head of Mobile Esports|joindate=2023-01-10}}
+}}
+
+===Former===
+{{FormerOrganizationAuto}}
+
+==Results==
+{{Tabs dynamic|hide-showall=true
+|name1=Achievements|content1={{Team achievements table}}
+|name2=Recent Matches|content2={{Team recent matches table}}
+}}
+
+==Additional Content==
+
+==References==
+{{Reflist}}
+{{Team roster}}

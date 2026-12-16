@@ -1,0 +1,84 @@
+{{Liquipedia links/Falcons Esports}}
+{{Tabs static
+|name1={{team|team falcons}}
+|name2={{team|falcons vega}}
+|name3={{team|falcons academy}}
+|This=1
+}}
+{{Team Tabs}}
+{{Infobox team
+|name=Team Falcons
+|image=Team Falcons 2022 full lightmode.png
+|imagedark=Team Falcons 2022 full darkmode.png
+|location=Saudi Arabia
+|region=me
+|manager=
+|igl=
+|analyst=
+|coaches=
+|sponsor=
+|website=http://www.falcons.sa
+|instagram=teamfalconsgg
+|instagram2=falconsesportsgg
+|twitter=TeamFalconsGG
+|twitter2=FalconsEsport
+|twitch=TeamFalconsGG
+|youtube=@TeamFalconsGG
+|facebook=teamfalcongg
+|tiktok=falcons.esports
+|created1=Org: 2017-12-28
+|created2=VALORANT: 2022-01-31
+|disbanded=2024-08-05
+}}
+
+'''Team Falcons''' (also known as '''Falcons Esports''') is a [[:category:Saudi Arabia|Saudi Arabian]] esports organization.
+
+==History==
+===Timeline===
+{{TimelineSquadAuto
+|{{SquadAutoRow|date=2024-08-05|displaydate=August 5th|text='''Team Falcons''' disbands, releasing all their players and staff ahead of [[VCL/2024/Ascension/EMEA|Ascension EMEA 2024]]. <ref name="Falcons Disbands">{{Cite web|url=https://x.com/FalconsEsport/status/1820521438765592621|title=We have taken the difficult decision today to release our VALORANT players from their contract...|author='''Team Falcons'''|date=2024-08-05}}</ref>}}
+}}
+
+==Player Roster==
+===Former===
+{{FormerSquadAuto|title=Former Players
+|{{SquadAutoRow|id=Shinichiro|name=Omar Hraiz|joindate=2024-02-17}}
+}}
+
+==Organization==
+===Active===
+{{ActiveOrganizationAuto
+|{{SquadAutoRow|id=Msdossary|flag=sa|name=Mosaad Saud Aldossary|role=Owner|joindate=2018}}
+|{{SquadAutoRow|id=GrantR|flag=uk|name=Grant Rousseau|role=Director of Esports and Operations|joindate=2022-07-15}}
+|{{SquadAutoRow|id=Motlaq|flag=sa|name=Muhammed Motlaq Almutairi|role=CEO|joindate=2018}}
+}}
+
+===Former===
+{{FormerOrganizationAuto}}
+
+==Results==
+{{tabs dynamic
+|name1=Achievements
+|name2=Recent Matches
+|hide-showall=true
+|content1={{Team achievements table}}
+|content2={{Team recent matches table}}
+}}
+
+==Data==
+{{TeamData}}
+
+==Trivia==
+*Have won every Saudi eLeagues event except for [[Saudi_eLeague/2023/Season_1|Saudi eLeague 2023: Season 1]] which they decided to withdraw from due to the event clashing with [[VCL/2023/Ascension/EMEA|VCT 2023: Ascension EMEA]].
+*Have not placed worse than first or second among all Challengers MENA events.
+*Have won every Challengers MENA event except [[VCL/2023/MENA/GCC_and_Iraq/Split_1|VALORANT Challengers 2023 MENA: Resilience Split 1 - GCC and Iraq]] which they lost against [[Unity Esports]].
+*Was the first team to win the MENA Challenger League Grand Finals three times in a row by winning [[VRL/2022/MENA/Stage_1|VRL MENA 2022 Stage 1]] against [[Team RA'AD]], [[VRL/2022/MENA/Stage_2|VRL MENA 2022 Split 2]] against [[Geekay Esports]] and [[VCL/2023/MENA/Lan_Finals|VCL MENA 2023]] beating [[Team RA'AD]] once again.
+
+==Gallery==
+===Logos===
+{{TeamLogoGallery}}
+
+==References==
+{{Reflist}}
+<br>
+{{Team roster}}

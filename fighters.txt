@@ -1,0 +1,59 @@
+{{Liquipedia links/Falcons Esports}}{{Infobox team
+|name=Team Falcons
+|image=Team Falcons 2022 full lightmode.png 
+|imagedark=Team Falcons 2022 full darkmode.png
+|location=Saudi Arabia
+|created={{Org}}: 2017-12-28<br/>{{Fighters}}: 2022-08-15
+
+|website=http://www.falcons.sa
+|instagram=teamfalconsgg
+|instagram2=falconsesportsgg
+|twitter=TeamFalconsGG
+|twitter2=FalconsEsport
+|twitch=TeamFalconsGG
+|youtube=@TeamFalconsGG
+|facebook=teamfalcongg
+|tiktok=falcons.esports
+}}
+'''Team Falcons''' is a [[:Category:Saudi Arabia|Saudi]] esports organization.
+
+==Timeline==
+{{TimelineSquadAuto}}
+
+==Roster==
+===Active===
+{{ActiveSquadAuto}}
+===Former===
+{{FormerSquadAuto}}
+
+===Street Fighter League===
+{{Tabs dynamic
+|name1=2025
+|name2=2026
+|This=2
+|content1=
+{{ParticipantTable|sortOpponents=false|entrywidth=260|colspan=1|title=[[Street_Fighter_League/United States/2025|SFL Pro-US 2025]]
+|{{SoloOpponent|NL|team=Team Falcons}}
+|{{SoloOpponent|Xian|team=Gaimin Gladiators}}
+|{{SoloOpponent|DCQ|team=PUNK WORKSHOP}}
+|{{SoloOpponent|Oil King|team=T1}}
+}}
+|content2=
+{{ParticipantTable|sortOpponents=false|entrywidth=260|colspan=1|title=[[Street Fighter League/EMEAA/2026|SFL Pro-EMEAA 2026]]
+|{{SoloOpponent|Kusanagi|link=Kusanagi (French Player)|team=Team Falcons}}
+|{{SoloOpponent|Xiaohai|team=Team Falcons}}
+|{{SoloOpponent|Micky|team=Team Falcons}}
+|{{SoloOpponent|Vxbao|team=All Gamers}}
+}}
+}}
+
+==Results==
+{{Tabs dynamic|hide-showall=true
+|name1=Achievements |content1={{Team achievements table}}
+|name2=Recent Matches |content2={{Team recent matches table}}
+}}
+
+==References==
+{{Reflist}}
+<br/>
+{{Team roster}}

@@ -1,0 +1,163 @@
+{{Liquipedia links/Falcons Esports}}
+{{TeamTabs}}
+{{Infobox team
+|name=Team Falcons
+|image=Team Falcons 2022 full lightmode.png
+|imagedark=Team Falcons 2022 full darkmode.png
+|location=Saudi Arabia
+|region=Europe
+|website=http://www.falcons.sa
+|discord=
+|facebook=teamfalcongg
+|instagram=teamfalconsgg
+|instagram2=falconsesportsgg
+|linkedin=falcons-esports
+|telegram=TeamFalconsSA
+|tiktok=falcons.esports
+|twitch=TeamFalconsGG
+|twitter=FalconsEsport
+|twitter2=TeamFalconsGG
+|vk=
+|weibo=
+|youtube=@TeamFalconsGG
+|faceit=ba1b57a5-1e31-4427-8228-3c6a12362a59
+|teamid=9247354
+|created1=Org: 2017-12-28
+|created2=dota2: 2023-11-11
+|disbanded=2026-09-06
+}}
+
+'''Team Falcons''' is a [[:Category:Saudi Arabia|Saudi Arabian]] esports organization.  It entered competitive ''Dota 2'' in November 2023.
+
+==History==
+Team Falcons, formerly '''Falcons Esports''', is a multidisciplinary esports organization based in Saudi Arabia.  It was founded by [[easportsfc:Msdossary|Msdossary]] in 2017, and has since expanded to multiple esports titles.  In 2020, the organization fielded ''Dota 2'' rosters in Saudi tournaments such as [[Saudi_eLeagues/2020|Saudi eLeagues 2020]], but the organization had larger ambitions.  Believed to be funded by the Saudi Royal Family,<ref>{{cite web|last=Taifalos|first=Nicholas|url=https://dotesports.com/apex-legends/news/apex-legends-imperialhal-genburten-and-zer0-join-forces-on-saudi-backed-superteam|title= Apex legends ImperialHal, Genburten, and Zer0 join forces on Saudi-backed superteam|work=Dot Esports|date=28 May 2024|accessdate=1 June 2024}}</ref> it entered ''Dota 2'' once again in November 2023 with the signing of [[skiter]], [[Malr1ne]], [[ATF]], [[Cr1t-]], [[Sneyking]] and manager [[AfrOmoush]].  Team Falcons repeated this approach &mdash; signing star players to mould into a team &mdash; in multiple esports titles between 2022 and 2024.
+
+With the ending of the [[Dota Pro Circuit]] in 2023, the [[ESL Pro Tour]] added a {{abbr|MENA|Middle East and North Africa}} region for its upcoming season, with the first challenge for Team Falcons being the [[ESL_One/Kuala_Lumpur/2023/MENA/Closed_Qualifier|ESL One Kuala Lumpur 2023: MENA Closed Qualifier]], after receiving a bye in the [[ESL_One/Kuala_Lumpur/2023/MENA/Open_Qualifier/1|Open Qualifier]] due to a lack of teams.  Despite the roster's relative lack of time to gel, the team got off to a solid start with a 3-1 win over [[PSG Quest]] in the Grand Final.  The team further proved it was no fluke with a win in [[Pinnacle_25_Year_Anniversary_Show|Pinnacle: 25 Year Anniversary Show]], despite using multiple standins, showcasing its core strength as a team.
+
+At [[ESL_One/Kuala_Lumpur/2023|ESL One Kuala Lumpur 2023]], the team initially showcased its strength, going 7-3 in the Group Stages, but failed to win a series in the Playoffs, finishing 5th-6th &mdash; still an admirable result for the fledgling team.  The turn of the year, however, firmly put the team as the strongest in the world. [[Aui_2000]] joined as coach, in time for three straight qualifiers for [[BetBoom_Dacha/Dubai/2024/MENA/Closed_Qualifier|BetBoom Dacha Dubai 2024]], [[DreamLeague/Season_22/MENA/Closed_Qualifier|DreamLeague Season 22]] and [[ESL_One/Birmingham/2024/MENA/Closed_Qualifier|ESL One Birmingham 2024]] saw them stamp their dominance with first-place in all three tournaments, with all Grand Finals finishing 3-0.  A second place at [[Elite League/1|Elite League Season 1]] and third at [[PGL/Wallachia/1|PGL Wallachia Season 1]] were relative blips for Team Falcons, with the team returning to form with a commanding 3-0 Grand Finals win over [[Gaimin Gladiators]] in [[DreamLeague/Season_23|DreamLeague Season 23]].  Their results earned them the top spot in the [[ESL Pro Tour/Leaderboard/Season 2|ESL Pro Tour]], granting them a direct invite both to [[Riyadh Masters/2024|Riyadh Masters 2024]] and [[The International/2024|The International 2024]], as one of the favourites.
+
+{{quote|As bearers of the ultimate symbol of victory, these names shall forever be inscribed upon the Aegis of Champions:<br>
+2025 - '''Team Falcons'''<br>
+Oliver “'''skiter'''” Lepko<br>
+Stanislav “'''Malr1ne'''” Potorak<br>
+Ammar “'''AMMAR_THE_F'''” Alassaf<br>
+Andreas “'''Cr1t-'''” Nielsen<br>
+Jingjun “'''Sneyking'''” Wu
+|source=<ref>{{cite web|url=https://www.dota2.com/newsentry/509591543575741517|title=The International 2025 Grand Champions|publisher=Valve|date=2025-09-17}}</ref>}}
+
+==Timeline==
+{{tabs dynamic
+|name1=2023
+|name2=2024
+|name3=2025
+|name4=2026
+|This=4
+}}
+{{tabs dynamic/tab|1}}<!--2023-->
+*November 11 - A new roster is announced; [[skiter]], [[Malr1ne]], [[ATF]], [[Cr1t-]], [[Sneyking]] and manager [[AfrOmoush]] join the team.<ref name="tf 20231111">{{cite web|url=https://twitter.com/FalconsEsport/status/1723415369900044466|title=We are here to conquer DOTA 2|author=Team Falcons|date=2023-11-11}}</ref>
+
+{{tabs dynamic/tab|2}}<!--2024-->
+*January 15 - [[Aui_2000]] joins the team as coach.<ref name="tf 20240115">{{cite web|url=https://twitter.com/FalconsEsport/status/1746849717663965474|title=Please join us in welcoming one of the greatest Dota 2 coaches, @Aui_2000.|author=Team Falcons|date=2024-01-15}}</ref>
+*February 1 - It was revealed that [[Sneyking]] had assumed the captain role.<ref name="tf 20240201">{{cite web|url=https://twitter.com/SneykingGaming/status/1753100389011128751|title=@LiquipediaDota could you change the captain of Team Falcons to me?|author=Sneyking|date=2024-02-01}}</ref>
+
+{{tabs dynamic/tab|3}}<!--2025-->
+*July 7 - [[ATF]] assumes the captain role.<ref name="tf 20250707">{{inside source}}</ref>
+
+{{tabs_dynamic/tab|4}}<!--2026-->
+*August 23 - [[Aui_2000]] announces his retirement.<ref>{{cite web|url=https://esports.ru/dota-2/news/aui-2000-rasskazal-o-planah-zavershit-kareru-v-dota-2/|title=Aui_2000: «Думаю, это был мой последний сезон в Dota 2»|trans_title=Aui_2000: "I think it was my last season in Dota 2"|language={{Flag|ru}} Russian|author=Руслан Хуженов|publisher=Esports.ru|date=2026-08-23}}</ref>
+*September 6 - The organization leaves the competitive scene.<ref name="tf 20260906">{{cite web|url=https://x.com/FalconsEsport/status/2096630211471118361|title=Farewell, Dota 2.|author=Team Falcons|date=2026-09-06}}</ref><ref>{{cite web|url=https://x.com/FalconsEsport/status/2096634240548966424|title=Official Statement|author=Team Falcons|date=2026-09-06}}</ref>
+{{tabs dynamic/end}}
+
+==Player Roster==
+<!--===Active===
+{{Squad|status=active
+}}<!--
+{{stand-ins table|
+}}-->
+
+===Former===
+{{tabs dynamic
+|name1=2024
+|name2=2025
+|name3=2026
+|This=3
+}}{{LPDB storage|false}}
+{{tabs dynamic/tab|1}}<!--2024-->
+{{Squad|status=former|title=[[The International/2024|The International 2024]] Squad
+|{{Person|flag=sk|id=skiter|name=Oliver Lepko|position=1|joindate=2023-11-11<ref name="tf 20231111"/>}}
+|{{Person|flag=ru|id=Malr1ne|name=Stanislav Potorak|position=2|joindate=2023-11-11<ref name="tf 20231111"/>}}
+|{{Person|flag=jo|id=ATF|name=Ammar Al-Assaf|position=3|joindate=2023-11-11<ref name="tf 20231111"/>}}
+|{{Person|flag=dk|id=Cr1t-|name=Andreas Nielsen|position=4|joindate=2023-11-11<ref name="tf 20231111"/>}}
+|{{Person|flag=us|id=Sneyking|name=Wu Jingjun|position=5|captain=yes|joindate=2023-11-11<ref name="tf 20231111"/>}}
+}}
+{{stand-ins table|
+{{stand-in|flag=de|id=Nine|name=Leon Kirilin|forflag=ru|for=Malr1ne|forname=Stanislav Potorak|tournament=[[File:PGL Wallachia icon allmode.png|25x25px|link=PGL/Wallachia/1|PGL Wallachia Season 1]] [[PGL/Wallachia/1|PGL Wallachia Season 1]]}}
+}}
+
+{{tabs dynamic/tab|2}}<!--2025-->
+{{Squad|status=former|title=[[The International/2025|The International 2025]] Squad
+|{{Person|flag=sk|id=skiter|name=Oliver Lepko|position=1|joindate=2023-11-11<ref name="tf 20231111"/>}}
+|{{Person|flag=ru|id=Malr1ne|name=Stanislav Potorak|position=2|joindate=2023-11-11<ref name="tf 20231111"/>}}
+|{{Person|flag=jo|id=ATF|name=Ammar Al-Assaf|position=3|captain=yes|joindate=2023-11-11<ref name="tf 20231111"/>}}
+|{{Person|flag=dk|id=Cr1t-|name=Andreas Nielsen|position=4|joindate=2023-11-11<ref name="tf 20231111"/>}}
+|{{Person|flag=us|id=Sneyking|name=Wu Jingjun|position=5|joindate=2023-11-11<ref name="tf 20231111"/>}}
+}}
+{{stand-ins table|team=true|
+{{stand-in|flag=us|id=Quinn|name=Quinn Callahan|team=Gaimin Gladiators|forflag=ru|for=Malr1ne|forname=Stanislav Potorak|tournament={{LeagueIconSmall/esl one|link=ESL One/Raleigh/2025|name=ESL One Raleigh 2025|date=2025-04-13}} [[ESL One/Raleigh/2025|ESL One Raleigh 2025]]}}
+}}
+
+{{tabs dynamic/tab|3}}<!--2026-->
+{{Squad|status=former|title=[[The International/2026|The International 2026]] Squad
+|{{Person|flag=sk|id=skiter|name=Oliver Lepko|position=1|joindate=2023-11-11<ref name="tf 20231111"/>|leavedate=2026-09-06<ref name="tf 20260906"/>|newteam=Aurora Gaming}}
+|{{Person|flag=ru|id=Malr1ne|name=Stanislav Potorak|position=2|joindate=2023-11-11<ref name="tf 20231111"/>|leavedate=2026-09-06<ref name="tf 20260906"/>|newteam=team liquid}}
+|{{Person|flag=jo|id=ATF|name=Ammar Al-Assaf|position=3|captain=yes|joindate=2023-11-11<ref name="tf 20231111"/>|leavedate=2026-09-06<ref name="tf 20260906"/>|newteam=Team Yandex}}
+|{{Person|flag=dk|id=Cr1t-|name=Andreas Nielsen|position=4|joindate=2023-11-11<ref name="tf 20231111"/>|leavedate=2026-09-06<ref name="tf 20260906"/>|newteam=}}
+|{{Person|flag=us|id=Sneyking|name=Wu Jingjun|position=5|joindate=2023-11-11<ref name="tf 20231111"/>|leavedate=2026-09-06<ref name="tf 20260906"/>|newteam=LGD Gaming}}
+}}
+{{stand-ins table|
+{{stand-in|flag=ua|id=lorenof|name=Artem Melnyk|forflag=ru|for=Malr1ne|forname=Stanislav Potorak|tournament={{LeagueIconSmall/pgl wallachia|link=PGL/Wallachia/7|name=PGL Wallachia Season 7|date=2026-03-15}} [[PGL/Wallachia/7|PGL Wallachia Season 7]]}}
+{{stand-in|flag=ru|id=Corrupted|link=Vazya|name=Ivan German|forflag=jo|for=ATF|forname=Ammar Al-Assaf|tournament={{LeagueIconSmall/dreamleague|link=DreamLeague/28|name=DreamLeague Season 28|date=2026-03-01}} [[DreamLeague/28|DreamLeague Season 28]]}}
+}}
+
+{{tabs dynamic/end}}{{LPDB storage|true}}
+
+==Organization==
+===Active===
+{{ActiveOrganizationAuto
+|{{Person|flag=sa|id=Msdossary|link=fifa:Msdossary|name=Musaed Al-Dossary|role=Chairman/Owner}}
+|{{Person|flag=sa|id=Muhammed|name=Muhammed Almutairi|role=General Director|joindate=2017-12-??}}
+|{{Person|flag=jo|id=CHAOS|link=counterstrike:CHAOS|name=Aws Bani Baker|role=MENA Esports General Manager|joindate=2022-08-10<ref>{{cite web|url=https://twitter.com/FalconsEsport/status/1557385029159903235|title=Introducing|author=Team Falcons|date=2022-08-10}}</ref>}}
+|{{Person|flag=fr|id=mAtéhaut|name=Mattéo Paganin|role=Esports Operations Manager|joindate=2025-02-23<ref>{{cite web|url=https://x.com/matehaut_/status/1890130056401539119|title=I'm glad to announce that i've got promoted as the new Esport Operations Manager for @FalconsEsport|author=Mattéo Paganin|date=2025-02-13}}</ref>}}
+}}
+
+===Former===
+{{FormerOrganizationAuto
+|{{Person|flag=gb|id=GrantR|name=Grant Rousseau|role=Director of Esports and Operations|joindate=2022-08-10<ref>{{cite web|url=https://twitter.com/GrantRous/status/1557387274266050561|title=Extremely excited to announce I have joined @FalconsEsport as their new Global director of esports and European director of operations|author=Grant Rousseau|date=2022-08-10}}</ref>|leavedate=2025-08-24<ref>{{cite web|url=https://x.com/GrantRous/status/1935768804451029153|title=EWC will be my last event with @TeamFalconsGG|author=Grant Rousseau|date=2025-06-19}}</ref>|newteam=}}
+}}
+
+==Results==
+{{Tabs dynamic|hide-showall=true
+|name1=Achievements|content1={{Team achievements table}}
+|name2=Recent Matches|content2={{Team recent matches table}}
+}}
+
+==Additional Content==
+===Interviews===
+{{ExternalMediaList|organization={{PAGENAME}}|type=Interview|seperate_years=true|show_usuk=true}}
+===Miscellaneous===
+{{ExternalMediaList|organization={{PAGENAME}}|type=Miscellaneous|seperate_years=true|show_usuk=true}}
+===Spotlights===
+{{ExternalMediaList|organization={{PAGENAME}}|type=Spotlight|seperate_years=true|show_usuk=true}}
+===Highlights===
+{{ExternalMediaList|organization={{PAGENAME}}|type=Highlight|seperate_years=true|show_usuk=true}}
+===Gallery===
+<gallery mode="packed" heights="250px">
+Team Falcons win ESL One Birmingham 2024.jpg|Team Falcons win [[ESL One/Birmingham/2024|ESL One Birmingham 2024]]
+Team Falcons win BetBoom Dacha Belgrade 2024.JPG|Team Falcons win [[BetBoom Dacha/Belgrade/2024|BetBoom Dacha Belgrade 2024]]
+Team Falcons win The International 2025.jpg|[[The International 2025]] Champion<br><small>From left to right:</small><br>[[skiter]], [[Malr1ne]], [[ATF]], [[Sneyking]] and [[Cr1t]]
+</gallery>
+
+==References==
+{{Reflist}}
+{{Team roster}}
+{{The International Champions Navbox|2025}}

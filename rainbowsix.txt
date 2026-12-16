@@ -1,0 +1,66 @@
+{{Liquipedia links/Falcons Esports}}
+{{TeamTabs}} <!--{{DISPLAYTITLE:Team Name: Results}}-->
+{{Infobox team
+|name=Team Falcons
+|image=Team Falcons 2022 full lightmode.png |imagedark=Team Falcons 2022 full darkmode.png
+|location=Saudi Arabia
+|location2=France
+|region=Middle East
+|region2=Europe
+|ceo=
+|captain={{Flag|fr}} Théo '''"[[LikEfac]]"''' Mariano
+|coaches={{Flag|fr}} Samy '''"[[Stooflex]]"''' Smail <br> {{Flag|br}} Julio '''"[[Julio]]"''' Giacomelli
+|website=http://www.falcons.sa
+|instagram=teamfalconsgg
+|instagram2=falconsesportsgg
+|twitter=TeamFalconsGG
+|twitter2=FalconsEsport
+|twitch=TeamFalconsGG
+|siegegg=367
+|youtube=@TeamFalconsGG
+|facebook=teamfalcongg
+|tiktok=falcons.esports
+|created1=org: 2017-12-28
+|created2=r6s: 2022-03-18
+|disbanded=
+|r6s=yes
+}}
+
+'''Team Falcons''' (Formerly known as '''Falcons Esport''') is a professional [[:category:Saudi Arabia|Saudi]] Esports organization.
+
+==Timeline==
+{{TimelineSquadAuto}}
+<!-- on a userpage add |team=<team name> -->
+
+==Player Roster==
+===Active===
+{{ActiveSquadAuto}}
+<!-- Want to change something: |{{SquadAutoRow|id=|name=|joindate=}} -->
+<!-- Use https://liquipedia.net/rainbowsix/Player_Transfers/nosource3 to add transfers (Unsourced Transfers) 
+===Inactive===
+{{InactiveSquadAuto}}
+-->
+===Former===
+{{FormerSquadAuto}}
+
+===Stand-ins===
+{{Stand-ins table|
+{{stand-in |id=Bersa |team=LOS Academy|flag=br |name=Victor Hugo Bruschini |for=Okillz |forflag=sa|forname=Abdul Mohsen Saloum|forteam=Team Falcons|tournament={{LeagueIconSmall/six invitational}}[[Six_Invitational/2024|Six Invitational 2024]] Day 1 <ref>{{cite_web|url=https://twitter.com/R6esports/status/1757117858830537026|title=Competition Update.|date=2024-02-12|author=[[Ubisoft]]}}</ref>}}
+{{stand-in|id=Leadr|team= |flag=uk |name=Jake Fortunato|for=Joker619|forflag=sa|forname=	Abdullah Adnan Abdul Kareem|forteam=Team Falcons
+|tournament={{LeagueIconSmall/six invitational}}[[Six_Invitational/2024|Six Invitational 2024]] Day 1 <ref>{{cite_web|url=https://twitter.com/R6esports/status/1757117858830537026|title=Competition Update.|date=2024-02-12|author=[[Ubisoft]]}}</ref>}}
+}}
+
+==Organization==
+===Active===
+{{ActiveOrganizationAuto}}
+
+<!-- Wanna Add someone not in transfers: 
+|{{SquadAutoRow|flag=|id=|name=|role={{abbr|CEO|Chief Executive Officer}}, President|joindate=2019-10-01}}
+|{{SquadAutoRow|id=|name=|joindate=}}
+-->
+
+===Former===
+{{FormerOrganizationAuto}}
+
+{{Team Footer|team={{PAGENAME}}|stats=y|awards=y|logos=y|gallery=
+}}

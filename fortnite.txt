@@ -1,0 +1,51 @@
+{{Liquipedia links/Falcons Esports}}
+{{TeamTabsEvents}}
+{{Infobox team
+|name=Team Falcons
+|image=Team Falcons 2022 full lightmode.png
+|imagedark=Team Falcons 2022 full darkmode.png
+|location=Saudi Arabia
+|region=Middle East
+|website=http://www.falcons.sa
+|instagram=teamfalconsgg
+|instagram2=falconsesportsgg
+|twitter=TeamFalconsGG
+|twitter2=FalconsEsport
+|twitch=TeamFalconsGG
+|youtube=@TeamFalconsGG
+|facebook=teamfalcongg
+|tiktok=falcons.esports
+|created={{org}}: 2017-12-28 <br> {{fortnite}}: 2020-08-14
+|disbanded={{fortnite}}: 2026-11-16
+}}
+
+'''Team Falcons''' (also known as '''Falcons Esports''') was a [[:category:Saudi Arabia|Saudi Arabian]] esports organization.
+
+==Timeline==
+{{TimelineSquadAuto}}
+
+==Player Roster==
+
+
+===Former===
+{{FormerSquadAuto}}
+
+==Organization==
+===Former===
+{{FormerOrganizationAuto}}
+
+==Achievements==
+===Player Results===
+{{TeamPlayer achievements table}}
+===Team Results===
+{{Team results table|team=team falcons}}
+
+{{TeamStatistics|team={{PAGENAME}}}}
+
+==Gallery==
+===Logos===
+{{TeamLogoGallery}}
+
+==References==
+{{Reflist}}
+{{team roster}}
