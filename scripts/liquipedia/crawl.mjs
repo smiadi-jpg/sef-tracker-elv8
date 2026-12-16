@@ -724,20 +724,13 @@ if (FULL || !teams.length) {
   else teams = fresh;
   log('teams kept', teams.length, 'of', all.length, '· players', teams.reduce((a, t) => a + t.players.length, 0));
   await fetchLogos(teams);
-  await readAutoRosters(teams, 30);
+  await readAutoRosters(teams, 0); // apply saved auto rosters; new ones are read after the tournaments
   await readPlayers(teams);
   const pages = await findTournamentPages(teams.filter(t => !t.disbanded));
   // re-read active tournaments every day; queue pages never read
   const activeKeys = new Set(tournaments.filter(t => !t.edate || t.edate >= isoDay(new Date(Date.now() - 3 * 864e5))).flatMap(t => t.pages.map(p => `${t.wiki}:${p}`)));
   queue = [...new Set([...queue, ...pages.map(p => `${p.wiki}:${p.title}`).filter(k => !read.has(k) || activeKeys.has(k))])];
   log('tournament pages linked', pages.length, '· queued', queue.length);
-}
-// hourly runs: a few more auto-generated rosters (30 s each) and their players' details
-if (!FULL && teams.length) {
-  const empty = teams.filter(t => !t.players.length);
-  await readAutoRosters(teams, 5);
-  const filled = empty.filter(t => t.players.length);
-  if (filled.length) await readPlayers(filled);
 }
 // once: re-read recent battle royale events so their lobby results are filled in
 if (!prev.lobbiesV1) {
@@ -763,6 +756,14 @@ if (!prev.lobbiesV1) {
   queue = queue.filter(k => !done.has(k));
   log('read', fresh.readPages.length, 'pages · queue left', queue.length);
 }
+// then, with what's left of the run: a few more auto-generated rosters (30 s each) and their players' details
+if (teams.length && !timeUp()) {
+  const empty = teams.filter(t => !t.players.length);
+  await readAutoRosters(teams, FULL ? 20 : 5);
+  const filled = empty.filter(t => t.players.length);
+  if (filled.length) await readPlayers(filled);
+}
+
 await fetchLogos(tournaments);
 await gameIcons();
 await opponentLogos();
