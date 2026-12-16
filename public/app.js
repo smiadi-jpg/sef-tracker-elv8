@@ -4,7 +4,7 @@
 
 // ---------------------------------------------------------------- state & utils
 const S = {
-  me: null, games: {}, lang: store('lang') || 'ar', theme: store('theme') || 'dark',
+  me: null, games: {}, lang: store('lang') || 'ar', theme: 'dark',
   timer: null, route: '', calDay: null, filter: 'all',
 };
 function store(k, v) { try { if (v === undefined) return localStorage.getItem('sef.' + k); localStorage.setItem('sef.' + k, v); } catch { return null; } }
@@ -68,11 +68,18 @@ function logo(url, name, size = 40) {
 // replace broken images with initials (inline handlers are blocked by CSP)
 document.addEventListener('error', e => {
   const im = e.target;
+  if (im.tagName === 'IMG' && im.classList.contains('flagimg')) { im.remove(); return; }
+  if (im.tagName === 'IMG' && im.classList.contains('pphoto')) { const s = document.createElement('span'); s.className = 'pphoto ph'; s.style.cssText = im.style.cssText; s.textContent = im.dataset.init || '?'; im.replaceWith(s); return; }
   if (im.tagName === 'IMG' && im.classList.contains('logo')) {
     const s = document.createElement('span'); s.className = 'logo ph'; s.style.cssText = im.style.cssText; s.textContent = im.dataset.init || '?'; im.replaceWith(s);
   } else if (im.tagName === 'IMG' && im.classList.contains('bg')) im.remove();
 }, true);
 
+const flag = cc => (cc && /^[a-z]{2}$/i.test(cc) ? `<img class="flagimg" src="/img?u=${encodeURIComponent(`https://flagcdn.com/w40/${cc.toLowerCase()}.png`)}" alt="${esc(cc.toUpperCase())}" title="${esc(cc.toUpperCase())}" loading="lazy">` : '');
+function avatar(p, size = 44) {
+  const init = String(p.handle || '?').slice(0, 2).toUpperCase();
+  return p.photo ? `<img class="pphoto" style="--s:${size}px" src="${esc(proxied(p.photo))}" alt="" loading="lazy" data-init="${esc(init)}">` : `<span class="pphoto ph" style="--s:${size}px">${esc(init)}</span>`;
+}
 function crest(url, name, size = 140, ring = '') {
   return `<span class="crest" style="--s:${size}px${ring ? `;--ring:${ring}` : ''}">${logo(url, name, Math.round(size * .72))}</span>`;
 }
@@ -154,31 +161,33 @@ const NAV = [
   ['', 'home', ['المباريات', 'Matches']], ['calendar', 'cal', ['التقويم', 'Calendar']], ['tournaments', 'cup', ['البطولات', 'Tournaments']],
   ['clubs', 'shield', ['الأندية', 'Clubs']], ['players', 'users', ['اللاعبون', 'Players']], ['achievements', 'medal', ['الإنجازات', 'Achievements']],
 ];
+const PAGE_OF = { '': 'matches', calendar: 'calendar', tournaments: 'tournaments', clubs: 'clubs', players: 'players', achievements: 'achievements' };
+const can = page => !S.me?.perms || S.me.perms.pages.includes(page);
 function shell(content) {
   const cur = S.route.split('/')[0];
-  const isAdmin = S.me && (S.me.role === 'admin' || S.me.role === 'editor');
+  const NAVV = NAV.filter(([r]) => can(PAGE_OF[r]));
+  const isAdmin = S.me && (S.me.role === 'admin' || S.me.perms?.edit);
   const initials = S.me.name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
   return `<div class="ticker"><div class="ticker-in" id="ticker">${tickerHtml()}</div></div>
   <header class="top"><div class="top-in">
       <a class="brand" href="#/" aria-label="SEF × elv8"><span class="sef"></span><span class="sep"></span><span class="elv"></span></a>
-      <nav class="nav pills">${NAV.map(([r, , l]) => `<a href="#/${r}" class="${cur === r || (r === 'tournaments' && cur === 'tournament') || (r === 'clubs' && cur === 'club') || (r === 'players' && cur === 'player') ? 'on' : ''}">${L(...l)}</a>`).join('')}
+      <nav class="nav pills">${NAVV.map(([r, , l]) => `<a href="#/${r}" class="${cur === r || (r === 'tournaments' && cur === 'tournament') || (r === 'clubs' && cur === 'club') || (r === 'players' && cur === 'player') ? 'on' : ''}">${L(...l)}</a>`).join('')}
       ${isAdmin ? `<a href="#/admin" class="${cur === 'admin' ? 'on' : ''}">${L('الإدارة', 'Admin')}</a>` : ''}</nav>
       <div class="search"><input id="q" type="search" placeholder="${L('ابحث عن نادٍ أو لاعب أو بطولة', 'Search clubs, players, tournaments')}" autocomplete="off"><div class="search-pop" id="qpop"></div></div>
       <button class="icon-btn" data-act="lang" title="Language">${S.lang === 'ar' ? 'EN' : 'ع'}</button>
-      <button class="icon-btn" data-act="theme" title="Theme">${S.theme === 'dark' ? '☀' : '☾'}</button>
       <button class="avatar" data-act="menu" title="${esc(S.me.name)}">${esc(initials)}</button>
     </div>
   </header>
   <main id="main">${content}</main>
-  <nav class="bottom">${NAV.filter(n => n[0] !== 'calendar').map(([r, ic, l]) => `<a href="#/${r}" class="${cur === r ? 'on' : ''}">${icon(ic)}<span>${L(...l)}</span></a>`).join('')}</nav>`;
+  <nav class="bottom">${NAVV.filter(n => n[0] !== 'calendar').slice(0, 5).map(([r, ic, l]) => `<a href="#/${r}" class="${cur === r ? 'on' : ''}">${icon(ic)}<span>${L(...l)}</span></a>`).join('')}</nav>`;
 }
 
 function tickerHtml() {
   const t = S.ticker; if (!t) return '&nbsp;';
   const nm = x => esc(teamName(x));
   const items = [
-    ...t.live.map(m => `<a href="${m.tournament ? `#/tournament/${m.tournament.id}` : '#/'}">${nm(m.a)} <b>${m.a.score ?? 0} – ${m.b.score ?? 0}</b> ${nm(m.b)} · ${esc(S.games[m.game]?.short || '')}</a>`),
-    ...t.upcoming.slice(0, 6).map(m => `<span class="up">${nm(m.a)} × ${nm(m.b)} · ${relDay(m.at) === L('اليوم', 'Today') ? '' : relDay(m.at) + ' '}<b class="num">${hhmm(m.at)}</b></span>`),
+    ...t.live.map(m => `<a class="tk" href="${m.tournament ? `#/tournament/${m.tournament.id}` : '#/'}">${logo(m.a.logo, m.a.name, 20)}${nm(m.a)} <b>${m.a.score ?? 0} – ${m.b.score ?? 0}</b> ${nm(m.b)}${logo(m.b.logo, m.b.name, 20)}<small>${esc(S.games[m.game]?.short || '')}</small></a>`),
+    ...t.upcoming.slice(0, 6).map(m => `<span class="up tk">${logo(m.a.logo, m.a.name, 18)}${nm(m.a)} × ${nm(m.b)}${logo(m.b.logo, m.b.name, 18)} · ${relDay(m.at) === L('اليوم', 'Today') ? '' : relDay(m.at) + ' '}<b class="num">${hhmm(m.at)}</b></span>`),
   ];
   if (!items.length) return `<span class="up">${L('لا توجد مباريات للأندية السعودية الآن', 'No Saudi club matches right now')}</span>`;
   return (t.live.length ? `<span class="lv">${L('مباشر', 'Live')}</span>` : '') + items.join('<span class="sep">|</span>');
@@ -220,25 +229,42 @@ PAGES[''] = async () => {
 };
 function clubCard(c) {
   return `<a class="card ccard" href="#/club/${c.id}">${crest(c.logo, c.name, 72, c.live ? 'var(--live)' : '#2f2470')}<h3>${esc(S.lang === 'ar' && c.ar ? c.ar : c.name)}</h3>
-    ${c.live ? pill('live') : ''}<div class="row wrap" style="justify-content:center;gap:6px">${c.games.slice(0, 3).map(g => `<span class="src">${esc(S.games[g]?.short || g)}</span>`).join('<span class="src">·</span>')}</div></a>`;
+    ${c.live ? pill('live') : ''}</a>`;
 }
 PAGES[''].live = true;
 
 PAGES.calendar = async () => {
-  const base = S.calDay || dayKey(Date.now());
-  const start = new Date(base + 'T00:00:00+03:00'); start.setUTCDate(start.getUTCDate() - 3);
-  const end = new Date(start.getTime() + 7 * 864e5);
-  const d = await api(`/api/matches?from=${start.toISOString()}&to=${end.toISOString()}`);
-  const days = Array.from({ length: 7 }, (_, i) => new Date(start.getTime() + i * 864e5 + 12 * 3600e3));
-  const has = new Set(d.matches.map(m => dayKey(m.at)));
-  const todays = d.matches.filter(m => dayKey(m.at) === base);
-  return `<div class="page-head"><h1>${L('تقويم المباريات', 'Match calendar')}</h1>
-      <div class="row"><button class="btn ghost small" data-act="cal" data-v="-7">‹ ${L('السابق', 'Prev')}</button><button class="btn ghost small" data-act="cal" data-v="0">${L('اليوم', 'Today')}</button><button class="btn ghost small" data-act="cal" data-v="7">${L('التالي', 'Next')} ›</button></div></div>
-    <div class="week">${days.map(x => { const k = dayKey(x); return `<button class="day ${k === base ? 'on' : ''} ${has.has(k) ? 'has' : ''}" data-act="day" data-v="${k}"><small>${fmt(x, { weekday: 'short' })}</small><b>${fmt(x, { day: 'numeric' })}</b><i></i></button>`; }).join('')}</div>
-    <div class="row between" style="margin-bottom:12px"><h2 style="margin:0">${longDay(base + 'T12:00:00+03:00')}</h2><span class="muted">${todays.length} ${L('مباراة', 'matches')}</span></div>
-    ${todays.length ? `<div class="timeline">${todays.map(m => `<div class="t ${m.status === 'live' ? 'live' : ''}">${hhmm(m.at)}</div><div class="slot card">${matchRow(m)}</div>`).join('')}</div>`
-      : empty(L('لا توجد مباريات لأندية سعودية في هذا اليوم', 'No Saudi club matches on this day'))}
-    ${footNote()}`;
+  const todayK = dayKey(Date.now());
+  const month = S.calMonth || todayK.slice(0, 7);
+  const [y, mo] = month.split('-').map(Number);
+  const first = new Date(Date.UTC(y, mo - 1, 1) - 3 * 3600e3);          // Riyadh midnight, 1st of month
+  const next = new Date(Date.UTC(y, mo, 1) - 3 * 3600e3);
+  const d = await api(`/api/matches?from=${first.toISOString()}&to=${next.toISOString()}`);
+  const byDay = {};
+  for (const m of d.matches) (byDay[dayKey(m.at)] ||= []).push(m);
+  const sel = S.calDay && S.calDay.startsWith(month) ? S.calDay : (todayK.startsWith(month) ? todayK : `${month}-01`);
+  const lead = new Date(Date.UTC(y, mo - 1, 1)).getUTCDay();             // 0 = Sunday (Saudi week starts Sunday)
+  const days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  const names = S.lang === 'ar' ? ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const cells = [];
+  for (let i = 0; i < lead; i++) cells.push('<div class="mday empty"></div>');
+  for (let n = 1; n <= days; n++) {
+    const k = `${month}-${String(n).padStart(2, '0')}`, ms = byDay[k] || [];
+    const live = ms.some(m => m.status === 'live');
+    const dots = [...new Map(ms.map(m => [m.game, S.games[m.game]?.color || '#8b3dff'])).values()].slice(0, 4);
+    cells.push(`<button class="mday ${k === sel ? 'on' : ''} ${k === todayK ? 'today' : ''} ${ms.length ? 'has' : ''}" data-act="day" data-v="${k}">
+      <span class="n num">${n}</span>${live ? '<span class="lvdot"></span>' : ''}
+      <span class="dots">${dots.map(c => `<i style="background:${c}"></i>`).join('')}</span>${ms.length ? `<span class="cnt num">${ms.length}</span>` : ''}</button>`);
+  }
+  const list = (byDay[sel] || []).sort((a, b) => a.at.localeCompare(b.at));
+  const monthName = fmt(new Date(Date.UTC(y, mo - 1, 15)), { month: 'long', year: 'numeric' });
+  return `<div class="page-head"><h1>${L('التقويم', 'Calendar')}</h1>
+      <div class="row"><button class="btn ghost small" data-act="mon" data-v="-1" aria-label="${L('الشهر السابق', 'Previous month')}">›</button><b class="mname">${esc(monthName)}</b><button class="btn ghost small" data-act="mon" data-v="1" aria-label="${L('الشهر التالي', 'Next month')}">‹</button><button class="btn ghost small" data-act="mon" data-v="0">${L('اليوم', 'Today')}</button></div></div>
+    <div class="cal">
+      <div class="card month"><div class="wk">${names.map(n => `<span>${n}</span>`).join('')}</div><div class="mgrid">${cells.join('')}</div></div>
+      <div class="dayside"><h2 style="margin:0 0 12px">${longDay(sel + 'T12:00:00+03:00')}</h2>
+        ${list.length ? `<div class="card mlist">${list.map(m => matchRow(m)).join('')}</div>` : empty(L('لا توجد مباريات لأندية سعودية في هذا اليوم', 'No Saudi club matches on this day'))}</div>
+    </div>${footNote()}`;
 };
 PAGES.calendar.live = true;
 
@@ -326,8 +352,8 @@ PAGES.club = async id => {
 PAGES.club.live = true;
 
 function playerRow(p) {
-  return `<a class="prow" href="#/player/${p.id}">${logo(p.photo || p.club_logo, p.handle, 40)}<div class="who"><b>${esc(p.handle)}</b><span class="muted" style="font-size:13px">${esc([S.lang === 'ar' && p.ar ? p.ar : p.name, p.role].filter(Boolean).join(' · '))}</span></div>
-    ${p.club_name ? `<span class="muted" style="font-size:13px">${esc(p.club_name)}</span>` : ''}${p.nationality ? `<span class="flag ${p.nationality === 'SA' ? 'sa' : ''}">${esc(p.nationality)}</span>` : ''}</a>`;
+  return `<a class="prow" href="#/player/${p.id}">${avatar(p, 48)}<div class="who"><b>${flag(p.nationality)} ${esc(p.handle)}</b><span class="muted" style="font-size:13px">${esc([S.lang === 'ar' && p.ar ? p.ar : p.name, p.role].filter(Boolean).join(' · '))}</span></div>
+    ${p.club_name ? `<span class="row" style="gap:8px">${logo(p.club_logo, p.club_name, 24)}<span class="muted" style="font-size:13px">${esc(p.club_name)}</span></span>` : ''}</a>`;
 }
 function achRow(a) {
   const n = parseInt(a.placement, 10);
@@ -351,8 +377,8 @@ PAGES.players = async () => {
 
 PAGES.player = async id => {
   const { player: p, achievements, matches } = await api('/api/players/' + id);
-  return `<div class="chead">${logo(p.photo || p.club_logo, p.handle, 96)}<div style="flex:1"><h1>${esc(p.handle)}</h1><div class="muted">${esc([S.lang === 'ar' && p.ar ? p.ar : p.name, p.role].filter(Boolean).join(' · '))}</div>
-      <div class="row wrap" style="margin-top:10px">${game(p.game)}${p.club_id ? `<a class="pill upcoming" href="#/club/${p.club_id}">${esc(p.club_name)}</a>` : ''}${p.nationality ? `<span class="flag ${p.nationality === 'SA' ? 'sa' : ''}">${esc(p.nationality)}</span>` : ''}</div>
+  return `<div class="chead">${avatar(p, 120)}<div style="flex:1"><h1>${flag(p.nationality)} ${esc(p.handle)}</h1><div class="muted">${esc([S.lang === 'ar' && p.ar ? p.ar : p.name, p.role].filter(Boolean).join(' · '))}</div>
+      <div class="row wrap" style="margin-top:10px">${game(p.game)}${p.club_id ? `<a class="pill upcoming" href="#/club/${p.club_id}">${esc(p.club_name)}</a>` : ''}</div>
       <div class="links" style="margin-top:10px">${p.links.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(new URL(u).hostname.replace('www.', ''))}</a>`).join('')}</div></div>
       ${canEdit() ? `<button class="btn ghost small" data-act="edit" data-kind="players" data-id="${p.id}">✎ ${L('تعديل', 'Edit')}</button>` : ''}</div>
     <h2>${L('الإنجازات', 'Achievements')}</h2>${achievements.length ? `<div class="card">${achievements.map(achRow).join('')}</div>` : empty(L('لا توجد إنجازات فردية مسجلة', 'No individual achievements recorded'))}
@@ -373,7 +399,8 @@ PAGES.achievements = async () => {
 };
 
 // ---------------------------------------------------------------- admin
-const canEdit = () => S.me && (S.me.role === 'admin' || S.me.role === 'editor');
+const PERM_PAGES = [['matches', 'المباريات', 'Matches'], ['calendar', 'التقويم', 'Calendar'], ['tournaments', 'البطولات', 'Tournaments'], ['clubs', 'الأندية', 'Clubs'], ['players', 'اللاعبون', 'Players'], ['achievements', 'الإنجازات', 'Achievements'], ['office', 'شاشة المقر', 'Office screen']];
+const canEdit = () => S.me && (S.me.role === 'admin' || !!S.me.perms?.edit);
 PAGES.admin = async sub => {
   if (!canEdit()) return empty(L('غير مصرح', 'Not allowed'));
   const tab = sub || (S.me.role === 'admin' ? 'members' : 'sources');
@@ -382,12 +409,14 @@ PAGES.admin = async sub => {
   let body = '';
   if (tab === 'members') {
     const { users } = await api('/api/admin/users');
+    S.users = users;
     const pending = users.filter(u => u.state === 'pending');
     const st = { pending: ['بانتظار الموافقة', 'Pending'], active: ['مفعّل', 'Active'], rejected: ['مرفوض', 'Rejected'], disabled: ['موقوف', 'Disabled'] };
     body = `${pending.length ? `<div class="ok">${pending.length} ${L('طلب تسجيل بانتظار موافقتك', 'sign-up requests waiting for you')}</div>` : ''}
-      <div class="card" style="overflow-x:auto"><table class="table"><thead><tr><th>${L('الاسم', 'Name')}</th><th>${L('البريد', 'Email')}</th><th>${L('الجهة', 'Organisation')}</th><th>${L('الحالة', 'Status')}</th><th>${L('الصلاحية', 'Role')}</th><th></th></tr></thead><tbody>
+      <div class="card" style="overflow-x:auto"><table class="table"><thead><tr><th>${L('الاسم', 'Name')}</th><th>${L('البريد', 'Email')}</th><th>${L('الجهة', 'Organisation')}</th><th>${L('الحالة', 'Status')}</th><th>${L('الصلاحية', 'Role')}</th><th>${L('يشوف', 'Can see')}</th><th></th></tr></thead><tbody>
       ${users.map(u => `<tr><td><b>${esc(u.name)}</b><div class="src num">${esc((u.created || '').slice(0, 10))}</div></td><td dir="ltr">${esc(u.email)}</td><td>${esc(u.org)}</td><td>${pill(u.state === 'active' ? 'done' : u.state === 'pending' ? 'upcoming' : 'cancelled', { done: st.active, upcoming: st.pending, cancelled: st[u.state] || st.disabled })}</td>
         <td>${u.id === S.me.id ? esc(u.role) : `<select data-act="role" data-id="${u.id}" style="width:120px">${['viewer', 'editor', 'admin'].map(r => `<option value="${r}" ${r === u.role ? 'selected' : ''}>${{ viewer: L('مشاهد', 'Viewer'), editor: L('محرر', 'Editor'), admin: L('مدير', 'Admin') }[r]}</option>`).join('')}</select>`}</td>
+        <td>${u.role === 'admin' ? `<span class="src">${L('كل شيء', 'Everything')}</span>` : `<div class="perm">${PERM_PAGES.map(([k, a, e]) => `<button class="chip ${u.perms.pages.includes(k) ? 'on' : ''}" data-act="perm" data-id="${u.id}" data-v="${k}">${L(a, e)}</button>`).join('')}<button class="chip edit ${u.perms.edit ? 'on' : ''}" data-act="perm" data-id="${u.id}" data-v="edit">✎ ${L('تعديل البيانات', 'Edit data')}</button></div>`}</td>
         <td><div class="row">${u.id === S.me.id ? '' : u.state !== 'active' ? `<button class="btn small" data-act="ustate" data-id="${u.id}" data-v="active">${L('قبول', 'Approve')}</button>${u.state === 'pending' ? `<button class="btn small danger" data-act="ustate" data-id="${u.id}" data-v="rejected">${L('رفض', 'Reject')}</button>` : ''}` : `<button class="btn small ghost" data-act="ustate" data-id="${u.id}" data-v="disabled">${L('إيقاف', 'Disable')}</button>`}</div></td></tr>`).join('')}
       </tbody></table></div>`;
   } else if (tab === 'sources') {
@@ -495,6 +524,23 @@ async function openEditor(kind, id) {
   });
 }
 
+function openProfile() {
+  const d = document.createElement('div'); d.className = 'drawer';
+  d.innerHTML = `<div class="panel profile"><div class="row between"><h1 style="font-size:22px">${L('حسابي', 'My account')}</h1><button class="icon-btn" data-close aria-label="close">✕</button></div>
+    <div class="row" style="gap:14px;margin:18px 0"><span class="avatar" style="width:64px;height:64px;font-size:22px">${esc(S.me.name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase())}</span><div><b style="font-size:18px">${esc(S.me.name)}</b><div class="muted" dir="ltr">${esc(S.me.email)}</div><div class="src">${esc({ admin: L('مدير المنصة', 'Admin'), editor: L('محرر', 'Editor'), viewer: L('مشاهد', 'Viewer') }[S.me.role] || S.me.role)}</div></div></div>
+    <form id="pf-name" class="card pad" style="margin-bottom:14px"><b>${L('البيانات', 'Details')}</b><label style="margin-top:10px">${L('الاسم', 'Name')}<input name="name" value="${esc(S.me.name)}" required></label><label>${L('الجهة', 'Organisation')}<input name="org" value="${esc(S.me.org || '')}"></label><div class="err" hidden></div><button class="btn" type="submit">${L('حفظ', 'Save')}</button></form>
+    <form id="pf-pass" class="card pad" style="margin-bottom:14px"><b>${L('تغيير كلمة المرور', 'Change password')}</b><label style="margin-top:10px">${L('الحالية', 'Current')}<input name="current" type="password" dir="ltr" required autocomplete="current-password"></label><label>${L('الجديدة (8 أحرف على الأقل)', 'New (8+ characters)')}<input name="password" type="password" dir="ltr" minlength="8" required autocomplete="new-password"></label><div class="err" hidden></div><button class="btn" type="submit">${L('تغيير', 'Change')}</button></form>
+    <div class="row wrap"><button class="btn ghost" data-act="lang">${S.lang === 'ar' ? 'English' : 'العربية'}</button><button class="btn danger" data-act="logout">${L('تسجيل الخروج', 'Sign out')}</button></div></div>`;
+  document.body.append(d);
+  d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.remove(); });
+  const submit = (id, fn) => d.querySelector(id).addEventListener('submit', async e => {
+    e.preventDefault(); const er = e.target.querySelector('.err'); er.hidden = true;
+    try { await fn(Object.fromEntries(new FormData(e.target))); toast(L('تم الحفظ', 'Saved')); } catch (err) { er.hidden = false; er.textContent = errText(err); }
+  });
+  submit('#pf-name', async b => { await api('/api/me', { body: b }); S.me.name = b.name; S.me.org = b.org; render(true); });
+  submit('#pf-pass', async b => { await api('/api/auth/password', { body: b }); d.querySelector('#pf-pass').reset(); });
+}
+
 // ---------------------------------------------------------------- auth screens
 function authPage(mode, msg = '') {
   const brand = `<div class="brand"><span class="sef"></span><span class="sep"></span><span class="elv"></span></div>`;
@@ -554,19 +600,29 @@ document.addEventListener('click', async e => {
   const rerender = () => render(true);
   switch (act) {
     case 'lang': S.lang = S.lang === 'ar' ? 'en' : 'ar'; store('lang', S.lang); applyDoc(); S.me ? render() : (app().innerHTML = authPage(authMode)); break;
-    case 'theme': S.theme = S.theme === 'dark' ? 'light' : 'dark'; store('theme', S.theme); applyDoc(); render(true); break;
     case 'go-login': authMode = 'login'; app().innerHTML = authPage('login'); break;
     case 'go-signup': authMode = 'signup'; app().innerHTML = authPage('signup'); break;
-    case 'menu': if (confirm(L(`${S.me.name}\n${S.me.email}\n\nتسجيل الخروج؟`, `${S.me.name}\n${S.me.email}\n\nSign out?`))) { await api('/api/auth/logout', { body: {} }); S.me = null; authMode = 'login'; render(); } break;
+    case 'menu': openProfile(); break;
+    case 'logout': await api('/api/auth/logout', { body: {} }); document.querySelector('.drawer')?.remove(); S.me = null; authMode = 'login'; render(); break;
     case 'filter': S.filter = v; rerender(); break;
     case 'tfilter': S.tfilter = v; rerender(); break;
     case 'ttab': S.ttab = v; rerender(); break;
     case 'ctab': S.ctab = v; rerender(); break;
     case 'ay': S.ay = v; rerender(); break;
     case 'day': S.calDay = v; rerender(); break;
-    case 'cal': { const b = S.calDay || dayKey(Date.now()); S.calDay = v === '0' ? null : dayKey(new Date(b + 'T12:00:00+03:00').getTime() + +v * 864e5); rerender(); break; }
+    case 'mon': {
+      if (v === '0') { S.calMonth = null; S.calDay = null; rerender(); break; }
+      const [yy, mm] = (S.calMonth || dayKey(Date.now()).slice(0, 7)).split('-').map(Number);
+      const dt = new Date(Date.UTC(yy, mm - 1 + +v, 1)); S.calMonth = dt.toISOString().slice(0, 7); S.calDay = null; rerender(); break;
+    }
     case 'edit': openEditor(el.dataset.kind, el.dataset.id).catch(err => toast(errText(err))); break;
     case 'del': if (confirm(L('حذف هذا السجل نهائيًا؟', 'Delete this record permanently?'))) { await api(`/api/admin/${el.dataset.kind}/${el.dataset.id}`, { method: 'DELETE' }); lookups = null; toast(L('تم الحذف', 'Deleted')); rerender(); } break;
+    case 'perm': {
+      const u = S.users.find(x => x.id === el.dataset.id); if (!u) break;
+      const perms = { pages: [...u.perms.pages], edit: u.perms.edit };
+      if (v === 'edit') perms.edit = !perms.edit; else perms.pages = perms.pages.includes(v) ? perms.pages.filter(x => x !== v) : [...perms.pages, v];
+      await api(`/api/admin/users/${u.id}`, { body: { perms } }); u.perms = perms; el.classList.toggle('on'); break;
+    }
     case 'ustate': await api(`/api/admin/users/${el.dataset.id}`, { body: { state: v } }); toast(L('تم', 'Done')); rerender(); break;
     case 'syncnow': el.disabled = true; el.textContent = '…'; try { const r = await api('/api/admin/sync', { body: {} }); toast(`${r.results.length} ${L('مهمة', 'jobs')} · ${r.results.reduce((a, x) => a + (x.changed || 0), 0)} ${L('تغيير', 'changes')}`); } catch (err) { toast(errText(err)); } rerender(); break;
     case 'pause': await api('/api/admin/sync', { body: { paused: v === '1' } }); rerender(); break;

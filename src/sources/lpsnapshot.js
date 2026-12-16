@@ -61,14 +61,18 @@ async function team(env, ctx, t, active = new Set()) {
     const pid = 'p_lp_' + norm(`${t.wiki}${p.id}`).slice(0, 40);
     const same = await env.DB.prepare('SELECT id FROM players WHERE lower(handle)=lower(?) AND (club_id=? OR club_id IS NULL) LIMIT 1').bind(p.id, club.id).first();
     const nat = (p.flag || '').slice(0, 2).toUpperCase();
+    const photo = p.photo || '';
     if (same && same.id !== pid) {
       await env.DB.prepare(`UPDATE players SET club_id=?, game=COALESCE(NULLIF(game,''),?), name=COALESCE(NULLIF(?,''),name), role=COALESCE(NULLIF(?,''),role),
-        nationality=COALESCE(NULLIF(?,''),nationality), links=CASE WHEN links='[]' THEN ? ELSE links END, active=1, updated=? WHERE id=?`)
-        .bind(club.id, game, p.name || '', p.role || '', nat, JSON.stringify([lpUrl(t.wiki, p.link)]), nowIso(), same.id).run();
+        nationality=COALESCE(NULLIF(?,''),nationality), photo=CASE WHEN photo='' THEN ? ELSE photo END,
+        links=CASE WHEN links='[]' THEN ? ELSE links END, active=1, updated=? WHERE id=?`)
+        .bind(club.id, game, p.name || '', p.role || '', nat, photo, JSON.stringify([lpUrl(t.wiki, p.link), ...(p.social || [])].slice(0, 8)), nowIso(), same.id).run();
     } else {
-      await env.DB.prepare(`INSERT INTO players(id,handle,name,club_id,game,role,nationality,links,ids,active,source,updated) VALUES(?,?,?,?,?,?,?,?,?,1,'liquipedia',?)
-        ON CONFLICT(id) DO UPDATE SET club_id=excluded.club_id, name=excluded.name, role=excluded.role, nationality=excluded.nationality, active=1, updated=excluded.updated`)
-        .bind(pid, p.id, p.name || '', club.id, game, p.role || '', nat, JSON.stringify([lpUrl(t.wiki, p.link)]), JSON.stringify({ liquipedia: [`${t.wiki}:${p.link}`] }), nowIso()).run();
+      // photo/links set by an admin are kept (only filled when empty)
+      await env.DB.prepare(`INSERT INTO players(id,handle,name,club_id,game,role,nationality,photo,links,ids,active,source,updated) VALUES(?,?,?,?,?,?,?,?,?,?,1,'liquipedia',?)
+        ON CONFLICT(id) DO UPDATE SET club_id=excluded.club_id, name=COALESCE(NULLIF(excluded.name,''),name), role=excluded.role, nationality=COALESCE(NULLIF(excluded.nationality,''),nationality),
+          photo=CASE WHEN photo='' THEN excluded.photo ELSE photo END, links=CASE WHEN links='[]' OR links LIKE '["https://liquipedia.net%' THEN excluded.links ELSE links END, active=1, updated=excluded.updated`)
+        .bind(pid, p.id, p.name || '', club.id, game, p.role || '', nat, p.photo || '', JSON.stringify([lpUrl(t.wiki, p.link), ...(p.social || [])].slice(0, 8)), JSON.stringify({ liquipedia: [`${t.wiki}:${p.link}`] }), nowIso()).run();
     }
   }
   return changed;

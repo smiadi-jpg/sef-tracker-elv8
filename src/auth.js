@@ -39,7 +39,7 @@ export async function currentUser(req, env) {
   if (!m) return null;
   const hash = await sha256(m[1]);
   const row = await env.DB.prepare(
-    `SELECT u.id,u.email,u.name,u.org,u.role,u.state,u.last_seen,s.expires FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.hash=?`
+    `SELECT u.id,u.email,u.name,u.org,u.role,u.state,u.perms,u.last_seen,s.expires FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.hash=?`
   ).bind(hash).first();
   if (!row || row.expires < nowIso()) return null;
   if (!row.last_seen || Date.now() - Date.parse(row.last_seen) > 5 * 60e3) {
@@ -66,7 +66,14 @@ async function newSession(env, userId) {
   return cookie(token, SESSION_DAYS * 86400);
 }
 
-const publicUser = u => u && ({ id: u.id, email: u.email, name: u.name, org: u.org, role: u.role, state: u.state });
+export const PAGES = ['matches', 'calendar', 'tournaments', 'clubs', 'players', 'achievements', 'office'];
+export function permsOf(u) {
+  if (!u) return { pages: [], edit: false };
+  if (u.role === 'admin') return { pages: PAGES, edit: true, admin: true };
+  let p = {}; try { p = JSON.parse(u.perms || '{}'); } catch {}
+  return { pages: Array.isArray(p.pages) ? p.pages.filter(x => PAGES.includes(x)) : PAGES, edit: p.edit ?? u.role === 'editor', admin: false };
+}
+const publicUser = u => u && ({ id: u.id, email: u.email, name: u.name, org: u.org, role: u.role, state: u.state, perms: permsOf(u) });
 
 export async function handleAuth(req, env, path) {
   if (path === '/api/auth/signup' && req.method === 'POST') {
@@ -122,6 +129,12 @@ export async function handleAuth(req, env, path) {
     return json({ ok: true }, 200, { 'set-cookie': cookie('', 0) });
   }
 
+  if (path === '/api/me' && req.method === 'POST') {
+    const u = await currentUser(req, env); if (!u) fail(401, 'signin');
+    const b = await body(req, 2000);
+    await env.DB.prepare('UPDATE users SET name=?, org=? WHERE id=?').bind(str(b.name, 80, true), str(b.org ?? u.org, 120), u.id).run();
+    return json({ ok: true });
+  }
   if (path === '/api/me') {
     await ensureSeed(env);
     const u = await currentUser(req, env);

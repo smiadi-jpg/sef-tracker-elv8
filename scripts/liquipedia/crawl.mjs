@@ -13,6 +13,10 @@ import { WIKIS } from '../../src/games.js';
 import { parseTemplates, field, cleanText, parseLpDate, isoDay } from './wikitext.mjs';
 
 const FULL = process.argv.includes('--full');
+// national teams and nations events are not club competitions
+const COUNTRIES = new Set('afghanistan|albania|algeria|argentina|armenia|australia|austria|azerbaijan|bahrain|bangladesh|belarus|belgium|bolivia|bosnia and herzegovina|brazil|bulgaria|cambodia|canada|chile|china|colombia|croatia|cyprus|czechia|czech republic|denmark|ecuador|egypt|england|estonia|finland|france|georgia|germany|ghana|greece|hong kong|hungary|iceland|india|indonesia|iran|iraq|ireland|israel|italy|japan|jordan|kazakhstan|kenya|korea|south korea|kosovo|kuwait|kyrgyzstan|latvia|lebanon|libya|lithuania|luxembourg|macau|malaysia|malta|mexico|moldova|mongolia|montenegro|morocco|myanmar|nepal|netherlands|new zealand|nigeria|north macedonia|norway|oman|pakistan|palestine|panama|paraguay|peru|philippines|poland|portugal|puerto rico|qatar|romania|russia|saudi arabia|scotland|serbia|singapore|slovakia|slovenia|south africa|spain|sri lanka|sudan|sweden|switzerland|syria|taiwan|chinese taipei|tajikistan|thailand|tunisia|turkey|türkiye|ukraine|united arab emirates|uae|united kingdom|united states|usa|uruguay|uzbekistan|venezuela|vietnam|wales|yemen'.split('|'));
+const isCountry = n => { const k = String(n || '').toLowerCase().replace(/_/g, ' ').replace(/\s*\(.*\)$/, '').trim(); return COUNTRIES.has(k) || /^(saudi arabia|team saudi|ksa national)/.test(k); };
+const NATIONS_EVENT = /\b(nations?|national|olympics?|olympic esports|asian games|arab games|gulf|gcc games|iesf|world esports championship|fifae world cup|enations|countries|islamic solidarity|asian indoor|sea games|world cyber games|overwatch world cup|rocket league world cup)\b/i;
 const OUT = 'public/data/liquipedia.json'; // legacy single file (read once for migration)
 const STATE = 'scripts/liquipedia/state.json'; // crawler memory, not deployed
 const PARTS = 'public/data/lp';                 // small files the Worker ingests, only what changed
@@ -137,6 +141,45 @@ function slugFile(name) {
   return createHash('sha1').update(name).digest('hex').slice(0, 16) + '.' + (ext === 'svg' ? 'png' : ext); // svg files are fetched as png thumbnails
 }
 
+// ---- 3b. Player pages: photo, country, real name, social accounts
+async function readPlayers(teams) {
+  const byWiki = {};
+  for (const t of teams) for (const p of t.players) (byWiki[t.wiki] ||= new Map()).set(p.link, p);
+  const want = [];
+  for (const [wiki, map] of Object.entries(byWiki)) {
+    for (const group of chunks([...map.keys()], 15)) {
+      if (timeUp()) break;
+      const r = await api(wiki, { action: 'query', prop: 'revisions', rvprop: 'content', rvslots: 'main', titles: group.join('|'), redirects: '1' });
+      const redir = Object.fromEntries((r.query?.redirects || []).map(x => [x.to, x.from]));
+      for (const pg of r.query?.pages || []) {
+        const p = map.get(pg.title) || map.get(redir[pg.title]);
+        const box = parseTemplates(pg.revisions?.[0]?.slots?.main?.content || '', /^Infobox player$/i)[0];
+        if (!p || !box) continue;
+        p.name = p.name || cleanText(field(box, 'romanized_name') || field(box, 'name'));
+        p.country = cleanText(field(box, 'country') || field(box, 'nationality'));
+        p.image = cleanText(field(box, 'image'));
+        p.social = ['twitter', 'instagram', 'twitch', 'youtube', 'tiktok', 'kick'].map(k => {
+          const v = cleanText(field(box, k)); if (!v) return null;
+          return /^https?:/.test(v) ? v : { twitter: `https://x.com/${v}`, instagram: `https://instagram.com/${v}`, twitch: `https://twitch.tv/${v}`, youtube: `https://youtube.com/${v}`, tiktok: `https://tiktok.com/@${v}`, kick: `https://kick.com/${v}` }[k];
+        }).filter(Boolean);
+        if (p.image) want.push(p);
+      }
+    }
+  }
+  if (!existsSync('public/players')) mkdirSync('public/players', { recursive: true });
+  for (const group of chunks(want.filter(p => !existsSync(`public/players/${slugFile(p.image)}`)), 40)) {
+    if (timeUp()) break;
+    const r = await http(`https://liquipedia.net/commons/api.php?` + new URLSearchParams({ format: 'json', formatversion: '2', action: 'query', prop: 'imageinfo', iiprop: 'url', iiurlwidth: '320', titles: group.map(p => 'File:' + p.image).join('|') }));
+    const urls = Object.fromEntries((r.query?.pages || []).map(x => [x.title.replace(/^File:/, '').replace(/_/g, ' '), x.imageinfo?.[0]?.thumburl]));
+    for (const p of group) {
+      const u = urls[p.image.replace(/_/g, ' ')]; if (!u || timeUp()) continue;
+      try { const { buf, type } = await http(u, { binary: true }); if (/^image\//.test(type) && buf.length < 900_000) writeFileSync(`public/players/${slugFile(p.image)}`, buf); } catch (e) { log('photo', p.image, e.message); }
+    }
+  }
+  for (const t of teams) for (const p of t.players) p.photo = p.image && existsSync(`public/players/${slugFile(p.image)}`) ? `/players/${slugFile(p.image)}` : '';
+  log('player photos', teams.reduce((a, t) => a + t.players.filter(p => p.photo).length, 0));
+}
+
 // ---- 4. Tournaments that link to a Saudi team page (recent + upcoming)
 async function findTournamentPages(teams) {
   const year = new Date().getUTCFullYear();
@@ -229,7 +272,7 @@ async function readTournaments(pages, saudi) {
         if (parent && !parent.pages.includes(p.title)) parent.pages.push(p.title);
         for (const pl of readPlacements(p._text, saudi)) (parent?.saudi || []).push(pl);
         if (parent) { // participants (teams invited/qualified) even before any placement or match exists
-          const cands = [...p._text.matchAll(/\{\{\s*(?:Team)?(?:Opponent|Card)\s*\|\s*(?:team=)?([^|}\n]+)/gi), ...p._text.matchAll(/\|\s*team\d*\s*=\s*([^|}\n]+)/gi), ...p._text.matchAll(/\[\[([^\]|#]+)/g)].map(x => x[1].trim());
+          const cands = [...p._text.matchAll(/\{\{\s*(?:Team)?(?:Opponent|Card)\s*\|\s*(?:team=)?([^|}\n]+)/gi), ...p._text.matchAll(/\|\s*team\d*\s*=\s*([^|}\n]+)/gi)].map(x => x[1].trim());
           for (const n of new Set(cands)) if (saudi(n) && !parent.saudi.some(x => norm(x.name) === norm(n))) parent.saudi.push({ name: n, place: '', prize: '' });
         }
         for (const m of readMatches(p._text, saudi)) {
@@ -264,9 +307,10 @@ if (FULL || !teams.length) {
   log('discovered', found.length, 'team pages');
   const all = await readTeams(found);
   // keep active Saudi teams that field players, plus every club we already track
-  teams = all.filter(t => known1(t) || (t.saudi && !t.disbanded && t.players.length));
+  teams = all.filter(t => !isCountry(t.name) && !isCountry(t.page) && (known1(t) || (t.saudi && !t.disbanded && t.players.length)));
   log('teams kept', teams.length, 'of', all.length, '· players', teams.reduce((a, t) => a + t.players.length, 0));
   await fetchLogos(teams);
+  await readPlayers(teams);
   const pages = await findTournamentPages(teams.filter(t => !t.disbanded));
   // re-read active tournaments every day; queue pages never read
   const activeKeys = new Set(tournaments.filter(t => !t.edate || t.edate >= isoDay(new Date(Date.now() - 3 * 864e5))).flatMap(t => t.pages.map(p => `${t.wiki}:${p}`)));
@@ -290,8 +334,15 @@ if (FULL || !teams.length) {
 await fetchLogos(tournaments);
 
 // keep the snapshot focused: tournaments with a Saudi club, from last year on
-const keep = new Set(matches.map(m => m.tournament));
-tournaments = tournaments.filter(t => t.saudi.length || keep.has(t.key));
+const keep = new Set(matches.filter(m => !m.opp.some(o => isCountry(o.name))).map(m => m.tournament));
+const nationsKey = new Set(tournaments.filter(t => {
+  if (NATIONS_EVENT.test(t.name) || NATIONS_EVENT.test(t.page)) return true;
+  const ms = matches.filter(m => m.tournament === t.key);
+  return ms.length && ms.filter(m => m.opp.some(o => isCountry(o.name))).length / ms.length > 0.5;
+}).map(t => t.key));
+tournaments = tournaments.filter(t => !nationsKey.has(t.key) && (t.saudi.length || keep.has(t.key)));
+matches = matches.filter(m => !nationsKey.has(m.tournament) && !m.opp.some(o => isCountry(o.name)));
+for (const t of tournaments) t.saudi = (t.saudi || []).filter(x => !isCountry(x.name));
 // ---- write: crawler state + only the records that changed, in small parts the Worker can digest per cron run
 const hashes = prev.hashes || {};
 const nextHashes = {};

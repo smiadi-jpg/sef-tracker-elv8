@@ -10,7 +10,15 @@ import * as lpsnapshot from './sources/lpsnapshot.js';
 import { SEED, SEED_VERSION } from './seed.js';
 
 // Loads the first-run data once (and again only if SEED_VERSION is raised)
+const SCHEMA_VERSION = 2;
+async function ensureSchema(env) {
+  const v = await setting(env.DB, 'schema_version', 1);
+  if (v >= SCHEMA_VERSION) return;
+  try { await env.DB.prepare("ALTER TABLE users ADD COLUMN perms TEXT NOT NULL DEFAULT '{}'").run(); } catch (e) { if (!/duplicate column/i.test(e.message)) throw e; }
+  await setSetting(env.DB, 'schema_version', SCHEMA_VERSION);
+}
 export async function ensureSeed(env) {
+  await ensureSchema(env);
   const v = await setting(env.DB, 'seed_version', 0);
   if (v >= SEED_VERSION) return false;
   for (let i = 0; i < SEED.length; i += 40) await env.DB.batch(SEED.slice(i, i + 40).map(s => env.DB.prepare(s)));
@@ -185,7 +193,48 @@ export function statusFromDates(start, end) {
   return 'upcoming';
 }
 
+// Same event arriving from two sources (or the old manual archive) is merged into one record
+const RANK = { liquipedia: 4, pandascore: 3, startgg: 2, faceit: 2, manual: 1 };
+const toks = n => new Set(String(n).toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, ' ').split(' ').filter(w => w.length > 1 && !['the', 'season', 'stage'].includes(w)));
+const similar = (a, b) => { const A = toks(a), B = toks(b); let i = 0; for (const x of A) if (B.has(x)) i++; return i / Math.max(1, Math.min(A.size, B.size)) >= 0.75 && i >= 2; };
+const overlap = (a, b) => !a.start_date || !b.start_date || a.start_date === '-' || b.start_date === '-' ||
+  (a.start_date <= (b.end_date || b.start_date) && b.start_date <= (a.end_date || a.start_date));
+export async function dedupe(env) {
+  const { results } = await env.DB.prepare('SELECT id,name,game,start_date,end_date,source,locked,ar,description FROM tournaments').all();
+  const byGame = {};
+  for (const t of results) (byGame[t.game] ||= []).push(t);
+  let merged = 0;
+  const gone = new Set();
+  for (const list of Object.values(byGame)) {
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const a = list[i], b = list[j];
+      if (gone.has(a.id) || gone.has(b.id) || !similar(a.name, b.name) || !overlap(a, b)) continue;
+      const [keep, drop] = (b.locked - a.locked || (RANK[b.source] || 0) - (RANK[a.source] || 0)) > 0 ? [b, a] : [a, b];
+      await env.DB.batch([
+        env.DB.prepare('UPDATE matches SET tournament_id=? WHERE tournament_id=?').bind(keep.id, drop.id),
+        env.DB.prepare('UPDATE achievements SET tournament_id=? WHERE tournament_id=?').bind(keep.id, drop.id),
+        env.DB.prepare(`INSERT INTO tournament_clubs(tournament_id,club_id,placement,prize,roster) SELECT ?,club_id,placement,prize,roster FROM tournament_clubs WHERE tournament_id=?
+          ON CONFLICT DO UPDATE SET placement=CASE WHEN placement='' THEN excluded.placement ELSE placement END, roster=CASE WHEN roster='[]' THEN excluded.roster ELSE roster END`).bind(keep.id, drop.id),
+        env.DB.prepare("UPDATE tournaments SET ar=CASE WHEN ar='' THEN ? ELSE ar END, description=CASE WHEN description='' THEN ? ELSE description END WHERE id=?").bind(drop.ar || '', drop.description || '', keep.id),
+        env.DB.prepare('DELETE FROM tournaments WHERE id=?').bind(drop.id),
+      ]);
+      gone.add(drop.id); merged++;
+    }
+  }
+  // duplicate matches: same tournament, same two teams, within 3 hours → keep the best source
+  const { results: dm } = await env.DB.prepare(`SELECT a.id AS a_id, a.source AS a_src, a.locked AS a_lock, b.id AS b_id, b.source AS b_src, b.locked AS b_lock FROM matches a JOIN matches b
+    ON a.id < b.id AND a.tournament_id = b.tournament_id AND a.tournament_id IS NOT NULL
+    AND ((a.a_club IS b.a_club AND a.b_club IS b.b_club) OR (a.a_club IS b.b_club AND a.b_club IS b.a_club)) AND (a.a_club IS NOT NULL OR a.b_club IS NOT NULL)
+    AND abs(julianday(a.at) - julianday(b.at)) < 0.125 LIMIT 200`).all();
+  for (const r of dm) {
+    const dropId = (r.b_lock - r.a_lock || (RANK[r.b_src] || 0) - (RANK[r.a_src] || 0)) > 0 ? r.a_id : r.b_id;
+    await env.DB.prepare('DELETE FROM matches WHERE id=?').bind(dropId).run(); merged++;
+  }
+  return merged;
+}
+
 async function housekeeping(env) {
+  const merged = await dedupe(env);
   // tournaments: refresh status from dates (manual ones too, unless locked)
   const { results } = await env.DB.prepare("SELECT id,start_date,end_date,status FROM tournaments WHERE locked=0 AND status!='done'").all();
   let changed = 0;
@@ -198,5 +247,5 @@ async function housekeeping(env) {
     .bind(new Date(Date.now() - 6 * 3600e3).toISOString()).run();
   await env.DB.prepare('DELETE FROM sessions WHERE expires < ?').bind(nowIso()).run();
   await env.DB.prepare('DELETE FROM sync_log WHERE at < ?').bind(new Date(Date.now() - 7 * 864e5).toISOString()).run();
-  return { changed };
+  return { changed: changed + merged, message: merged ? `merged ${merged} duplicates` : '' };
 }

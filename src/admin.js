@@ -1,6 +1,7 @@
 // Admin & editor API. Editors manage tracking data; only admins manage members.
 import { body, fail, json, nowIso, str, url, uid, parseJson, setting, setSetting } from './util.js';
 import { runSync, sourceStatus } from './sync.js';
+import { permsOf, PAGES } from './auth.js';
 
 const audit = (env, user, action, ref = '') =>
   env.DB.prepare('INSERT INTO audit(at,user_id,action,ref) VALUES(?,?,?,?)').bind(nowIso(), user.id, action, ref).run();
@@ -91,14 +92,14 @@ async function save(env, user, kind, id, input) {
 
 export async function handleAdmin(req, env, path, user, ctx) {
   const isAdmin = user.role === 'admin';
-  if (!isAdmin && user.role !== 'editor') fail(403, 'forbidden');
+  if (!isAdmin && !permsOf(user).edit) fail(403, 'forbidden');
   let m;
 
   // ----- members (admin only)
   if (path === '/api/admin/users') {
     if (!isAdmin) fail(403, 'forbidden');
-    const { results } = await env.DB.prepare('SELECT id,email,name,org,role,state,created,last_seen FROM users ORDER BY CASE state WHEN \'pending\' THEN 0 ELSE 1 END, created DESC').all();
-    return json({ users: results });
+    const { results } = await env.DB.prepare('SELECT id,email,name,org,role,state,perms,created,last_seen FROM users ORDER BY CASE state WHEN \'pending\' THEN 0 ELSE 1 END, created DESC').all();
+    return json({ users: results.map(u => ({ ...u, perms: permsOf(u) })), pages: PAGES });
   }
   if ((m = path.match(/^\/api\/admin\/users\/([\w-]+)$/)) && req.method === 'POST') {
     if (!isAdmin) fail(403, 'forbidden');
@@ -108,7 +109,9 @@ export async function handleAdmin(req, env, path, user, ctx) {
     const role = one(b.role, ['viewer', 'editor', 'admin'], null);
     if (b.delete) { await env.DB.prepare('DELETE FROM users WHERE id=?').bind(m[1]).run(); }
     else {
-      await env.DB.prepare('UPDATE users SET state=COALESCE(?,state), role=COALESCE(?,role) WHERE id=?').bind(state, role, m[1]).run();
+      const perms = b.perms && typeof b.perms === 'object'
+        ? JSON.stringify({ pages: (Array.isArray(b.perms.pages) ? b.perms.pages : []).filter(x => PAGES.includes(x)), edit: !!b.perms.edit }) : null;
+      await env.DB.prepare('UPDATE users SET state=COALESCE(?,state), role=COALESCE(?,role), perms=COALESCE(?,perms) WHERE id=?').bind(state, role, perms, m[1]).run();
       if (state && state !== 'active') await env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(m[1]).run();
     }
     await audit(env, user, 'user:' + JSON.stringify(b).slice(0, 80), m[1]);

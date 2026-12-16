@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS users (
   pass TEXT NOT NULL,              -- pbkdf2$iterations$salt$hash
   role TEXT NOT NULL DEFAULT 'viewer',   -- viewer | editor | admin
   state TEXT NOT NULL DEFAULT 'pending', -- pending | active | rejected | disabled
+  perms TEXT NOT NULL DEFAULT '{}',      -- {"pages":[...], "edit":bool} set by the admin
   created TEXT NOT NULL,
   last_seen TEXT
 );

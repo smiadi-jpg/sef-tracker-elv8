@@ -1,6 +1,6 @@
 // SEF Tracker × elv8 — Cloudflare Worker entry
 import { json, HttpError } from './util.js';
-import { handleAuth, currentUser } from './auth.js';
+import { handleAuth, currentUser, permsOf } from './auth.js';
 import { handleApi } from './api.js';
 import { handleAdmin } from './admin.js';
 import { runSync } from './sync.js';
@@ -53,6 +53,10 @@ async function route(req, env, ctx) {
     if (path === '/api/pulse' && req.method === 'POST') return json({ ok: true }); // legacy GitHub workflow — harmless
     if (!user) return json({ error: 'signin' }, 401);
     if (user.state !== 'active') return json({ error: 'pending_approval' }, 403);
+    const perms = permsOf(user);
+    const need = [['/api/overview', ['matches', 'calendar', 'office']], ['/api/matches', ['matches', 'calendar', 'office']], ['/api/tournaments', ['tournaments']],
+      ['/api/clubs', ['clubs', 'office']], ['/api/players', ['players', 'clubs']], ['/api/achievements', ['achievements', 'office']]].find(([pre]) => path.startsWith(pre));
+    if (need && !need[1].some(p => perms.pages.includes(p))) return json({ error: 'forbidden' }, 403);
     if (path.startsWith('/api/admin/')) {
       const r = await handleAdmin(req, env, path, user, ctx);
       if (r) return r;

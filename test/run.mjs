@@ -174,6 +174,24 @@ assert.equal((await call('/api/admin/achievements', { method: 'POST', body: { ti
 assert.equal((await call('/api/admin/tracked', { method: 'POST', body: { id: 'faceit:not-a-uuid' } })).status, 422);
 assert.equal((await call('/api/admin/tracked', { method: 'POST', body: { id: 'startgg:tournament/saudi-fgc-weekly-12' } })).status, 200);
 
+// 8b) per-member permissions
+{
+  const vid = db.prepare("SELECT id FROM users WHERE email='v@example.com'").get().id;
+  await call(`/api/admin/users/${vid}`, { method: 'POST', body: { perms: { pages: ['matches', 'clubs'], edit: false } } });
+  cookie = viewer;
+  assert.equal((await call('/api/achievements')).status, 403, 'page hidden from member');
+  assert.equal((await call('/api/clubs')).status, 200);
+  assert.deepEqual((await call('/api/me')).data.user.perms.pages, ['matches', 'clubs']);
+  assert.equal((await call('/api/me', { method: 'POST', body: { name: 'New Name' } })).status, 200);
+  assert.equal((await call('/api/me')).data.user.name, 'New Name');
+  assert.equal((await call('/api/admin/clubs')).status, 403, 'no edit rights');
+  cookie = admin;
+  await call(`/api/admin/users/${vid}`, { method: 'POST', body: { perms: { pages: ['matches', 'clubs', 'achievements', 'players', 'tournaments', 'calendar'], edit: true } } });
+  cookie = viewer;
+  assert.equal((await call('/api/admin/clubs')).status, 200, 'edit rights granted');
+  assert.equal((await call('/api/admin/users')).status, 403, 'members stay admin-only');
+  cookie = admin;
+}
 // 9) image proxy needs a session and only returns images
 cookie = '';
 assert.equal((await call('/img?u=' + encodeURIComponent('https://assets.example/logo.png'))).status, 401);
