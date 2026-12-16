@@ -179,7 +179,7 @@ function shell(content) {
       <a class="brand" href="#/" aria-label="SEF × elv8"><span class="sef"></span><span class="sep"></span><span class="elv"></span></a>
       <nav class="nav pills">${NAVV.map(([r, , l]) => `<a href="#/${r}" class="${cur === r || (r === 'tournaments' && cur === 'tournament') || (r === 'clubs' && cur === 'club') || (r === 'players' && cur === 'player') ? 'on' : ''}">${L(...l)}</a>`).join('')}
       ${isAdmin ? `<a href="#/admin" class="${cur === 'admin' ? 'on' : ''}">${L('الإدارة', 'Admin')}</a>` : ''}</nav>
-      <div class="search"><input id="q" type="search" placeholder="${L('ابحث عن نادٍ أو لاعب أو بطولة', 'Search clubs, players, tournaments')}" autocomplete="off"><div class="search-pop" id="qpop"></div></div>
+      <div class="search"><button class="icon-btn" data-act="search" title="${L('بحث', 'Search')}" aria-label="${L('بحث', 'Search')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button><div class="search-box"><input id="q" type="search" placeholder="${L('ابحث عن نادٍ أو لاعب أو بطولة', 'Search clubs, players, tournaments')}" autocomplete="off"><div class="search-pop" id="qpop"></div></div></div>
       <button class="icon-btn" data-act="lang" title="Language">${S.lang === 'ar' ? 'EN' : 'ع'}</button>
       <button class="avatar" data-act="menu" title="${esc(S.me.name)}">${esc(initials)}</button>
     </div>
@@ -721,6 +721,7 @@ document.addEventListener('click', async e => {
   if (el.tagName === 'A') e.preventDefault();
   const rerender = () => render(true);
   switch (act) {
+    case 'search': { const b = el.closest('.search'); b.classList.toggle('open'); if (b.classList.contains('open')) $('#q').focus(); break; }
     case 'lang': S.lang = S.lang === 'ar' ? 'en' : 'ar'; store('lang', S.lang); applyDoc(); S.me ? render() : (app().innerHTML = authPage(authMode)); break;
     case 'go-login': authMode = 'login'; app().innerHTML = authPage('login'); break;
     case 'go-signup': authMode = 'signup'; app().innerHTML = authPage('signup'); break;
@@ -788,7 +789,8 @@ async function search(q) {
     + sec(L('البطولات', 'Tournaments'), r.tournaments, t => `<a href="#/tournament/${t.id}">🏆 ${esc(t.name)}</a>`) || `<div class="muted" style="padding:10px">${L('لا نتائج', 'No results')}</div>`;
   pop.classList.add('open');
 }
-document.addEventListener('click', e => { if (!e.target.closest('.search')) $('#qpop')?.classList.remove('open'); });
+document.addEventListener('click', e => { if (!e.target.closest('.search')) { $('#qpop')?.classList.remove('open'); $('.search')?.classList.remove('open'); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('.search')?.classList.remove('open'); });
 
 // ---------------------------------------------------------------- router
 function applyDoc() {

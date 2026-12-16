@@ -526,3 +526,12 @@ h2.big { font-size: 32px; font-weight: 900; margin: 46px 0 18px; }
 .brand .sef { flex: none; }
 .brand .elv { flex: none; }
 .nav.pills { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+
+/* search collapses to an icon so every tab always fits */
+.search, .search { display: block !important; position: relative; flex: none; }
+.search-box { display: none; position: absolute; top: 54px; inset-inline-end: 0; width: 360px; z-index: 60; background: #140f36; border: 1px solid #2a215e; border-radius: 16px; padding: 8px; box-shadow: 0 20px 50px rgba(0,0,0,.5); }
+.search.open .search-box { display: block; animation: rise .2s both; }
+.search .search-box input { width: 100%; box-sizing: border-box; height: 44px; border-radius: 12px; }
+.search .search-pop { position: static; width: auto; box-shadow: none; border: 0; background: transparent; padding: 4px 0 0; }
+.search.open > .icon-btn { background: #7c3aed; color: #fff; }
+@media (max-width: 760px) { .search-box { position: fixed; top: 64px; inset-inline: 10px; width: auto; } }
