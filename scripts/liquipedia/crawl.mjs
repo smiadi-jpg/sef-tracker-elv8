@@ -22,35 +22,49 @@ const STATE = 'scripts/liquipedia/state.json'; // crawler memory, not deployed
 const PARTS = 'public/data/lp';                 // small files the Worker ingests, only what changed
 const LOGOS = 'public/logos';
 const UA = 'SEF-Tracker/1.0 (Saudi Esports Federation x elv8 club tracker; https://sef-tracker-elv8.s-miadi.workers.dev; runs on GitHub Actions)';
-const GAP_MS = 2100;
+const GAP_MS = 3000; // Liquipedia asks for >= 2s; we stay well above it
 const MAX_MINUTES = FULL ? 30 : 6;
 const started = Date.now();
 const known = JSON.parse(readFileSync(new URL('./known-clubs.json', import.meta.url)));
 const prev = existsSync(STATE) ? JSON.parse(readFileSync(STATE, 'utf8')) : existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : { teams: [], tournaments: [], matches: [] };
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const timeUp = () => Date.now() - started > MAX_MINUTES * 60e3;
+let blocked = false; // set when Liquipedia keeps refusing: stop politely, save what we have
+const timeUp = () => blocked || Date.now() - started > MAX_MINUTES * 60e3;
 let last = 0, calls = 0;
 
+let failures = 0;
 async function http(url, { binary = false } = {}) {
-  const wait = last + GAP_MS - Date.now();
-  if (wait > 0) await sleep(wait);
+  if (blocked) throw new Error('stopped: Liquipedia is rate limiting');
   for (let attempt = 1; attempt <= 3; attempt++) {
+    const wait = last + GAP_MS - Date.now();
+    if (wait > 0) await sleep(wait);
     last = Date.now(); calls++;
-    const r = await fetch(url, { headers: { 'user-agent': UA, 'accept-encoding': 'gzip' } });
-    if (r.status === 429 || r.status >= 500) { log('retry', r.status, url.slice(0, 120)); await sleep(30000 * attempt); continue; }
+    let r;
+    try { r = await fetch(url, { headers: { 'user-agent': UA, 'accept-encoding': 'gzip' } }); } catch (e) { log('network', e.message); await sleep(20000 * attempt); continue; }
+    if (r.status === 429 || r.status >= 500) {
+      const ra = +r.headers.get('retry-after') || 0;
+      log('retry', r.status, ra ? `retry-after ${ra}s` : '', url.slice(0, 100));
+      await sleep(Math.max(ra * 1000, 60000 * attempt));
+      continue;
+    }
     if (!r.ok) throw new Error(`${r.status} ${url.slice(0, 160)}`);
+    failures = 0;
     return binary ? { buf: Buffer.from(await r.arrayBuffer()), type: r.headers.get('content-type') || '' } : r.json();
   }
+  if (++failures >= 2) { blocked = true; log('Liquipedia keeps refusing — stopping this run and saving progress'); }
   throw new Error('gave up ' + url.slice(0, 160));
 }
-const api = (wiki, params) => http(`https://liquipedia.net/${wiki}/api.php?` + new URLSearchParams({ format: 'json', formatversion: '2', ...params }));
+const api = async (wiki, params) => {
+  try { return await http(`https://liquipedia.net/${wiki}/api.php?` + new URLSearchParams({ format: 'json', formatversion: '2', ...params })); }
+  catch (e) { log('skip', wiki, e.message.slice(0, 120)); return {}; }
+};
 const norm = s => String(s || '').toLowerCase().replace(/_/g, ' ').replace(/\b(team|esports?|gaming|club)\b/g, '').replace(/[^a-z0-9؀-ۿ]+/g, '');
 const chunks = (a, n) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
 
 // ---- 1. Saudi teams per wiki (category + titles of clubs we already know)
 async function discover() {
-  const probe = [...new Set(known.flatMap(c => [c.name, ...c.aliases]).filter(n => n.length > 3))];
+  const probe = [...new Set(known.map(c => c.name).filter(n => n.length > 3))];
   const teams = [];
   for (const wiki of WIKIS) {
     if (timeUp()) break;
@@ -122,7 +136,7 @@ async function fetchLogos(items) {
   const need = items.filter(i => i.image && !existsSync(`${LOGOS}/${slugFile(i.image)}`));
   for (const group of chunks(need, 40)) {
     if (timeUp()) break;
-    const r = await http(`https://liquipedia.net/commons/api.php?` + new URLSearchParams({ format: 'json', formatversion: '2', action: 'query', prop: 'imageinfo', iiprop: 'url', iiurlwidth: '256', titles: group.map(i => 'File:' + i.image).join('|') }));
+    let r = {}; try { r = await http(`https://liquipedia.net/commons/api.php?` + new URLSearchParams({ format: 'json', formatversion: '2', action: 'query', prop: 'imageinfo', iiprop: 'url', iiurlwidth: '256', titles: group.map(i => 'File:' + i.image).join('|') })); } catch (e) { log('logos', e.message.slice(0, 80)); break; }
     const urls = Object.fromEntries((r.query?.pages || []).map(p => [p.title.replace(/^File:/, '').replace(/_/g, ' '), p.imageinfo?.[0]?.thumburl || p.imageinfo?.[0]?.url]));
     for (const i of group) {
       const u = urls[i.image.replace(/_/g, ' ')];
@@ -208,7 +222,7 @@ async function readPlayers(teams) {
   if (!existsSync('public/players')) mkdirSync('public/players', { recursive: true });
   for (const group of chunks(want.filter(p => !existsSync(`public/players/${slugFile(p.image)}`)), 40)) {
     if (timeUp()) break;
-    const r = await http(`https://liquipedia.net/commons/api.php?` + new URLSearchParams({ format: 'json', formatversion: '2', action: 'query', prop: 'imageinfo', iiprop: 'url', iiurlwidth: '320', titles: group.map(p => 'File:' + p.image).join('|') }));
+    let r = {}; try { r = await http(`https://liquipedia.net/commons/api.php?` + new URLSearchParams({ format: 'json', formatversion: '2', action: 'query', prop: 'imageinfo', iiprop: 'url', iiurlwidth: '320', titles: group.map(p => 'File:' + p.image).join('|') })); } catch (e) { log('photos', e.message.slice(0, 80)); break; }
     const urls = Object.fromEntries((r.query?.pages || []).map(x => [x.title.replace(/^File:/, '').replace(/_/g, ' '), x.imageinfo?.[0]?.thumburl]));
     for (const p of group) {
       const u = urls[p.image.replace(/_/g, ' ')]; if (!u || timeUp()) continue;
@@ -350,7 +364,10 @@ if (FULL || !teams.length) {
   log('discovered', found.length, 'team pages');
   const all = await readTeams(found);
   // keep active Saudi teams that field players, plus every club we already track
-  teams = all.filter(t => !isCountry(t.name) && !isCountry(t.page) && (known1(t) || (t.saudi && !t.disbanded && t.players.length)));
+  const fresh = all.filter(t => !isCountry(t.name) && !isCountry(t.page) && (known1(t) || (t.saudi && !t.disbanded && t.players.length)));
+  // an interrupted discovery must never shrink the list: keep previous teams that weren't re-read
+  if (blocked || timeUp()) { const key = t => `${t.wiki}:${t.page}`; const got = new Set(fresh.map(key)); teams = [...teams.filter(t => !got.has(key(t))), ...fresh]; }
+  else teams = fresh;
   log('teams kept', teams.length, 'of', all.length, '· players', teams.reduce((a, t) => a + t.players.length, 0));
   await fetchLogos(teams);
   await readPlayers(teams);
