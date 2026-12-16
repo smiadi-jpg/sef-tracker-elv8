@@ -26,9 +26,9 @@ export async function snapshot(env, ctx) {
     const part = await asset(env, man.parts[st.part]);
     if (!part) { st.part++; st.i = 0; await setSetting(env.DB, 'lp_snap', st); continue; }
     kind = part.kind;
-    const max = part.kind === 'teams' ? 12 : part.kind === 'logos' ? 150 : 25; // keeps a run well inside the free plan's limits
+    const max = part.kind === 'teams' ? 12 : part.kind === 'logos' || part.kind === 'photos' ? 150 : 25; // keeps a run well inside the free plan's limits
     if (n >= max) break;
-    const fn = { logos: l => logo(env, l), teams: t => team(env, ctx, t, active), tournaments: t => tournament(env, ctx, t), matches: m => match(env, ctx, m, man) }[part.kind];
+    const fn = { logos: l => logo(env, l), photos: x => photo(env, x), teams: t => team(env, ctx, t, active), tournaments: t => tournament(env, ctx, t), matches: m => match(env, ctx, m, man) }[part.kind];
     const keys = part.items.map(x => x._k).filter(Boolean);
     const have = new Map();
     for (let i = 0; i < keys.length; i += 90) {
@@ -55,6 +55,13 @@ export async function snapshot(env, ctx) {
     if (n >= max) break;
   }
   return { changed, message: `${man.generated.slice(0, 16)} · part ${Math.min(st.part + 1, man.parts.length)}/${man.parts.length} (${kind}) · ${st.i} · new ${n} · same ${skipped}` };
+}
+
+// photo for a known player who is not on a crawled roster; an admin's own photo is never replaced
+async function photo(env, x) {
+  const r = await env.DB.prepare("UPDATE players SET photo=?, updated=? WHERE lower(handle)=lower(?) AND (game=? OR game='') AND (photo IS NULL OR photo='' OR photo LIKE '/players/%') AND photo IS NOT ?")
+    .bind(x.photo, nowIso(), x.handle, x.game, x.photo).run();
+  return r.meta?.changes || 0;
 }
 
 // team logo cache (any team, Saudi or not); fills matches that are still missing a logo

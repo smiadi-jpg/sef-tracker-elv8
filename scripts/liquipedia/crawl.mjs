@@ -286,22 +286,64 @@ async function readPlayers(teams) {
           const v = cleanText(field(box, k)); if (!v) return null;
           return /^https?:/.test(v) ? v : { twitter: `https://x.com/${v}`, instagram: `https://instagram.com/${v}`, twitch: `https://twitch.tv/${v}`, youtube: `https://youtube.com/${v}`, tiktok: `https://tiktok.com/@${v}`, kick: `https://kick.com/${v}` }[k];
         }).filter(Boolean);
+        if (!p.image && (p.flag === 'sa' || /saudi/i.test(p.country || ''))) p.image = await photoByName(p.link);
         if (p.image) want.push(p);
       }
     }
   }
+  await downloadPhotos(want.map(p => p.image));
+  for (const t of teams) for (const p of t.players) p.photo = photoPath(p.image);
+  log('player photos', teams.reduce((a, t) => a + t.players.filter(p => p.photo).length, 0));
+}
+
+// Liquipedia names player photos "<Handle> at <Event>.jpg"; used when a player's infobox has no image
+const cap = h => h.charAt(0).toUpperCase() + h.slice(1);
+async function photoByName(handle) {
+  if (!handle || handle.length < 3) return '';
+  let r = {}; try { r = await http('https://liquipedia.net/commons/api.php?' + new URLSearchParams({ format: 'json', formatversion: '2', action: 'query', list: 'allimages', aiprefix: `${cap(handle)} at `, ailimit: '20' })); } catch { return ''; }
+  const files = (r.query?.allimages || []).map(x => x.name.replace(/_/g, ' ')).filter(f => /\.(jpe?g|png|webp)$/i.test(f));
+  const year = f => +(f.match(/(20\d\d)/g) || ['0']).pop();
+  return files.sort((a, b) => year(b) - year(a))[0] || '';
+}
+async function downloadPhotos(images) {
   if (!existsSync('public/players')) mkdirSync('public/players', { recursive: true });
-  for (const group of chunks(want.filter(p => !existsSync(`public/players/${photoFile(p.image)}`)), 40)) {
+  for (const group of chunks([...new Set(images)].filter(i => i && !existsSync(`public/players/${photoFile(i)}`)), 40)) {
     if (timeUp()) break;
-    let r = {}; try { r = await http(`https://liquipedia.net/commons/api.php?` + new URLSearchParams({ format: 'json', formatversion: '2', action: 'query', prop: 'imageinfo', iiprop: 'url', iiurlwidth: '1400', titles: group.map(p => 'File:' + p.image).join('|') })); } catch (e) { log('photos', e.message.slice(0, 80)); break; }
+    let r = {}; try { r = await http(`https://liquipedia.net/commons/api.php?` + new URLSearchParams({ format: 'json', formatversion: '2', action: 'query', prop: 'imageinfo', iiprop: 'url', iiurlwidth: '1400', titles: group.map(i => 'File:' + i).join('|') })); } catch (e) { log('photos', e.message.slice(0, 80)); break; }
     const urls = Object.fromEntries((r.query?.pages || []).map(x => [x.title.replace(/^File:/, '').replace(/_/g, ' '), x.imageinfo?.[0]?.thumburl || x.imageinfo?.[0]?.url]));
-    for (const p of group) {
-      const u = urls[p.image.replace(/_/g, ' ')]; if (!u || timeUp()) continue;
-      try { const { buf, type } = await http(u, { binary: true }); if (/^image\//.test(type) && buf.length < 6_000_000) writeFileSync(`public/players/${photoFile(p.image)}`, buf); } catch (e) { log('photo', p.image, e.message); }
+    for (const i of group) {
+      const u = urls[i.replace(/_/g, ' ')]; if (!u || timeUp()) continue;
+      try { const { buf, type } = await http(u, { binary: true }); if (/^image\//.test(type) && buf.length < 6_000_000) writeFileSync(`public/players/${photoFile(i)}`, buf); } catch (e) { log('photo', i, e.message); }
     }
   }
-  for (const t of teams) for (const p of t.players) p.photo = !p.image ? '' : existsSync(`public/players/${photoFile(p.image)}`) ? `/players/${photoFile(p.image)}` : existsSync(`public/players/${slugFile(p.image)}`) ? `/players/${slugFile(p.image)}` : '';
-  log('player photos', teams.reduce((a, t) => a + t.players.filter(p => p.photo).length, 0));
+}
+const photoPath = img => !img ? '' : existsSync(`public/players/${photoFile(img)}`) ? `/players/${photoFile(img)}` : existsSync(`public/players/${slugFile(img)}`) ? `/players/${slugFile(img)}` : '';
+
+// ---- 3f. Saudi players the platform knows that are not on a crawled roster (scripts/liquipedia/extra-players.json)
+const photoMap = prev.photoMap || {}; // 'wiki:Handle' -> image file ('' = none found)
+async function extraPhotos() {
+  let extra = []; try { extra = JSON.parse(readFileSync('scripts/liquipedia/extra-players.json', 'utf8')); } catch {}
+  const wikiOf = Object.fromEntries(GAMES.map(g => [g.id, g.liquipedia]));
+  const todo = extra.map(x => ({ ...x, wiki: wikiOf[x.game] })).filter(x => x.wiki && (photoMap[`${x.wiki}:${x.handle}`] === undefined || (FULL && !photoMap[`${x.wiki}:${x.handle}`])));
+  for (const [wiki, list] of Object.entries(Object.groupBy(todo, x => x.wiki))) {
+    for (const group of chunks(list, 15)) {
+      if (timeUp()) break;
+      const r = await api(wiki, { action: 'query', prop: 'revisions', rvprop: 'content', rvslots: 'main', titles: group.map(x => x.handle).join('|'), redirects: '1' });
+      const redir = Object.fromEntries((r.query?.redirects || []).map(x => [x.to, x.from]));
+      const norm1 = t => t.replace(/_/g, ' ').toLowerCase();
+      for (const x of group) {
+        const pg = (r.query?.pages || []).find(p => norm1(p.title) === norm1(x.handle) || norm1(redir[p.title] || '') === norm1(x.handle));
+        const box = pg && parseTemplates(pg.revisions?.[0]?.slots?.main?.content || '', /^Infobox player$/i)[0];
+        let img = box ? cleanText(field(box, 'image')) : '';
+        if (!img && pg && !pg.missing) img = await photoByName(x.handle); // only for real player pages, so a common name can't grab a stranger
+        photoMap[`${wiki}:${x.handle}`] = img || '';
+      }
+    }
+  }
+  await downloadPhotos(Object.values(photoMap).filter(Boolean));
+  const items = extra.map(x => ({ ...x, photo: photoPath(photoMap[`${wikiOf[x.game]}:${x.handle}`]) })).filter(x => x.photo);
+  log('extra player photos', items.length, 'of', extra.length);
+  return items;
 }
 
 // ---- 4. Tournaments that link to a Saudi team page (recent + upcoming)
@@ -466,6 +508,7 @@ await fetchLogos(tournaments);
 await gameIcons();
 await opponentLogos();
 await covers();
+const extraItems = await extraPhotos();
 
 // keep the snapshot focused: tournaments with a Saudi club, from last year on
 const keep = new Set(matches.filter(m => !m.opp.some(o => isCountry(o.name))).map(m => m.tournament));
@@ -480,9 +523,10 @@ for (const t of tournaments) t.saudi = (t.saudi || []).filter(x => !isCountry(x.
 // ---- write: crawler state + only the records that changed, in small parts the Worker can digest per cron run
 const hashes = prev.hashes || {};
 const nextHashes = {};
-const changed = { logos: [], teams: [], tournaments: [], matches: [] }; // every record, tagged with a hash
+const changed = { logos: [], photos: [], teams: [], tournaments: [], matches: [] }; // every record, tagged with a hash
 let anyChange = false;
 const slim = { teams: t => ({ ...t, image: undefined }), tournaments: t => ({ ...t, image: undefined, pages: undefined }), matches: m => m };
+for (const it of extraItems) { const k = `photos:${it.game}:${it.handle}`; const h = createHash('sha1').update(JSON.stringify(it)).digest('hex').slice(0, 12); nextHashes[k] = h; if (hashes[k] !== h) anyChange = true; changed.photos.push({ ...it, _k: k, _h: h }); }
 for (const kind of ['teams', 'tournaments', 'matches']) {
   const list = { teams, tournaments, matches }[kind];
   for (const item of list) {
@@ -499,7 +543,7 @@ const logoMap = prev.logoMap || {};
 for (const t of teams) if (t.logo) for (const k of [norm(t.name), norm(t.page)]) logoMap[k] = { name: t.name, logo: t.logo };
 const logoItems = Object.entries(logoMap).filter(([, v]) => v && v.logo).map(([k, v]) => ({ k, name: v.name, logo: v.logo }));
 for (const it of logoItems) { const h = createHash('sha1').update(JSON.stringify(it)).digest('hex').slice(0, 12); nextHashes[`logos:${it.k}`] = h; if (hashes[`logos:${it.k}`] !== h) anyChange = true; changed.logos.push({ ...it, _k: `logos:${it.k}`, _h: h }); }
-writeFileSync(STATE, JSON.stringify({ generated, teams, tournaments, matches, queue, read: [...read], hashes: nextHashes, logoMap, coverMap }));
+writeFileSync(STATE, JSON.stringify({ generated, teams, tournaments, matches, queue, read: [...read], hashes: nextHashes, logoMap, coverMap, photoMap }));
 const total = changed.logos.length + changed.teams.length + changed.tournaments.length + changed.matches.length;
 const prevMan = existsSync(`${PARTS}/manifest.json`) ? JSON.parse(readFileSync(`${PARTS}/manifest.json`, 'utf8')) : null;
 if (!anyChange && prevMan?.v === 2) { log('no changes to publish'); process.exit(0); }
@@ -508,7 +552,7 @@ const { rmSync } = await import('node:fs');
 rmSync(PARTS, { recursive: true, force: true }); mkdirSync(PARTS, { recursive: true });
 if (existsSync(OUT)) rmSync(OUT);
 const parts = [];
-for (const kind of ['logos', 'teams', 'tournaments', 'matches']) {
+for (const kind of ['logos', 'photos', 'teams', 'tournaments', 'matches']) {
   // all team names stay available to the Worker for logos and new-club checks
   for (const [i, items] of chunks(changed[kind], kind === 'logos' ? 150 : 60).entries()) {
     const name = `${kind}-${i}.json`;
