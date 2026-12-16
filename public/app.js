@@ -69,7 +69,8 @@ function logo(url, name, size = 40) {
 document.addEventListener('error', e => {
   const im = e.target;
   if (im.tagName === 'IMG' && im.classList.contains('flagimg')) { im.remove(); return; }
-  if (im.tagName === 'IMG' && (im.closest('.pcard .ph') || im.closest('.star'))) { const box = im.closest('.ph') || im.closest('.star'); im.remove(); box.classList.add('nophoto'); return; }
+  // only the big photo itself hides its card; a broken logo or flag inside the card never does
+  if (im.tagName === 'IMG' && im.parentElement && (im.parentElement.matches('.pcard .ph') || im.parentElement.matches('.star'))) { const box = im.parentElement; im.remove(); box.classList.add('nophoto'); return; }
   if (im.tagName === 'IMG' && im.classList.contains('ologo')) { const s = document.createElement('span'); s.className = 'ophl'; s.style.setProperty('--s', im.style.height); s.textContent = '•'; im.replaceWith(s); return; }
   if (im.tagName === 'IMG' && im.classList.contains('pphoto')) { const s = document.createElement('span'); s.className = 'pphoto ph'; s.style.cssText = im.style.cssText; s.textContent = im.dataset.init || '?'; im.replaceWith(s); return; }
   if (im.tagName === 'IMG' && im.classList.contains('logo')) {
