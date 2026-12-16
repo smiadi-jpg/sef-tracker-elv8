@@ -81,9 +81,11 @@ export async function discover(env, ctx) {
   for (let page = 1; page <= 5; page++) {
     const teams = await get(env, `/teams?filter[location]=SA&per_page=100&page=${page}`);
     for (const t of teams) {
-      const c = ctx.match(t.name, { provider: 'pandascore', id: t.id, country: 'SA' });
+      // link only: Saudi clubs come from Liquipedia's active Saudi teams or an admin. PandaScore's "location SA"
+      // also holds national teams and small amateur sides, so it never creates clubs by itself.
+      if (/^(team )?saudi( arabia)?$|^ksa$/i.test(t.name.trim())) continue;
+      const c = ctx.match(t.name, { provider: 'pandascore', id: t.id });
       if (c) { await rememberId(env, c, 'pandascore', t.id); linked++; }
-      else { await addClub(env, { name: t.name, logo: t.image_url || '', ids: { pandascore: [t.id] }, source: 'pandascore' }); added++; }
     }
     if (teams.length < 100) break;
   }
