@@ -54,7 +54,7 @@ export async function snapshot(env, ctx) {
 
 // team logo cache (any team, Saudi or not); fills matches that are still missing a logo
 async function logo(env, l) {
-  await env.DB.prepare('INSERT INTO team_logos(k,name,logo) VALUES(?,?,?) ON CONFLICT(k) DO UPDATE SET name=excluded.name, logo=excluded.logo').bind(l.k, l.name || '', l.logo).run();
+  await env.DB.prepare('INSERT INTO team_logos(k,name,logo) VALUES(?,?,?) ON CONFLICT(k) DO UPDATE SET name=excluded.name, logo=excluded.logo WHERE team_logos.logo NOT LIKE \'/logos/%-mark.png\'').bind(l.k, l.name || '', l.logo).run();
   return 0;
 }
 
