@@ -17,7 +17,7 @@ const OUT = 'public/data/liquipedia.json';
 const LOGOS = 'public/logos';
 const UA = 'SEF-Tracker/1.0 (Saudi Esports Federation x elv8 club tracker; https://sef-tracker-elv8.s-miadi.workers.dev; runs on GitHub Actions)';
 const GAP_MS = 2100;
-const MAX_MINUTES = FULL ? 40 : 8;
+const MAX_MINUTES = FULL ? 30 : 6;
 const started = Date.now();
 const known = JSON.parse(readFileSync(new URL('./known-clubs.json', import.meta.url)));
 const prev = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : { teams: [], tournaments: [], matches: [] };
@@ -82,8 +82,13 @@ async function readTeams(teams) {
         const saudi = /saudi|\bsa\b|\bksa\b|riyadh|jeddah|dammam/i.test(location) || /Category:Saudi Arabian Teams/.test(text);
         const disbanded = !!cleanText(field(box, 'disbanded'));
         const players = [];
-        for (const sp of parseTemplates(text, /^(SquadPlayer|Squad player|Squad\/Player)$/i)) {
+        // active squads only: {{Squad|status=active ...}} / {{ActiveSquadAuto ...}}, rows are {{Person}} / {{SquadAutoRow}} / {{SquadPlayer}}
+        const squads = parseTemplates(text, /^(Squad|ActiveSquadAuto|ActiveSquad)$/i)
+          .filter(q => !/former|inactive|organi[sz]ation|staff/i.test(cleanText(field(q, 'status')) + cleanText(field(q, 'type'))));
+        const rows = squads.flatMap(q => parseTemplates(q.raw.slice(2), /^(Person|SquadAutoRow|SquadPlayer|Squad player|Squad\/Player)$/i));
+        for (const sp of rows) {
           if (cleanText(field(sp, 'leavedate')) || cleanText(field(sp, 'inactivedate'))) continue;
+          if (/coach|manager|analyst|ceo|founder|owner|director|head of/i.test(cleanText(field(sp, 'role') || field(sp, 'position')))) continue;
           const id = cleanText(field(sp, 'id') || field(sp, '1'));
           if (!id) continue;
           players.push({ id, name: cleanText(field(sp, 'name')), flag: cleanText(field(sp, 'flag')).toLowerCase(), role: cleanText(field(sp, 'role') || field(sp, 'position')), link: cleanText(field(sp, 'link')) || id });
@@ -93,6 +98,8 @@ async function readTeams(teams) {
           if (/^https?:/.test(v)) return v;
           return { website: `https://${v}`, twitter: `https://x.com/${v}`, instagram: `https://instagram.com/${v}`, youtube: `https://youtube.com/${v}`, twitch: `https://twitch.tv/${v}`, tiktok: `https://tiktok.com/@${v}`, facebook: `https://facebook.com/${v}` }[k];
         }).filter(Boolean);
+        const uniq = [...new Map(players.map(x => [x.id.toLowerCase(), x])).values()];
+        players.length = 0; players.push(...uniq);
         out.push({
           wiki, page: p.title, name: cleanText(field(box, 'name')) || p.title, saudi, disbanded, location: location.trim(),
           image: cleanText(field(box, 'imagedark') || field(box, 'image')), links, players: players.slice(0, 30),
@@ -131,7 +138,7 @@ function slugFile(name) {
 // ---- 4. Tournaments that link to a Saudi team page (recent + upcoming)
 async function findTournamentPages(teams) {
   const year = new Date().getUTCFullYear();
-  const re = new RegExp(`(${year - 1}|${year}|${year + 1})`);
+  const re = new RegExp(`(${year}|${year + 1})`);
   const pages = new Map(); // wiki:title -> {wiki,title}
   for (const t of teams) {
     if (timeUp()) break;
@@ -190,12 +197,13 @@ function readPlacements(text, saudi) {
 
 async function readTournaments(pages, saudi) {
   const byWiki = Object.groupBy(pages, p => p.wiki);
-  const tours = new Map(), matches = [];
+  const tours = new Map(), matches = [], readPages = [];
   for (const [wiki, list] of Object.entries(byWiki)) {
     for (const group of chunks(list.sort((a, b) => a.title.localeCompare(b.title)), 8)) { // tournament pages are large: small batches
       if (timeUp()) break;
       const r = await api(wiki, { action: 'query', prop: 'revisions', rvprop: 'content', rvslots: 'main', titles: group.map(p => p.title).join('|') });
       for (const p of r.query?.pages || []) {
+        readPages.push(`${wiki}:${p.title}`);
         const text = p.revisions?.[0]?.slots?.main?.content || '';
         const box = parseTemplates(text, /^Infobox (league|tournament)$/i)[0];
         if (box) {
@@ -213,11 +221,15 @@ async function readTournaments(pages, saudi) {
         p._text = text;
       }
       for (const p of r.query?.pages || []) {
-        const parent = [...tours.values()].filter(t => t.wiki === wiki && (p.title === t.page || p.title.startsWith(t.page + '/')))
+        const parent = [...tours.values(), ...tournaments].filter(t => t.wiki === wiki && (p.title === t.page || p.title.startsWith(t.page + '/')))
           .sort((a, b) => b.page.length - a.page.length)[0];
         const key = parent?.key || `${wiki}:${p.title.split('/').slice(0, -1).join('/') || p.title}`;
         if (parent && !parent.pages.includes(p.title)) parent.pages.push(p.title);
         for (const pl of readPlacements(p._text, saudi)) (parent?.saudi || []).push(pl);
+        if (parent) { // participants (teams invited/qualified) even before any placement or match exists
+          const cands = [...p._text.matchAll(/\{\{\s*(?:Team)?(?:Opponent|Card)\s*\|\s*(?:team=)?([^|}\n]+)/gi), ...p._text.matchAll(/\|\s*team\d*\s*=\s*([^|}\n]+)/gi), ...p._text.matchAll(/\[\[([^\]|#]+)/g)].map(x => x[1].trim());
+          for (const n of new Set(cands)) if (saudi(n) && !parent.saudi.some(x => norm(x.name) === norm(n))) parent.saudi.push({ name: n, place: '', prize: '' });
+        }
         for (const m of readMatches(p._text, saudi)) {
           const id = createHash('sha1').update(`${wiki}|${p.title}|${m.date}|${m.opp[0].name}|${m.opp[1].name}`).digest('hex').slice(0, 16);
           matches.push({ id: `${wiki}:${id}`, wiki, tournament: key, page: p.title, ...m });
@@ -225,7 +237,7 @@ async function readTournaments(pages, saudi) {
       }
     }
   }
-  return { tournaments: [...tours.values()], matches };
+  return { tournaments: [...tours.values()], matches, readPages };
 }
 
 // ---------------------------------------------------------------- main
@@ -234,37 +246,54 @@ const isSaudiName = teams => {
   return n => set.has(norm(n));
 };
 
-let teams = prev.teams, tournaments = prev.tournaments, matches = prev.matches;
+let teams = prev.teams || [], tournaments = prev.tournaments || [], matches = prev.matches || [];
+let queue = prev.queue || [], read = new Set(prev.read || []);
+const known1 = t => known.some(k => norm(k.name) === norm(t.name) || norm(k.name) === norm(t.page) || k.aliases.some(a => norm(a) === norm(t.name)));
+const merge = fresh => {
+  const keys = new Set(fresh.tournaments.map(t => t.key));
+  tournaments = [...tournaments.filter(t => !keys.has(t.key)), ...fresh.tournaments];
+  const pages = new Set(fresh.readPages);
+  matches = [...matches.filter(m => !pages.has(`${m.wiki}:${m.page}`)), ...fresh.matches];
+  for (const p of fresh.readPages) read.add(p);
+};
+
 if (FULL || !teams.length) {
   const found = await discover();
   log('discovered', found.length, 'team pages');
-  teams = (await readTeams(found)).filter(t => t.saudi || known.some(k => norm(k.name) === norm(t.name) || k.aliases.some(a => norm(a) === norm(t.name))));
+  const all = await readTeams(found);
+  // keep active Saudi teams that field players, plus every club we already track
+  teams = all.filter(t => known1(t) || (t.saudi && !t.disbanded && t.players.length));
+  log('teams kept', teams.length, 'of', all.length, '· players', teams.reduce((a, t) => a + t.players.length, 0));
   await fetchLogos(teams);
-  log('teams', teams.length, 'players', teams.reduce((a, t) => a + t.players.length, 0));
-  const saudi = isSaudiName(teams);
   const pages = await findTournamentPages(teams.filter(t => !t.disbanded));
-  log('tournament pages', pages.length);
-  ({ tournaments, matches } = await readTournaments(pages, saudi));
-} else {
-  // hourly: re-read pages of tournaments that are running or start within 14 days (+ 2 days after the end)
-  const today = new Date(); const lo = isoDay(new Date(today - 2 * 864e5)), hi = isoDay(new Date(+today + 14 * 864e5));
+  // re-read active tournaments every day; queue pages never read
+  const activeKeys = new Set(tournaments.filter(t => !t.edate || t.edate >= isoDay(new Date(Date.now() - 3 * 864e5))).flatMap(t => t.pages.map(p => `${t.wiki}:${p}`)));
+  queue = [...new Set([...queue, ...pages.map(p => `${p.wiki}:${p.title}`).filter(k => !read.has(k) || activeKeys.has(k))])];
+  log('tournament pages linked', pages.length, '· queued', queue.length);
+}
+// every run: refresh running / upcoming tournaments first, then work through the queue
+{
+  const lo = isoDay(new Date(Date.now() - 2 * 864e5)), hi = isoDay(new Date(Date.now() + 14 * 864e5));
   const active = tournaments.filter(t => (!t.edate || t.edate >= lo) && (!t.sdate || t.sdate <= hi));
-  const pages = active.flatMap(t => t.pages.map(title => ({ wiki: t.wiki, title })));
-  log('refreshing', active.length, 'active tournaments,', pages.length, 'pages');
-  const fresh = await readTournaments(pages, isSaudiName(teams));
-  const freshKeys = new Set(fresh.tournaments.map(t => t.key));
-  tournaments = [...tournaments.filter(t => !freshKeys.has(t.key)), ...fresh.tournaments];
-  const freshPages = new Set(pages.map(p => `${p.wiki}:${p.title}`));
-  matches = [...matches.filter(m => !freshPages.has(`${m.wiki}:${m.page}`)), ...fresh.matches];
+  const activePages = active.flatMap(t => t.pages.map(title => `${t.wiki}:${title}`));
+  const todo = [...new Set([...activePages, ...queue])];
+  const saudi = isSaudiName(teams);
+  log('active tournaments', active.length, '· pages to read', todo.length);
+  const fresh = await readTournaments(todo.map(k => { const i = k.indexOf(':'); return { wiki: k.slice(0, i), title: k.slice(i + 1) }; }), saudi);
+  merge(fresh);
+  const done = new Set(fresh.readPages);
+  queue = queue.filter(k => !done.has(k));
+  log('read', fresh.readPages.length, 'pages · queue left', queue.length);
 }
 await fetchLogos(tournaments);
 
 // keep the snapshot focused: tournaments with a Saudi club, from last year on
 const keep = new Set(matches.map(m => m.tournament));
 tournaments = tournaments.filter(t => t.saudi.length || keep.has(t.key));
-const snapshot = { generated: new Date().toISOString(), mode: FULL ? 'full' : 'matches', calls, teams, tournaments, matches };
+const snapshot = { generated: new Date().toISOString(), mode: FULL ? 'full' : 'matches', calls, teams, tournaments, matches, queue, read: [...read] };
 const body = JSON.stringify({ ...snapshot, generated: undefined, calls: undefined, mode: undefined });
 const prevBody = JSON.stringify({ ...prev, generated: undefined, calls: undefined, mode: undefined });
 if (body === prevBody) { log('no changes'); process.exit(0); }
+mkdirSync('public/data', { recursive: true });
 writeFileSync(OUT, JSON.stringify(snapshot));
 log(`wrote ${OUT}: ${teams.length} teams, ${tournaments.length} tournaments, ${matches.length} matches, ${calls} API calls, ${((Date.now() - started) / 60e3).toFixed(1)} min`);
