@@ -40,6 +40,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Face-crop new player photos
+        continue-on-error: true
         run: |
           pip install -q 'opencv-python-headless==4.10.0.84' pillow numpy
           python scripts/liquipedia/facecrop.py
