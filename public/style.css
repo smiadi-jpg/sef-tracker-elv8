@@ -537,3 +537,5 @@ h2.big { font-size: 32px; font-weight: 900; margin: 46px 0 18px; }
 @media (max-width: 760px) { .search-box { position: fixed; top: 64px; inset-inline: 10px; width: auto; } }
 .star .cap .flagimg { width: 30px; height: 20px; flex: none; }
 .star .cap .row { align-items: center; }
+.star .star-club { margin-inline-start: auto; flex: none; width: 72px; height: 72px; display: grid; place-items: center; border-radius: 20px; background: rgba(255,255,255,.08); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.14); }
+.star .star-club > * { max-width: 60px; max-height: 60px; }
