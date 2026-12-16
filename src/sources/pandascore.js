@@ -3,7 +3,7 @@
 // fixtures/results work on the free plan.
 import { getJson, parseJson } from '../util.js';
 import { byPandaScore } from '../games.js';
-import { upsertMatch, upsertTournament, addClub, rememberId } from '../sync.js';
+import { upsertMatch, upsertTournament, rememberId } from '../sync.js';
 
 const API = 'https://api.pandascore.co';
 const get = (env, path) => getJson(API + path, { headers: { authorization: `Bearer ${env.PANDASCORE_TOKEN}`, accept: 'application/json' } });
@@ -12,7 +12,7 @@ const STATUS = { not_started: 'upcoming', running: 'live', finished: 'done', can
 
 function saudiSide(ctx, opp) {
   const t = opp?.opponent; if (!t) return null;
-  return ctx.match(t.name, { provider: 'pandascore', id: t.id, country: t.location }) || (t.location === 'SA' ? { auto: true, t } : null);
+  return ctx.match(t.name, { provider: 'pandascore', id: t.id }) || null; // only clubs we already track
 }
 
 async function save(env, ctx, m) {
@@ -20,11 +20,6 @@ async function save(env, ctx, m) {
   if (!oa || !ob) return 0;
   let ca = saudiSide(ctx, oa), cb = saudiSide(ctx, ob);
   if (!ca && !cb) return 0;
-  // auto-register Saudi teams PandaScore knows but we don't
-  for (const side of [ca, cb]) if (side?.auto) {
-    const id = await addClub(env, { name: side.t.name, logo: side.t.image_url || '', ids: { pandascore: [side.t.id] }, source: 'pandascore' });
-    Object.assign(side, { id, ids: JSON.stringify({ pandascore: [side.t.id] }) });
-  }
   for (const [side, o] of [[ca, oa], [cb, ob]]) if (side && !side.auto) await rememberId(env, side, 'pandascore', o.opponent.id);
 
   const game = byPandaScore(m.videogame?.slug);
