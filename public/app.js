@@ -265,7 +265,7 @@ PAGES.calendar = async () => {
   const list = (byDay[sel] || []).sort((a, b) => a.at.localeCompare(b.at));
   const monthName = fmt(new Date(Date.UTC(y, mo - 1, 15)), { month: 'long', year: 'numeric' });
   return `<div class="page-head"><h1>${L('التقويم', 'Calendar')}</h1>
-      <div class="row"><button class="btn ghost small" data-act="mon" data-v="-1" aria-label="${L('الشهر السابق', 'Previous month')}">›</button><b class="mname">${esc(monthName)}</b><button class="btn ghost small" data-act="mon" data-v="1" aria-label="${L('الشهر التالي', 'Next month')}">‹</button><button class="btn ghost small" data-act="mon" data-v="0">${L('اليوم', 'Today')}</button></div></div>
+      <div class="row"><button class="btn ghost small" data-act="mon" data-v="-1" aria-label="${L('الشهر السابق', 'Previous month')}">${S.lang === 'ar' ? '→' : '←'}</button><b class="mname">${esc(monthName)}</b><button class="btn ghost small" data-act="mon" data-v="1" aria-label="${L('الشهر التالي', 'Next month')}">${S.lang === 'ar' ? '←' : '→'}</button><button class="btn ghost small" data-act="mon" data-v="0">${L('اليوم', 'Today')}</button></div></div>
     <div class="cal">
       <div class="card month"><div class="wk">${names.map(n => `<span>${n}</span>`).join('')}</div><div class="mgrid">${cells.join('')}</div></div>
       <div class="dayside"><h2 style="margin:0 0 12px">${longDay(sel + 'T12:00:00+03:00')}</h2>

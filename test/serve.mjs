@@ -29,8 +29,9 @@ const realFetch = globalThis.fetch;
 globalThis.fetch = async () => new Response('', { status: 404 }); // no outbound network in preview
 const { default: worker } = await import('../src/index.js');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const CSP = readFileSync('public/_headers', 'utf8').match(/Content-Security-Policy: (.+)/)[1]; // same policy as production
 const ASSETS = { fetch: req => { let p = new URL(req.url).pathname; if (p === '/' || !existsSync(join('public', p))) p = '/index.html';
-  return new Response(readFileSync(join('public', p)), { headers: { 'content-type': TYPES[extname(p)] || 'application/octet-stream' } }); } };
+  return new Response(readFileSync(join('public', p)), { headers: { 'content-type': TYPES[extname(p)] || 'application/octet-stream', 'content-security-policy': CSP } }); } };
 createServer(async (req, res) => {
   const chunks = []; for await (const c of req) chunks.push(c);
   const r = await worker.fetch(new Request('http://localhost:8788' + req.url, { method: req.method, headers: req.headers, body: chunks.length ? Buffer.concat(chunks) : undefined }), { DB, ASSETS }, { waitUntil() {} });

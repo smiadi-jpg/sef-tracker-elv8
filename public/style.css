@@ -510,3 +510,14 @@ h2.big { font-size: 32px; font-weight: 900; margin: 46px 0 18px; }
 .nav.pills a.on::after { inset-inline: 11px; }
 @media (max-width: 1600px) { .search { display: none; } }
 .office .exit { top: auto; bottom: 8.5vh; }
+
+/* calendar: wider day panel, rows that never spill */
+.cal .month { flex: 1 1 520px; max-width: 640px; }
+.cal .dayside { flex: 1 1 520px; }
+.mday { aspect-ratio: 1 / .82; }
+.mrow .head { flex-wrap: nowrap; }
+.mrow .head > div:first-child { min-width: 0; flex: 1; overflow: hidden; }
+.mrow .head > div:last-child { flex: none; }
+.mrow .head .t { min-width: 0; }
+.top-in { flex-wrap: nowrap; }
+@media (max-width: 1800px) { .search { display: none; } }
