@@ -200,14 +200,23 @@ async function covers() {
     }
   }
   // 2) one photo per game from Esports World Cup events (Liquipedia hosts them with the organisers' permission)
+  // search terms per game (the display name of some games isn't what photos are titled with)
+  const SEARCH = { fighting: ['Street Fighter 6', 'Tekken 8', 'Evo'], eafc: ['EA Sports FC', 'FIFA', 'FC Pro'], cs2: ['Counter-Strike', 'CS2', 'Major'], ow2: ['Overwatch'], r6: ['Rainbow Six'], cod: ['Call of Duty'], codm: ['Call of Duty Mobile'], lol: ['League of Legends', 'LoL'], mlbb: ['Mobile Legends', 'MPL'], valorant: ['VALORANT', 'VCT', 'Champions'], simracing: ['Sim Racing', 'Formula'] };
   for (const g of GAMES.filter(g => g.liquipedia && !coverMap['game:' + g.id])) {
     if (timeUp()) break;
-    let r = {}; try { r = await http('https://liquipedia.net/commons/api.php?' + new URLSearchParams({ format: 'json', formatversion: '2', action: 'query', list: 'search', srnamespace: '6', srlimit: '30', srsearch: `"Esports World Cup" ${g.name.replace(/:.*$/, '')} OR "Esports World Cup" ${g.short}` })); } catch (e) { log('game cover', g.id, e.message.slice(0, 80)); continue; }
-    const words = g.name.toLowerCase().replace(/:.*$/, '').split(/[\s-]+/).filter(w => w.length > 2);
-    const short = g.short.toLowerCase();
-    const hits = (r.query?.search || []).map(x => x.title.replace(/^File:/, '')).filter(isPhoto);
-    const lc = f => f.toLowerCase().replace(/_/g, ' ');
-    coverMap['game:' + g.id] = hits.find(f => words.every(w => lc(f).includes(w))) || hits.find(f => lc(f).includes(short)) || hits.find(f => words.some(w => lc(f).includes(w))) || '';
+    const terms = [...(SEARCH[g.id] || []), g.name.replace(/[:(].*$/, '').trim(), g.short];
+    const queries = [...terms.map(t => `"Esports World Cup" "${t}" filemime:image/jpeg`), ...terms.map(t => `"${t}" filemime:image/jpeg`)];
+    let pick = '';
+    for (const q of queries) {
+      if (pick || timeUp()) break;
+      let r = {}; try { r = await http('https://liquipedia.net/commons/api.php?' + new URLSearchParams({ format: 'json', formatversion: '2', action: 'query', list: 'search', srnamespace: '6', srlimit: '30', srsearch: q })); } catch (e) { log('game cover', g.id, e.message.slice(0, 80)); break; }
+      const hits = (r.query?.search || []).map(x => x.title.replace(/^File:/, '')).filter(isPhoto);
+      const lc = f => f.toLowerCase().replace(/_/g, ' ');
+      pick = hits.find(f => terms.some(t => lc(f).includes(t.toLowerCase()))) || hits[0] || '';
+      await new Promise(res => setTimeout(res, 2000));
+    }
+    coverMap['game:' + g.id] = pick;
+    log('game cover', g.id, pick || '—');
   }
   // 3) download each photo once, wide enough for a sharp banner
   const files = [...new Set(Object.values(coverMap).filter(Boolean))].filter(f => !existsSync(`${COVERS}/${slugFile(f)}`));
@@ -498,6 +507,19 @@ async function readTournaments(pages, saudi) {
         if (parent) { // participants (teams invited/qualified) even before any placement or match exists
           const cands = [...p._text.matchAll(/\{\{\s*(?:Team)?(?:Opponent|Card)\s*\|\s*(?:team=)?([^|}\n]+)/gi), ...p._text.matchAll(/\|\s*team\d*\s*=\s*([^|}\n]+)/gi)].map(x => x[1].trim());
           for (const n of new Set(cands)) if (saudi(n) && !parent.saudi.some(x => norm(x.name) === norm(n))) parent.saudi.push({ name: n, place: '', prize: '' });
+          // the lineup each Saudi club actually fielded: {{TeamCard|team=Geekay Esports|p1=...|p1flag=fr|...}}
+          for (const card of parseTemplates(p._text, /^TeamCard$/i)) {
+            const tn = cleanText(field(card, 'team')); if (!tn || !saudi(tn)) continue;
+            const roster = [];
+            for (let i = 1; i <= 8; i++) {
+              const h = cleanText(field(card, `p${i}`)); if (!h) continue;
+              roster.push({ h, f: cleanText(field(card, `p${i}flag`)).toLowerCase().slice(0, 2), l: cleanText(field(card, `p${i}link`)) || h });
+            }
+            if (!roster.length) continue;
+            let e = parent.saudi.find(x => norm(x.name) === norm(tn));
+            if (!e) parent.saudi.push(e = { name: tn, place: '', prize: '' });
+            e.roster = roster;
+          }
         }
         for (const m of readMatches(p._text, saudi)) {
           const id = createHash('sha1').update(`${wiki}|${p.title}|${m.date}|${m.opp[0].name}|${m.opp[1].name}`).digest('hex').slice(0, 16);
@@ -549,7 +571,10 @@ if (FULL || !teams.length) {
 // every run: refresh running / upcoming tournaments first, then work through the queue
 {
   const lo = isoDay(new Date(Date.now() - 2 * 864e5)), hi = isoDay(new Date(Date.now() + 14 * 864e5));
-  const active = tournaments.filter(t => (!t.edate || t.edate >= lo) && (!t.sdate || t.sdate <= hi));
+  const lo14 = isoDay(new Date(Date.now() - 14 * 864e5));
+  // running/upcoming, plus anything finished in the last two weeks whose Saudi placements aren't in yet
+  const active = tournaments.filter(t => ((!t.edate || t.edate >= lo) && (!t.sdate || t.sdate <= hi))
+    || (t.edate && t.edate >= lo14 && t.edate < lo && t.saudi.some(x => !x.place)));
   const activePages = active.flatMap(t => t.pages.map(title => `${t.wiki}:${title}`));
   const todo = [...new Set([...activePages, ...queue])];
   const saudi = isSaudiName(teams);

@@ -79,13 +79,23 @@ export async function handleApi(req, env, path, user) {
     const { results: pl } = ids.length ? await db.prepare(`SELECT id,handle,name,club_id,game,role,nationality,photo,links FROM players
       WHERE active=1 AND club_id IN (${ids.map(() => '?').join(',')}) ${t.game ? 'AND (game=? OR game=\'\')' : ''} ORDER BY CASE nationality WHEN 'SA' THEN 0 ELSE 1 END, handle`)
       .bind(...ids, ...(t.game ? [t.game] : [])).all() : { results: [] };
+    // the lineup the club fielded at this event (from the tournament page); without one, the club's current roster
+    const known = new Map();
+    const lineup = clubs.flatMap(c => parseJson(c.roster, [])).map(r => (typeof r === 'string' ? r : r.h)).filter(Boolean);
+    if (lineup.length) {
+      const { results } = await db.prepare(`SELECT id,handle,name,club_id,game,role,nationality,photo,links,team FROM players WHERE active=1 AND lower(handle) IN (${lineup.map(() => '?').join(',')})`)
+        .bind(...lineup.map(h => h.toLowerCase())).all();
+      for (const p of results) if (!t.game || !p.game || p.game === t.game) known.set(p.handle.toLowerCase(), p);
+    }
     const players = c => {
-      const list = pl.filter(p => p.club_id === c.id).map(p => ({ ...p, links: parseJson(p.links, []) }));
-      const have = new Set(list.map(p => p.handle.toLowerCase()));
-      for (const n of parseJson(c.roster, [])) if (typeof n === 'string' && n && !have.has(n.toLowerCase())) list.push({ handle: n, links: [] });
-      return list;
+      const ev = parseJson(c.roster, []).map(r => (typeof r === 'string' ? { h: r } : r)).filter(r => r.h);
+      if (ev.length) return ev.map(r => {
+        const p = known.get(r.h.toLowerCase());
+        return p ? { ...p, links: parseJson(p.links, []), nationality: p.nationality || (r.f || '').toUpperCase() } : { handle: r.h, nationality: (r.f || '').toUpperCase(), links: [] };
+      }).sort((a, b) => (b.nationality === 'SA') - (a.nationality === 'SA'));
+      return pl.filter(p => p.club_id === c.id).map(p => ({ ...p, links: parseJson(p.links, []) }));
     };
-    return json({ tournament: shapeTour(t), clubs: clubs.map(c => ({ ...c, roster: players(c) })), matches: ms.map(shapeMatch) });
+    return json({ tournament: shapeTour(t), clubs: clubs.map(c => ({ ...c, lineup: parseJson(c.roster, []).length > 0, roster: players(c) })), matches: ms.map(shapeMatch) });
   }
 
   if (path === '/api/clubs') {
@@ -138,7 +148,20 @@ export async function handleApi(req, env, path, user) {
       (SELECT group_concat(x.handle || '|' || x.photo || '|' || x.nationality, ';;') FROM (SELECT handle, photo, nationality FROM players WHERE club_id=a.club_id AND game=a.game AND active=1 LIMIT 6) x) AS roster
       FROM achievements a LEFT JOIN clubs c ON c.id=a.club_id LEFT JOIN players p ON p.id=a.player_id LEFT JOIN tournaments t ON t.id=a.tournament_id
       ${year ? "WHERE substr(a.date,1,4)=?" : ''} ORDER BY a.date DESC LIMIT 500`).bind(...(year ? [year] : [])).all();
-    return json({ achievements: results.map(a => ({ ...a, roster: (a.roster || '').split(';;').filter(Boolean).map(r => { const [handle, photo, nationality] = r.split('|'); return { handle, photo, nationality }; }) })) });
+    // one card per club per tournament placement: per-player records of the same title are folded together
+    const seen = new Map(), out = [];
+    for (const a of results) {
+      const key = a.club_id ? `${a.club_id}|${a.tournament_id || a.title.toLowerCase()}|${a.placement}` : `${a.id}`;
+      const roster = (a.roster || '').split(';;').filter(Boolean).map(r => { const [handle, photo, nationality] = r.split('|'); return { handle, photo, nationality }; });
+      if (seen.has(key)) {
+        const first = seen.get(key);
+        if (a.player_handle && !first.winners.includes(a.player_handle)) first.winners.push(a.player_handle);
+        continue;
+      }
+      const rec = { ...a, roster, winners: a.player_handle ? [a.player_handle] : [] };
+      seen.set(key, rec); out.push(rec);
+    }
+    return json({ achievements: out });
   }
 
   if (path === '/api/office') {

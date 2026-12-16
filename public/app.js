@@ -326,7 +326,7 @@ PAGES.tournament = async id => {
     clubs: clubs.length ? `<div class="tclubs">${clubs.map(c => `<div class="card tclub">
         <a class="tclub-head" href="#/club/${c.id}">${logo(c.logo, c.name, 56)}<div><h3>${esc(S.lang === 'ar' && c.ar ? c.ar : c.name)}</h3>
         ${c.placement ? `<span class="pill ${+c.placement <= 3 ? 'gold' : 'upcoming'}">${L('المركز', 'Place')} <span class="num">${esc(c.placement)}</span></span>` : `<span class="pill upcoming">${L('مشارك', 'Competing')}</span>`}</div></a>
-        ${c.roster.length ? `<div class="troster">${c.roster.map(rosterItem).join('')}</div>` : `<div class="muted" style="font-size:13px">${L('التشكيلة غير معلنة بعد', 'Roster not announced yet')}</div>`}
+        ${c.roster.length ? `${c.lineup ? '' : `<div class="muted" style="font-size:12px">${L('التشكيلة الحالية للنادي — تشكيلة البطولة غير منشورة', 'Current club roster — event lineup not published')}</div>`}<div class="troster">${c.roster.map(rosterItem).join('')}</div>` : `<div class="muted" style="font-size:13px">${L('التشكيلة غير معلنة بعد', 'Roster not announced yet')}</div>`}
       </div>`).join('')}</div>` : empty(L('لا توجد أندية سعودية مسجلة بعد', 'No Saudi clubs recorded yet')),
     matches: matches.length ? `<div class="card mlist">${matches.map(m => matchRow(m, { showDay: true })).join('')}</div>` : empty(L('لم تُجدول مباريات بعد', 'No matches scheduled yet')),
     standings: t.standings.length ? `<div class="card" style="overflow-x:auto"><table class="standings"><thead><tr><th>#</th><th>${L('الفريق', 'Team')}</th><th>${L('النقاط', 'Points')}</th><th>${L('القتلات', 'Kills')}</th></tr></thead><tbody>

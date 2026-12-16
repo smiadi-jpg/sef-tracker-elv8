@@ -146,9 +146,11 @@ export async function upsertTournament(env, t) {
 
 export async function linkClub(env, tournamentId, clubId, extra = {}) {
   if (!tournamentId || !clubId) return;
-  await env.DB.prepare(`INSERT INTO tournament_clubs(tournament_id,club_id,placement,prize) VALUES(?,?,?,?)
-    ON CONFLICT(tournament_id,club_id) DO UPDATE SET placement=COALESCE(NULLIF(excluded.placement,''),placement), prize=COALESCE(NULLIF(excluded.prize,''),prize)`)
-    .bind(tournamentId, clubId, extra.placement || '', extra.prize || '').run();
+  const roster = extra.roster?.length ? JSON.stringify(extra.roster) : '';
+  await env.DB.prepare(`INSERT INTO tournament_clubs(tournament_id,club_id,placement,prize,roster) VALUES(?,?,?,?,COALESCE(NULLIF(?,''),'[]'))
+    ON CONFLICT(tournament_id,club_id) DO UPDATE SET placement=COALESCE(NULLIF(excluded.placement,''),placement), prize=COALESCE(NULLIF(excluded.prize,''),prize),
+      roster=CASE WHEN ?<>'' THEN ? ELSE roster END`)
+    .bind(tournamentId, clubId, extra.placement || '', extra.prize || '', roster, roster, roster).run();
 }
 
 // m: {ext, tournamentId, game, at, status, a:{name,club,logo}, b:{...}, sa, sb, bestOf, stage, stream, source, url, maps}
@@ -304,6 +306,9 @@ async function housekeeping(env) {
   // "live" matches that no provider touched for 6h are probably finished
   await env.DB.prepare("UPDATE matches SET status='done' WHERE status='live' AND updated < ? AND locked=0")
     .bind(new Date(Date.now() - 6 * 3600e3).toISOString()).run();
+  // one achievement per club per tournament placement (older data stored one per player)
+  await env.DB.prepare(`DELETE FROM achievements WHERE club_id IS NOT NULL AND id NOT IN (
+      SELECT MIN(id) FROM achievements WHERE club_id IS NOT NULL GROUP BY club_id, COALESCE(tournament_id, lower(title)), placement)`).run();
   await env.DB.prepare('DELETE FROM sessions WHERE expires < ?').bind(nowIso()).run();
   await env.DB.prepare('DELETE FROM sync_log WHERE at < ?').bind(new Date(Date.now() - 7 * 864e5).toISOString()).run();
   return { changed: changed + merged, message: merged ? `merged ${merged} duplicates` : '' };
