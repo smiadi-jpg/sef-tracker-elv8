@@ -18,7 +18,7 @@ database_id = "fdda7a1c-fa53-4438-829c-8e581209f25d"
 migrations_dir = "migrations"
 
 [triggers]
-crons = ["* * * * *"]   # every minute; each source has its own pace inside src/sync.js
+crons = []   # paused 2026-12-21 (D1 free-tier write limit); restore: ["* * * * *"]   # every minute; each source has its own pace inside src/sync.js
 
 [observability]
 enabled = true
