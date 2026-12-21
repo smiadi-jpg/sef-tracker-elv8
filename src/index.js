@@ -84,6 +84,9 @@ export default {
     }
   },
   async scheduled(event, env, ctx) {
+    // pause switch: settings.paused = '1' stops all syncing (one read, no writes)
+    const paused = await env.DB.prepare("SELECT value FROM settings WHERE key='paused'").first().catch(() => null);
+    if (paused?.value === '1') return;
     ctx.waitUntil(runSync(env).then(r => r.length && console.log(JSON.stringify(r))));
   },
 };
